@@ -20,7 +20,8 @@ SOURCE = "FSPS MIST+C3K Chabrier IMF grid fsps_mist_c3k_a_chabrier.h5 (Conroy et
 
 def main(grid_path: str, output_dir: str) -> None:
     """Read the solar slice of the grid and write the compressed archive next to this script by default."""
-    table = load_ssp_grid(grid_path, metallicity=SOLAR_METALLICITY)  # interpolated onto the paper grid
+    smooth_grid = np.linspace(0.3, 8.0, 300)  # the 1/lambda grid [1/um] of the paper's synthetic galaxy (Figs 1-2)
+    table = load_ssp_grid(grid_path, metallicity=SOLAR_METALLICITY, smooth_inv_lam_um=smooth_grid)  # paper grid + smoothed
     out = os.path.join(output_dir, SHIPPED_TABLE)
     np.savez_compressed(
         out,
@@ -29,6 +30,8 @@ def main(grid_path: str, output_dir: str) -> None:
         L_lambda=table.L_lambda,
         Q_ion=table.Q_ion,
         metallicity=table.metallicity,
+        L_lambda_smooth=table.L_lambda_smooth,
+        smooth_inv_lam_um=table.smooth_inv_lam_um,
         source=SOURCE,
     )
     print(f"wrote {out} ({os.path.getsize(out) // 1024} KB)")
