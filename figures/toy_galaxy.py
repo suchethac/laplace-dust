@@ -13,21 +13,35 @@ sum of eq:sum), T_lambda(t) = T(k_lambda, t), and the galaxy attenuation curve
 A_lambda = -2.5 log10[sum psi L T / sum psi L].  The extinction curve is the WD01 MW model with scattered light
 counted as lost (eta = 0), and the SSP spectra are the shipped MIST+C3K table smoothed to R ~ 50.
 """
-from __future__ import annotations
-
 import numpy as np
 
 from laplace_dust.grains import extinction_curve as grain_extinction
 from laplace_dust.grains import load_wd01
 from laplace_dust.ssp import load_ssp
 
-C_YOUNG, C_OLD = "#2563eb", "#dc2626"  # colors of the young and old age slices
+C_YOUNG = "#2563eb"  # color of the young age slice
+C_OLD = "#dc2626"  # color of the old age slice
 MARKS = [("V", 0.551), ("UV bump", 0.2175), ("FUV", 0.1528)]  # name, wavelength in um (GALEX FUV: Morrissey et al. 2005)
 MARK_COLOURS = {"V": "#15803d", "UV bump": "#111111", "FUV": "#7c3aed"}  # colors of the marked wavelengths
 SLICES = [(6.45, C_YOUNG, "3 Myr"), (9.45, C_OLD, "3 Gyr")]  # log age, color, label of the two age slices
 
+SEED = 7  # fixes the realization; the order of the random draws below matters
+N_PIX = 360  # the dust map has N_PIX x N_PIX pixels covering [-1, 1] on each side
+N_PER_BIN = 4000  # star particles in each age bin
+CLUSTER_SIZE = 6  # stars born together in one cluster
+T_CLEAR_YR = 8e6  # birth clouds decay as exp(-t / T_CLEAR_YR)
+F_BREAK = 0.12  # fraction of clusters that have already broken out of their cloud at birth
+TAU_SFH_YR = 6e9  # the SFH falls as exp(-t / TAU_SFH_YR) in lookback time
+AXIS_RATIO = 0.62  # minor over major axis of the inclined disk
+POSITION_ANGLE = np.deg2rad(28)  # rotation of the disk on the sky
+PITCH_ANGLE = np.deg2rad(17)  # pitch angle of the spiral arms
+FULL_COLUMN = 1.6  # light-weighted V-band column through the whole disk
+N_AGE_BINS = 40  # bins of log age from 6 to 10
+LOG_AGE_RANGE = (6.0, 10.0)
+CLUSTERED_TIMESCALE_YR = 1.5e8  # the clustered fraction falls as exp(-t / CLUSTERED_TIMESCALE_YR)
 
-def gaussian_field(n: int, slope: float, rng: np.random.Generator) -> np.ndarray:
+
+def gaussian_field(n, slope, rng):
     """A Gaussian random field with power spectrum k^-slope and unit variance (the dust's small-scale structure)."""
     kx = np.fft.fftfreq(n)[:, None]  # wavenumbers along x
     ky = np.fft.fftfreq(n)[None, :]  # wavenumbers along y
@@ -38,118 +52,128 @@ def gaussian_field(n: int, slope: float, rng: np.random.Generator) -> np.ndarray
     return (field - field.mean()) / field.std()  # zero mean, unit variance
 
 
-def extinction_curve(inv_lam_um: np.ndarray) -> np.ndarray:
+def extinction_curve(inv_lam_um):
     """The WD01 MW extinction curve (eta = 0, f_C = 1) normalized at V, on a 1/lambda grid in 1/um."""
     return grain_extinction(load_wd01("MW"), 1e4 / np.asarray(inv_lam_um))  # kappa_lambda / kappa_V
 
 
-def ssp_luminosity(inv_lam_um: np.ndarray, log_ages: np.ndarray) -> np.ndarray:
+def ssp_luminosity(inv_lam_um, log_ages):
     """SSP luminosity L_lambda(t) [Lsun/A per Msun], smoothed to R ~ 50, interpolated in log age to the requested ages."""
     table = load_ssp()  # the shipped table carries the smoothed spectra on the synthetic galaxy's grid
-    if table.smooth_inv_lam_um is None or not np.allclose(table.smooth_inv_lam_um, inv_lam_um):  # must be the same grid
-        raise ValueError("the shipped SSP table has no smoothed spectra on this 1/lambda grid")
     log_table_ages = np.log10(table.age_yr)  # the tabulated log ages
-    out = np.empty((log_ages.size, inv_lam_um.size))  # (requested ages, wavelengths)
+    luminosity = np.empty((log_ages.size, inv_lam_um.size))  # (requested ages, wavelengths)
     for j in range(inv_lam_um.size):  # interpolate each wavelength column in log age
-        out[:, j] = np.interp(log_ages, log_table_ages, table.L_lambda_smooth[:, j])
-    return out
+        luminosity[:, j] = np.interp(log_ages, log_table_ages, table.L_lambda_smooth[:, j])
+    return luminosity
 
 
-def build(seed: int = 7, n: int = 360, Nbin: int = 4000, csize: int = 6, t_clear: float = 8e6, f_break: float = 0.12,
-          tau_sfh: float = 6e9) -> dict:
+def pixel_of(x, y):
+    """The (row, column) of the dust-map pixel under each particle position."""
+    row = np.clip(np.round((y + 1) / 2 * (N_PIX - 1)).astype(int), 0, N_PIX - 1)
+    column = np.clip(np.round((x + 1) / 2 * (N_PIX - 1)).astype(int), 0, N_PIX - 1)
+    return row, column
+
+
+def front_fraction(z, scale_height=1.0):
+    """The fraction of the dust column in front of a star at height z above the midplane."""
+    return np.where(z > 0, 0.5 * np.exp(-z / scale_height), 1 - 0.5 * np.exp(z / scale_height))
+
+
+def build():
     """Build the galaxy: the dust map, the star particles with their columns, and the derived distributions."""
-    rng = np.random.default_rng(seed)  # one seeded generator; the call order below fixes the realization
-    # --- dust map -----------------------------------------------------------------------------------------------
-    yy, xx = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]  # sky coordinates of the pixels
-    q, pa, pitch = 0.62, np.deg2rad(28), np.deg2rad(17)  # axis ratio, position angle, pitch angle of the arms
-    xr = xx * np.cos(pa) + yy * np.sin(pa)  # rotate to the disk frame
-    yr = (-xx * np.sin(pa) + yy * np.cos(pa)) / q  # and deproject the inclination
-    r = np.hypot(xr, yr) + 1e-6  # radius in the disk plane
-    phi = np.arctan2(yr, xr)  # azimuth in the disk plane
+    n = N_PIX
+    rng = np.random.default_rng(SEED)  # one seeded generator; the call order below fixes the realization
 
-    def arms(phase: float, width: float) -> np.ndarray:  # a two-armed logarithmic spiral pattern
-        s = np.cos(2 * (phi - np.log(r / 0.1) / np.tan(pitch)) + phase)
-        return np.exp((s - 1) / width) * (1 - np.exp(-((r / 0.12) ** 2)))
+    # --- dust map: a two-armed spiral with small-scale structure ---
+    sky_y, sky_x = np.mgrid[-1:1:n * 1j, -1:1:n * 1j]  # sky coordinates of the pixels
+    x_disk = sky_x * np.cos(POSITION_ANGLE) + sky_y * np.sin(POSITION_ANGLE)  # rotate to the disk frame
+    y_disk = (-sky_x * np.sin(POSITION_ANGLE) + sky_y * np.cos(POSITION_ANGLE)) / AXIS_RATIO  # and deproject the inclination
+    radius = np.hypot(x_disk, y_disk) + 1e-6  # radius in the disk plane
+    azimuth = np.arctan2(y_disk, x_disk)  # azimuth in the disk plane
 
-    g = gaussian_field(n, 2.6, rng)  # the small-scale dust structure
-    tau_d = np.exp(-r / 0.33) * (0.35 + 2.4 * arms(0.45, 0.12)) * np.exp(0.75 * g - 0.28) * np.exp(-((r / 0.95) ** 4))
-    L_disc = np.exp(-r / 0.24) * np.exp(-((r / 1.05) ** 6))  # the smooth light distribution of the disk
-    tau_d *= 1.6 / (L_disc * tau_d).sum() * L_disc.sum()  # light-weighted full column = 1.6
+    def arms(phase, width):
+        """A two-armed logarithmic spiral pattern, brightest on the arms."""
+        angle = np.cos(2 * (azimuth - np.log(radius / 0.1) / np.tan(PITCH_ANGLE)) + phase)
+        return np.exp((angle - 1) / width) * (1 - np.exp(-((radius / 0.12) ** 2)))
 
-    def F_front(z: np.ndarray, hd: float = 1.0) -> np.ndarray:  # fraction of the column in front of a star at height z
-        return np.where(z > 0, 0.5 * np.exp(-z / hd), 1 - 0.5 * np.exp(z / hd))
+    small_scale = gaussian_field(n, 2.6, rng)  # the small-scale dust structure
+    tau_d = (np.exp(-radius / 0.33) * (0.35 + 2.4 * arms(0.45, 0.12)) * np.exp(0.75 * small_scale - 0.28)
+             * np.exp(-((radius / 0.95) ** 4)))  # the V-band column through the disk
+    light_disk = np.exp(-radius / 0.24) * np.exp(-((radius / 1.05) ** 6))  # the smooth light distribution of the disk
+    tau_d *= FULL_COLUMN / (light_disk * tau_d).sum() * light_disk.sum()  # light-weighted full column = 1.6
 
-    def pix_of(x: np.ndarray, y: np.ndarray):  # the pixel of each particle
-        iy = np.clip(np.round((y + 1) / 2 * (n - 1)).astype(int), 0, n - 1)
-        ix = np.clip(np.round((x + 1) / 2 * (n - 1)).astype(int), 0, n - 1)
-        return iy, ix
-
-    # --- star particles -----------------------------------------------------------------------------------------
-    lt_edges = np.linspace(6.0, 10.0, 41)  # 40 bins of log age
-    lt_c = 0.5 * (lt_edges[1:] + lt_edges[:-1])  # their centers
-    pd_flat = (L_disc / L_disc.sum()).ravel()  # where the dispersed stars sit: the smooth disk
+    # --- star particles, one age bin at a time ---
+    log_age_edges = np.linspace(*LOG_AGE_RANGE, N_AGE_BINS + 1)
+    log_age_centers = 0.5 * (log_age_edges[1:] + log_age_edges[:-1])
+    disk_probability = (light_disk / light_disk.sum()).ravel()  # dispersed stars follow the smooth disk
     drifts = np.linspace(0, 1.6, 33)  # the arm phases that clusters have drifted to, by age
-    patterns = [(arms(-0.35 - d, 0.10) * np.exp(-r / 0.35) * (r < 0.85)).ravel() for d in drifts]
-    patterns = [p / p.sum() for p in patterns]  # normalized to probabilities
-    ages, taus, xs, ys = [], [], [], []
-    for b in range(lt_c.size):  # one age bin at a time
-        lt_b = rng.uniform(lt_edges[b], lt_edges[b + 1], Nbin)  # the log ages of the particles
-        t_b = 10**lt_b  # their ages in years
-        clustered = rng.random(Nbin) < np.exp(-t_b / 1.5e8)  # still in their cluster on the arms?
-        xp = np.empty(Nbin)
-        yp = np.empty(Nbin)
-        k = (~clustered).sum()  # the dispersed particles are placed on the smooth disk
-        iy, ix = np.unravel_index(rng.choice(n * n, size=k, p=pd_flat), (n, n))
-        xp[~clustered] = ix / (n - 1) * 2 - 1 + rng.normal(0, 0.003, k)
-        yp[~clustered] = iy / (n - 1) * 2 - 1 + rng.normal(0, 0.003, k)
-        m = clustered.sum()  # the clustered particles come in clusters of csize members
-        memb = np.arange(m) // csize  # cluster membership
-        ncl = memb.max() + 1 if m else 0  # number of clusters
-        t_m = t_b[clustered]  # ages of the clustered particles
-        tcl = np.array([t_m[memb == c][0] for c in range(ncl)])  # the age of each cluster
-        drift = 0.55 * np.log10(1 + tcl / 1e7)  # how far each cluster has drifted downstream
-        di = np.clip(np.searchsorted(drifts, drift), 0, drifts.size - 1)  # the matching arm pattern
-        pat_cl = []
-        for u in np.unique(di):  # place the clusters on their drifted pattern
-            sel = np.where(di == u)[0]
-            pat_cl.extend(zip(sel, rng.choice(n * n, size=sel.size, p=patterns[u])))
-        pat_cl = [p for _, p in sorted(pat_cl)]  # back in cluster order
-        cy, cx = np.unravel_index(np.array(pat_cl, dtype=int), (n, n))
-        cxs, cys = cx / (n - 1) * 2 - 1, cy / (n - 1) * 2 - 1  # cluster centers in sky coordinates
-        tau_bc0 = np.where(rng.random(ncl) < f_break, 0.0, rng.gamma(1.5, 2.0, ncl))  # birth-cloud column at birth
-        spread = 0.004 * np.sqrt(1 + t_m / 2e7)  # clusters spread with age
-        if m:
-            xp[clustered] = cxs[memb] + rng.normal(0, 1, m) * spread
-            yp[clustered] = cys[memb] + rng.normal(0, 1, m) * spread
-        hstar = 0.3 + 2.2 * (lt_b - 6) / 4  # the stellar scale height grows with age
-        z = rng.laplace(0, hstar)  # heights of the dispersed stars
-        z[clustered] = rng.laplace(0, 0.3, m)  # clusters stay in the thin layer
-        iy, ix = pix_of(xp, yp)
-        tau = tau_d[iy, ix] * F_front(z)  # the diffuse column in front of each star
-        if m:
-            tau[clustered] += tau_bc0[memb] * np.exp(-t_m / t_clear)  # plus the dispersing birth cloud
-        ages.append(lt_b)
-        taus.append(tau)
-        xs.append(xp)
-        ys.append(yp)
-    lt_p = np.concatenate(ages)  # all particles: log age
-    tau_p = np.concatenate(taus)  # column
+    patterns = [(arms(-0.35 - drift, 0.10) * np.exp(-radius / 0.35) * (radius < 0.85)).ravel() for drift in drifts]
+    patterns = [pattern / pattern.sum() for pattern in patterns]  # normalized to probabilities
+    log_ages, columns, xs, ys = [], [], [], []
+    for b in range(log_age_centers.size):
+        log_age = rng.uniform(log_age_edges[b], log_age_edges[b + 1], N_PER_BIN)  # the log ages of the particles
+        age = 10**log_age  # their ages in years
+        clustered = rng.random(N_PER_BIN) < np.exp(-age / CLUSTERED_TIMESCALE_YR)  # still in their cluster on the arms?
+        x = np.empty(N_PER_BIN)
+        y = np.empty(N_PER_BIN)
+        # the dispersed particles are placed on the smooth disk
+        n_dispersed = (~clustered).sum()
+        row, column = np.unravel_index(rng.choice(n * n, size=n_dispersed, p=disk_probability), (n, n))
+        x[~clustered] = column / (n - 1) * 2 - 1 + rng.normal(0, 0.003, n_dispersed)
+        y[~clustered] = row / (n - 1) * 2 - 1 + rng.normal(0, 0.003, n_dispersed)
+        # the clustered particles come in clusters of CLUSTER_SIZE members
+        n_clustered = clustered.sum()
+        member_of = np.arange(n_clustered) // CLUSTER_SIZE  # which cluster each clustered particle belongs to
+        n_clusters = member_of.max() + 1 if n_clustered else 0
+        age_clustered = age[clustered]  # ages of the clustered particles
+        cluster_age = np.array([age_clustered[member_of == c][0] for c in range(n_clusters)])  # the age of each cluster
+        drift = 0.55 * np.log10(1 + cluster_age / 1e7)  # how far each cluster has drifted downstream
+        pattern_index = np.clip(np.searchsorted(drifts, drift), 0, drifts.size - 1)  # the matching arm pattern
+        placed = []  # (cluster, pixel) pairs, filled pattern by pattern
+        for u in np.unique(pattern_index):  # place the clusters on their drifted pattern
+            clusters = np.where(pattern_index == u)[0]
+            placed.extend(zip(clusters, rng.choice(n * n, size=clusters.size, p=patterns[u])))
+        pixels = [pixel for _, pixel in sorted(placed)]  # back in cluster order
+        cluster_row, cluster_column = np.unravel_index(np.array(pixels, dtype=int), (n, n))
+        cluster_x = cluster_column / (n - 1) * 2 - 1  # cluster centers in sky coordinates
+        cluster_y = cluster_row / (n - 1) * 2 - 1
+        # birth-cloud column at birth: none for the clusters that have already broken out
+        broken_out = rng.random(n_clusters) < F_BREAK
+        cloud_column = np.where(broken_out, 0.0, rng.gamma(1.5, 2.0, n_clusters))
+        spread = 0.004 * np.sqrt(1 + age_clustered / 2e7)  # clusters spread with age
+        if n_clustered:
+            x[clustered] = cluster_x[member_of] + rng.normal(0, 1, n_clustered) * spread
+            y[clustered] = cluster_y[member_of] + rng.normal(0, 1, n_clustered) * spread
+        star_height = 0.3 + 2.2 * (log_age - 6) / 4  # the stellar scale height grows with age
+        z = rng.laplace(0, star_height)  # heights of the dispersed stars
+        z[clustered] = rng.laplace(0, 0.3, n_clustered)  # clusters stay in the thin layer
+        row, column = pixel_of(x, y)
+        column_in_front = tau_d[row, column] * front_fraction(z)  # the diffuse column in front of each star
+        if n_clustered:
+            column_in_front[clustered] += cloud_column[member_of] * np.exp(-age_clustered / T_CLEAR_YR)  # plus the birth cloud
+        log_ages.append(log_age)
+        columns.append(column_in_front)
+        xs.append(x)
+        ys.append(y)
+    lt_p = np.concatenate(log_ages)  # all particles: log age
+    tau_p = np.concatenate(columns)  # column
     x_p = np.concatenate(xs)  # position
     y_p = np.concatenate(ys)
-    bin_p = np.repeat(np.arange(lt_c.size), Nbin)  # the age bin of each particle
-    t_c = 10**lt_c  # the ages of the bins
-    mass_per_dex = t_c * np.exp(-t_c / tau_sfh)  # the SFH: mass formed per dex of age
-    mass_p = (mass_per_dex / Nbin)[bin_p]  # mass carried by each particle
-    # --- P(tau|t), T(k,t), T_lambda(t), galaxy attenuation ------------------------------------------------------
+    bin_p = np.repeat(np.arange(log_age_centers.size), N_PER_BIN)  # the age bin of each particle
+    age_centers = 10**log_age_centers  # the ages of the bins
+    mass_per_dex = age_centers * np.exp(-age_centers / TAU_SFH_YR)  # the SFH: mass formed per dex of age
+    mass_p = (mass_per_dex / N_PER_BIN)[bin_p]  # mass carried by each particle
+
+    # --- P(tau|t), T(k,t), T_lambda(t) and the galaxy attenuation curve ---
     tau_edges = np.linspace(0, 8, 81)  # the column histogram bins
-    P2 = np.array([np.histogram(tau_p[bin_p == b], bins=tau_edges, density=True)[0] for b in range(lt_c.size)])
+    P2 = np.array([np.histogram(tau_p[bin_p == b], bins=tau_edges, density=True)[0] for b in range(log_age_centers.size)])
     kgrid = np.linspace(0, 4.0, 161)  # opacities at which the transform is evaluated
-    Tk = np.array([[np.exp(-k * tau_p[bin_p == b]).mean() for k in kgrid] for b in range(lt_c.size)])  # exact sum
+    Tk = np.array([[np.exp(-k * tau_p[bin_p == b]).mean() for k in kgrid] for b in range(log_age_centers.size)])  # exact sum
     xg = np.linspace(0.3, 8.0, 300)  # the 1/lambda grid of the attenuation curves [1/um]
     kh = extinction_curve(xg)  # the extinction curve on it
-    Tl = np.array([np.interp(kh, kgrid, Tk[b]) for b in range(lt_c.size)])  # T_lambda(t) = T(k_lambda, t)
-    Lssp = ssp_luminosity(xg, lt_c)  # (age, lambda) SSP luminosities
-    Wl = mass_per_dex[:, None] * Lssp  # the light of each age at each wavelength
+    Tl = np.array([np.interp(kh, kgrid, Tk[b]) for b in range(log_age_centers.size)])  # T_lambda(t) = T(k_lambda, t)
+    ssp_L = ssp_luminosity(xg, log_age_centers)  # (age, lambda) SSP luminosities
+    Wl = mass_per_dex[:, None] * ssp_L  # the light of each age at each wavelength
     Agal = -2.5 * np.log10((Wl * Tl).sum(0) / Wl.sum(0))  # the galaxy attenuation curve (eq:Agal)
-    return dict(n=n, tau_d=tau_d, lt_p=lt_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=lt_c, lt_edges=lt_edges,
+    return dict(n=n, tau_d=tau_d, lt_p=lt_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=log_age_centers, lt_edges=log_age_edges,
                 tau_edges=tau_edges, P2=P2, kgrid=kgrid, Tk=Tk, xg=xg, kh=kh, Tl=Tl, Agal=Agal, Wl=Wl)

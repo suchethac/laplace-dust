@@ -6,13 +6,10 @@ Layout
 The plot scripts contain no physics: everything they draw is in the JSON.  They find the data through the installed
 package, so they run from any working directory.
 """
-from __future__ import annotations
-
 import json
 import os
 import sys
 from importlib.resources import files
-from typing import Any
 
 import matplotlib
 import numpy as np
@@ -33,42 +30,31 @@ COL = dict(  # the colors used across the paper; one place so that a change prop
 )
 
 
-def _to_json(obj: Any):
+def _to_json(obj):
     """Convert numpy scalars and arrays for json.dump."""
     if isinstance(obj, np.ndarray):
         return obj.tolist()
-    if isinstance(obj, (np.floating, np.integer)):
-        return obj.item()
-    raise TypeError(type(obj))
+    return obj.item()  # a numpy scalar
 
 
-def _arrays(obj: Any):
-    """Turn rectangular numeric lists into numpy arrays, recursively; ragged lists stay lists."""
+def _arrays(obj):
+    """Turn numeric lists into numpy arrays, recursively; lists of dictionaries stay lists."""
     if isinstance(obj, dict):
-        return {k: _arrays(v) for k, v in obj.items()}
+        return {key: _arrays(value) for key, value in obj.items()}
     if isinstance(obj, list):
         numeric = obj and all(isinstance(v, (int, float)) or v is None or isinstance(v, list) for v in obj)
-        if numeric:  # try a rectangular float array; fall back to a list of converted elements
-            try:
-                return np.array(obj, dtype=float)
-            except ValueError:
-                pass
+        if numeric:
+            return np.array(obj, dtype=float)  # None becomes nan
         return [_arrays(v) for v in obj]
     return obj
 
 
-def load_data(name: str) -> dict:
+def load_data(name):
     """Read the shipped data of figure ``name`` (e.g. "04_params"); numeric lists come back as numpy arrays."""
     return _arrays(json.loads((SHIPPED / f"{name}.json").read_text()))
 
 
-def load_output_data(name: str) -> dict:
-    """Read a recomputed figure data file from figures/output/data/."""
-    with open(os.path.join(OUTPUT_DATA, f"{name}.json")) as f:
-        return _arrays(json.load(f))
-
-
-def save_data(name: str, payload: dict) -> str:
+def save_data(name, payload):
     """Write recomputed figure data to figures/output/data/<name>.json and return the path."""
     os.makedirs(OUTPUT_DATA, exist_ok=True)
     path = os.path.join(OUTPUT_DATA, f"{name}.json")
@@ -78,7 +64,7 @@ def save_data(name: str, payload: dict) -> str:
     return path
 
 
-def save_fig(fig, name: str, show: bool = False, pad: float = 0.02) -> str:
+def save_fig(fig, name, show=False, pad=0.02):
     """Save figures/output/<name>.pdf (tight bounding box) and return the path; show it inline when asked."""
     os.makedirs(OUTPUT, exist_ok=True)
     path = os.path.join(OUTPUT, f"{name}.pdf")
@@ -90,40 +76,39 @@ def save_fig(fig, name: str, show: bool = False, pad: float = 0.02) -> str:
     return path
 
 
-def style(**kw) -> None:
+def style(**kw):
     """Apply the paper's matplotlib style (see style.py); keyword overrides go through."""
-    from style import use  # local import so that the module is found from any working directory
+    from style import use  # imported here so that figures/ need not be on the path when common is imported
 
     use(**kw)
 
 
-def panel_label(ax, text: str, x: float = 0.97, y: float = 0.04, ha: str = "right", **kw) -> None:
+def panel_label(ax, text, x=0.97, y=0.04, ha="right", **kw):
     """Put a panel label such as "(a)" inside the axes."""
     ax.text(x, y, text, transform=ax.transAxes, ha=ha, **kw)
 
 
-def grid(ax) -> None:
+def grid(ax):
     """A light grid behind the data."""
     ax.grid(True, color=COL["grid"], lw=0.5)
     ax.set_axisbelow(True)
 
 
-def density_contours(ax, x, y, color, xlog=False, bins=(40, 36), xrange=None, yrange=None, levels=(0.95, 0.68),
-                     smooth=0.8, fill_alpha=0.12, line_alpha=0.7, lw=0.7, zorder=0) -> None:
+def density_contours(ax, x, y, color, bins=(40, 36), levels=(0.95, 0.68), smooth=0.8, fill_alpha=0.12, line_alpha=0.7,
+                     lw=0.7, zorder=0):
     """Draw the 68% and 95% contours of the 2-d density of the points (x, y)."""
     from scipy.ndimage import gaussian_filter
 
-    xx = np.log10(x) if xlog else np.asarray(x)  # histogram in log x when asked
-    xr = (xx.min(), xx.max()) if xrange is None else xrange
-    yr = (np.min(y), np.max(y)) if yrange is None else yrange
-    H, xe, ye = np.histogram2d(xx, y, bins=bins, range=(xr, yr))  # the 2-d histogram
-    Hs = np.sort(H.ravel())[::-1]  # bin counts from the densest down
-    cum = np.cumsum(Hs) / Hs.sum()  # the enclosed fraction
-    lv = sorted(Hs[np.searchsorted(cum, f)] for f in levels)  # the counts that enclose each level
-    Hf = gaussian_filter(H, smooth)  # smoothed for drawing
-    xc = 0.5 * (xe[1:] + xe[:-1])
-    yc = 0.5 * (ye[1:] + ye[:-1])
-    if xlog:
-        xc = 10**xc
-    ax.contourf(xc, yc, Hf.T, levels=[lv[0], lv[-1], Hf.max() + 1], colors=[color], alpha=fill_alpha, zorder=zorder)
-    ax.contour(xc, yc, Hf.T, levels=lv, colors=[color], linewidths=lw, alpha=line_alpha, zorder=zorder)
+    x_range = (x.min(), x.max())  # the histogram covers all the points
+    y_range = (np.min(y), np.max(y))
+    counts, x_edges, y_edges = np.histogram2d(x, y, bins=bins, range=(x_range, y_range))  # the 2-d histogram
+    densest_first = np.sort(counts.ravel())[::-1]  # bin counts from the densest down
+    enclosed = np.cumsum(densest_first) / densest_first.sum()  # the fraction of points enclosed so far
+    level_counts = sorted(densest_first[np.searchsorted(enclosed, f)] for f in levels)  # counts that enclose each level
+    smoothed = gaussian_filter(counts, smooth)  # smoothed for drawing
+    x_centers = 0.5 * (x_edges[1:] + x_edges[:-1])
+    y_centers = 0.5 * (y_edges[1:] + y_edges[:-1])
+    fill_levels = [level_counts[0], level_counts[-1], smoothed.max() + 1]  # shade everything inside the outer contour
+    ax.contourf(x_centers, y_centers, smoothed.T, levels=fill_levels, colors=[color], alpha=fill_alpha, zorder=zorder)
+    ax.contour(x_centers, y_centers, smoothed.T, levels=level_counts, colors=[color], linewidths=lw, alpha=line_alpha,
+               zorder=zorder)
