@@ -36,3 +36,30 @@ Rebuild: `python3 ssp/build_reduced_table.py <path to fsps_mist_c3k_a_chabrier.h
 
 Citations when you use it: FSPS (Conroy, Gunn & White 2009, ApJ 699, 486; Conroy & Gunn 2010, ApJ 712, 833);
 MIST isochrones (Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 2019); Chabrier (2003) IMF.
+
+## Figure data (`figdata/`)
+
+One JSON file per manuscript figure, `<number>_<label>.json`, written by the `prep_*` scripts of the paper's
+analysis and copied here by `figdata/copy_from_analysis.py` (which renames a few working labels used during the
+drafting of the paper). Every number in these files was computed by the authors with the model of this package;
+where a figure compares with published work, the published values entered as follows.
+
+| File | Figure | Computed from | Published inputs |
+|---|---|---|---|
+| `01_schematic` | 1 | the synthetic galaxy of `figures/toy_galaxy.py` and the reduced SSP table (recomputable here) | none |
+| `02_laplace` | 2 | the same synthetic galaxy, WD01 MW grains (recomputable here) | none |
+| `03_grains` | 3 | the shipped WD01 tables (recomputable here) | Draine's tabulated MW and SMC-bar curves enter only as a check |
+| `04_params` | 4 | the fiducial model on a 1 Gyr constant SFH (recomputable here) | none |
+| `05_views` | 5 | the fiducial model inferred for five views of galaxy 599865 of the TNG50-SKIRT images (Baes et al. 2024), THEMIS grains (Jones et al. 2013, 2017) | band attenuation measured on the public TNG50-SKIRT images; the images themselves are not shipped (a TNG API key is needed to download them) |
+| `06_tng50_skirt` | 6 | particle-column predictions for 120 views of 24 TNG50-SKIRT galaxies, scattering index inferred per view | same as above |
+| `07_n18pop` | 7 | populations of the two-population form compared with the attenuation curves of Narayanan et al. (2018) | the N18 median curves and the bands of their Figure 9 (values read from the published figure) |
+| `08_fits` | 8 | fits of the single-population, fiducial and SMC-bar geometries to eight published attenuation curves | Calzetti et al. (2000), Kriek & Conroy (2013), Reddy et al. (2015), Narayanan et al. (2018), Battisti et al. (2016, 2017), Conroy et al. (2010), Shivaei et al. (2020), Lo Faro et al. (2017), as published parameterizations |
+| `09_kc` | 9 | bump strength against slope for the fiducial grains over SFH libraries and drawn geometries | the Kriek & Conroy (2013) relation; N18 points |
+| `10_sfh` | 10 | the fiducial grains with five SFH shapes, stochastic SFHs, UniverseMachine (Behroozi et al. 2019) and IllustrisTNG300 SFHs | SFH libraries derived by the authors from those simulations |
+| `11_local` | 11 | z = 0 populations with the fiducial and the S18 priors | the slope against A_V of Salim et al. (2018, their Figure 5) and Trayford et al. (2020, their Figure 5), values read from the published figures |
+| `12_ptau` | 12 | four analytic column distributions and their attenuation curves (recomputable here) | none |
+| `13_column_distribution` | 13 | the V-band-weighted column distribution of stars older than 1 Gyr in TNG50-SKIRT galaxy 621255 at two inclinations | particle data of the TNG50-SKIRT release |
+| `14_scatter` | 14 | Monte Carlo multiple scattering in plane-parallel slabs with the WD01 MW albedo and asymmetry (recomputable here) | none |
+
+Values read from published figures are the authors' readings and carry the precision of that reading; the
+original figures are not reproduced here. When you use these comparisons, cite the original papers.
