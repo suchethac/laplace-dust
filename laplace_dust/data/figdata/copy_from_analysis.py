@@ -40,6 +40,7 @@ TEXT_REPLACEMENTS = [  # (pattern, replacement) applied to every string value
     (re.compile(r"sightline model", re.I), "fiducial model"),
     (re.compile(r"pilot", re.I), "first three galaxies"),
     (re.compile(r"pooled", re.I), "all views"),
+    (re.compile(r"^curves are smoothed"), "attenuation curves are smoothed"),
 ]
 BANNED = re.compile(r"atlas|pooled|sightline model|pilot|uv ceiling|ledger|corner solution|bump.carrier", re.I)
 
