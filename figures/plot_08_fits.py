@@ -1,8 +1,9 @@
 """Figure 8 (fig:fits): published attenuation and extinction curves with the fiducial-model fits.
 
-Eight panels (two rows of four) share one y axis, A_lambda/A_V. Each shows a published curve, the best single-population fit,
+Eight panels (two rows of four) share one y axis, A_lambda/A_V. Each shows a published attenuation curve, the best single-population fit,
 the fiducial-model fit with Milky Way grains, and the fiducial-model fit with SMC-bar grains, with the rms of each fit. The top
-row holds local curves; the bottom row holds curves at z of about 1 and above and simulated curves.
+row holds local attenuation curves; the bottom row holds attenuation curves at z of about 1 and above and simulated
+attenuation curves.
 Reads laplace_dust/data/figdata/08_fits.json.
 """
 import os
@@ -29,7 +30,7 @@ TOP_IN = 0.27  # top margin (legend) in inches
 def draw_panel(ax, x, p, y_max):
     """Draw one published attenuation or extinction curve with its three fits."""
     grid(ax)
-    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published curve")  # the published curve being fitted
+    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published curve")  # the published attenuation curve being fitted
     ax.plot(x, p["single"]["curve"], color=COL["grey"], ls=(0, (4, 2)), lw=1.2, zorder=5,
             label="single population, MW grains")  # best single-population fit, on top of the blue attenuation curve
     ax.plot(x, p["mw"]["curve"], color=COL["blue"], lw=1.3, label="fiducial, MW grains")  # fiducial model with Milky Way grains
@@ -53,8 +54,8 @@ def main(show: bool = False) -> str:
                         wspace=WSPACE, hspace=HSPACE)
     for panel, p in zip(ax.ravel(), d["panels"]):
         draw_panel(panel, x, p, y_max)
-        peak = float(np.max(p["target"]))  # height of the published curve
-        rms_bottom = max(0.03, 0.05 + peak / y_max) if peak < 0.35 * y_max else 0.025  # lift the numbers above a low published curve
+        peak = float(np.max(p["target"]))  # height of the published attenuation curve
+        rms_bottom = max(0.03, 0.05 + peak / y_max) if peak < 0.35 * y_max else 0.025  # lift the numbers above a low published attenuation curve
         title = SHORT.get(p["title"], p["title"]).replace("Conroy+10", "Conroy+10, B=0.8").replace(" (", "\n(")
         panel.text(0.04, 0.96, title, transform=panel.transAxes, va="top", ha="left", fontsize=8, linespacing=1.1)
         panel.set_xticks([2, 4, 6, 8])
