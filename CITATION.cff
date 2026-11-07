@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the paper below and this repository."
+title: "laplace-dust: galaxy dust attenuation as a Laplace transform of the star-dust geometry"
+version: 0.1.0
+date-released: 2026-11-07
+license: BSD-3-Clause
+repository-code: "https://github.com/suchethac/laplace-dust"
+authors:
+  - family-names: Cooray
+    given-names: Suchetha
+    orcid: "https://orcid.org/0000-0002-9217-1696"
+    affiliation: "Astronomical Institute, Tohoku University, Sendai, Japan"
+preferred-citation:
+  type: article
+  title: "A Laplace-Transform Formulation of Galaxy Dust Attenuation"
+  authors:
+    - family-names: Cooray
+      given-names: Suchetha
+      orcid: "https://orcid.org/0000-0002-9217-1696"
+  journal: "The Astrophysical Journal"
+  year: 2026
+  notes: "in review"
