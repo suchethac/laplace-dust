@@ -23,7 +23,7 @@ pip install git+https://github.com/suchethac/laplace-dust            # the packa
 pip install "laplace-dust[figures] @ git+https://github.com/suchethac/laplace-dust"   # plus matplotlib, scipy, scienceplots for the figures
 ```
 
-Start with `notebooks/01_laplace_dust_tutorial.ipynb`, which builds the model step by step in the order of Section 2
+Start with `notebooks/01_laplace_dust_tutorial.ipynb`, which builds the model step by step in the order of Sections 2 and 3
 of the paper and reproduces its worked numbers.
 
 ## Ten lines for your own SED code

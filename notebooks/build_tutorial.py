@@ -12,7 +12,7 @@ CELLS = [
     (MD, r"""# Galaxy dust attenuation as a Laplace transform
 
 A tutorial for *A Laplace-Transform Formulation of Galaxy Dust Attenuation* (Cooray, ApJ).  It builds the model step
-by step, in the order of Section 2 of the paper, and ends with the ten lines you need to put it into your own SED code.
+by step, in the order of Sections 2 and 3 of the paper, and ends with the ten lines you need to put it into your own SED code.
 
 **The idea in five lines**
 

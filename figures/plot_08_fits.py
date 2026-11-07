@@ -19,7 +19,7 @@ from common import COL, grid, load_data, save_fig, style  # noqa: E402
 
 NAME = "08_fits"  # figure and data file name
 SHORT = {"Salim+18 star-forming": "Salim+18 SF", "Salim+18 quiescent": "Salim+18 Q"}  # shorter titles that fit in a panel
-LEGEND_LABELS = ["published", "single pop., MW", "fiducial, MW", "fiducial, SMC bar"]  # one-row legend
+LEGEND_LABELS = ["published attenuation curve", "single pop., MW", "fiducial, MW", "fiducial, SMC bar"]  # one-row legend
 FIG_W = 5.6  # figure width in inches
 LEFT, RIGHT = 0.075, 0.995  # horizontal margins as fractions of the figure
 WSPACE, HSPACE = 0.08, 0.05  # spacing between panels
@@ -30,7 +30,7 @@ TOP_IN = 0.27  # top margin (legend) in inches
 def draw_panel(ax, x, p, y_max):
     """Draw one published attenuation or extinction curve with its three fits."""
     grid(ax)
-    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published curve")  # the published attenuation curve being fitted
+    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published attenuation curve")  # the published attenuation curve being fitted
     ax.plot(x, p["single"]["curve"], color=COL["grey"], ls=(0, (4, 2)), lw=1.2, zorder=5,
             label="single population, MW grains")  # best single-population fit, on top of the blue attenuation curve
     ax.plot(x, p["mw"]["curve"], color=COL["blue"], lw=1.3, label="fiducial, MW grains")  # fiducial model with Milky Way grains

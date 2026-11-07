@@ -113,7 +113,7 @@ def main(show: bool = False) -> str:
     ax[0].add_artist(legend_a)  # keep it
     # legend of the reference attenuation and extinction curves, in panel (b)
     ax[1].legend([handles[name] for name in refs], [short(name) for name in refs], loc="upper left", ncol=1,
-                 title="reference curves (all panels)", title_fontsize=7.5, **LEGEND_NARROW)
+                 title="attenuation and extinction curves", title_fontsize=7.5, **LEGEND_NARROW)
     # legend of the populations, in panel (c)
     population_handles = [handles[name] for name in um + tng]
     population_names = [population_name("UniverseMachine", n) for n in um] + [population_name("TNG300", n) for n in tng]
