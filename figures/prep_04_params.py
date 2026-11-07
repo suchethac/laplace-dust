@@ -17,7 +17,11 @@ from laplace_dust import (  # noqa: E402
 )
 
 SFH_AGE_FIDUCIAL = 1e9  # the constant SFH of the figure lasts 1 Gyr
-SMOOTH_BINS = 7  # the curves are smoothed over this many wavelength bins for display
+SHIPPED_KEY = {  # key names of the shipped 04_params.json, which the plot script reads
+    "f_C": "fC", "tau_d": "tau_d", "theta_d": "th_d", "f_u": "fu", "tau_bc": "tau_bc", "theta_bc": "th_bc",
+    "t_bc": "t_bc", "eta": "eta", "age": "age",
+}
+SMOOTH_BINS = 7  # the attenuation curves are smoothed over this many wavelength bins for display
 PANELS = [  # parameter, title, sweep values (the fiducial value is among them)
     ("f_C", r"small carbonaceous grains $f_{\rm C}$", [0.0, FIDUCIAL.f_C, 0.6, 1.0, 1.5]),
     ("tau_d", r"diffuse column $\langle\tau_V\rangle_{\rm d}$", [0.2, 0.5, FIDUCIAL.tau_d, 1.5, 3.0]),
@@ -33,7 +37,7 @@ PANELS = [  # parameter, title, sweep values (the fiducial value is among them)
 
 def smooth(y, n=SMOOTH_BINS):
     """A running mean over n wavelength bins, for display."""
-    padded = np.pad(y, n // 2, mode="edge")  # repeat the end values so the curve keeps its length
+    padded = np.pad(y, n // 2, mode="edge")  # repeat the end values so the attenuation curve keeps its length
     return np.convolve(padded, np.ones(n) / n, mode="valid")
 
 
@@ -45,7 +49,7 @@ def format_value(key, value):
 
 
 def main():
-    """Sweep every parameter and write the curves."""
+    """Sweep every parameter and write the attenuation curves."""
     grid = paper_grid()
     ssp = load_ssp()
     grains = load_wd01("MW")
@@ -72,11 +76,11 @@ def main():
             slopes.append(slope)
             a_vs.append(a_v)
             print(key, format_value(key, value), f"S={slope:.2f} A_V={a_v:.2f}")
-        panels.append(dict(key=key, title=title, labels=[format_value(key, v) for v in values], i_fiducial=i_fiducial,
+        panels.append(dict(key=SHIPPED_KEY[key], title=title, labels=[format_value(key, v) for v in values], i_fiducial=i_fiducial,
                            curves=np.array(curves), S_range=[min(slopes), max(slopes)], AV_range=[min(a_vs), max(a_vs)]))
     fiducial_k = effective_opacity(grains, grid.curve, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)  # the extinction curve, in gray
     return save_data("04_params", dict(lam_um=grid.curve / 1e4, extinction_curve=smooth(fiducial_k), panels=panels,
-                                       note="curves are smoothed over 7 wavelength bins for display"))
+                                       note="attenuation curves are smoothed over 7 wavelength bins for display"))
 
 
 if __name__ == "__main__":

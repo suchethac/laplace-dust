@@ -1,6 +1,6 @@
 """Figure 7 (fig:n18pop): the Narayanan et al. (2018) distribution of attenuation curves reproduced by a population.
 
-Four panels, at redshifts z = 0, 2, 4 and 6, show the median and 1-sigma band of the N18 curves, the population with assumed
+Four panels, at redshifts z = 0, 2, 4 and 6, show the median and 1-sigma band of the N18 attenuation curves, the population with assumed
 widths, and the population with fitted widths, as A_lambda/A_3000.
 Reads laplace_dust/data/figdata/07_n18pop.json.
 """
@@ -38,7 +38,7 @@ def band_mask(bx, lower, upper, median, x_min):
 def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(legend=6.3, lw=1.4)  # the paper's style
-    d = load_data(NAME)  # curves at four redshifts
+    d = load_data(NAME)  # attenuation curves at four redshifts
     x = d["inv_lam"]  # inverse wavelength grid (descending)
     fig = plt.figure(figsize=(FIG_W, FIG_H))  # full-width strip
     handles, labels = [], []  # legend entries, taken from the last panel

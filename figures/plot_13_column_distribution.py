@@ -30,7 +30,7 @@ def main(show: bool = False) -> str:
     style(legend=8, lw=1.0, size=9, legend_boost=0)  # the paper's style
     plt.rcParams.update({"font.size": 8.5, "axes.labelsize": 9, "xtick.labelsize": 8, "ytick.labelsize": 8,
                          "legend.fontsize": 8})  # small text
-    d = load_data(NAME)  # curves and band values
+    d = load_data(NAME)  # attenuation curves and band values
     curve = d["curve"]  # monochromatic curves
     bands = d["bands"]  # per-band values
     names = sorted(bands, key=lambda b: bands[b]["pivot_A"])  # bands in order of wavelength
@@ -38,16 +38,16 @@ def main(show: bool = False) -> str:
     curve_um = np.array(curve["wavelength_A"]) / 1e4  # wavelengths of the attenuation curves in micrometers
     fig, ax = plt.subplots(figsize=(3.4, 2.1))  # one-column figure
     fig.subplots_adjust(left=0.125, right=0.985, bottom=0.175, top=0.975)
-    # monochromatic curves from the column histogram and from the gamma distribution
-    ax.plot(curve_um, curve["A_hist"], color=C_HISTOGRAM, lw=1.3, ls="-", zorder=3)
-    ax.plot(curve_um, curve["A_gamma"], color=C_GAMMA, lw=1.2, ls="--", zorder=2)
+    # monochromatic attenuation curves from the column histogram and from the gamma distribution
+    ax.plot(curve_um, curve["A_hist"], color=C_HISTOGRAM, lw=1.3, ls="-", zorder=3)  # column histogram, monochromatic
+    ax.plot(curve_um, curve["A_gamma"], color=C_GAMMA, lw=1.2, ls="--", zorder=2)  # moment-matched gamma, monochromatic
     # the same integrated over each band
     ax.plot(band_um, [bands[b]["A_hist"] for b in names], ls="none", marker="s", ms=3.8, mfc="none", mec=C_HISTOGRAM,
-            mew=0.9, zorder=4)
+            mew=0.9, zorder=4)  # column histogram, band-integrated
     ax.plot(band_um, [bands[b]["A_gamma"] for b in names], ls="none", marker="^", ms=3.8, mfc="none", mec=C_GAMMA,
-            mew=0.9, zorder=4)
+            mew=0.9, zorder=4)  # moment-matched gamma, band-integrated
     # the measured attenuation
-    ax.plot(band_um, [bands[b]["A_corr"] for b in names], ls="none", marker="o", ms=3.2, color=C_MEASURED, zorder=5)
+    ax.plot(band_um, [bands[b]["A_corr"] for b in names], ls="none", marker="o", ms=3.2, color=C_MEASURED, zorder=5)  # A_corr measured in each band
     ax.set_xscale("log")  # wavelength on a log axis
     ax.set_xlim(0.13, 2.5)
     ax.set_xticks([0.15, 0.3, 0.5, 1.0, 2.0])

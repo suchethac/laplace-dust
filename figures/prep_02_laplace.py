@@ -23,7 +23,7 @@ def main():
     """Build the synthetic galaxy and write everything the figure draws."""
     galaxy = toy_galaxy.build()  # the seeded synthetic galaxy
     log_age_centers = galaxy["lt_c"]  # log10 age at the center of each age bin
-    inv_lam = galaxy["xg"]  # 1/lambda grid of the curves [1/um]
+    inv_lam = galaxy["xg"]  # 1/lambda grid of the attenuation curves [1/um]
     extinction = galaxy["kh"]  # the extinction curve kappa_lambda / kappa_V on that grid
     transform = galaxy["Tk"]  # T(k, t): transmission against opacity k, per age bin
     transmission = galaxy["Tl"]  # T_lambda(t): transmission against wavelength, per age bin

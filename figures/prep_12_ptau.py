@@ -39,7 +39,7 @@ def levy_pdf(tau, scale):
 
 def main():
     """Write the four families."""
-    # each curve is -ln T(k) divided by its value at k = 1, so that it reads A_lambda / A_V
+    # each attenuation curve is -ln T(k) divided by its value at k = 1, so that it reads A_lambda / A_V
     narrow = log_attenuation_gamma(K, 1, 0.3) / log_attenuation_gamma(1, 1, 0.3)
     exponential = log_attenuation_gamma(K, 1, 1) / log_attenuation_gamma(1, 1, 1)
     with_spike = log_attenuation_gamma(K, 1, 0.3, F_U) / log_attenuation_gamma(1, 1, 0.3, F_U)

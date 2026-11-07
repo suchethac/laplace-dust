@@ -38,7 +38,7 @@ def main(show: bool = False) -> str:
     ax.fill_between([], [], [], color=COL["blue"], alpha=0.15, label="UniverseMachine: 68, 95%")  # legend entry for the contours
     for kind, color, marker, label in SWEEPS:
         sweep = d["sweeps"][kind]
-        ax.plot(sweep["delta"], sweep["Eb"], marker=marker, ms=3, mfc="white", mew=0.8, color=color, label=label)
+        ax.plot(sweep["delta"], sweep["Eb"], marker=marker, ms=3, mfc="white", mew=0.8, color=color, label=label)  # one model sweep
     delta = np.linspace(-0.8, 0.4, 20)  # slopes where the literature relations are drawn
     ax.plot(delta, 0.85 - 1.9 * delta, color=COL["ink"], ls="--", lw=1.1, label=KC_NAME)  # Kriek & Conroy relation
     ax.plot(delta, 0.69 - 0.46 * delta, color=COL["grey"], ls=":", lw=1.3, label=N18_NAME)  # Narayanan relation

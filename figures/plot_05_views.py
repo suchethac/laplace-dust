@@ -59,10 +59,10 @@ def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(legend=7.0, lw=1.0, size=9.0, legend_boost=0.0)  # the paper's style
     plt.rcParams.update({"font.size": 8.5, "axes.labelsize": 8.5, "xtick.labelsize": 8, "ytick.labelsize": 8})  # small text
-    d = load_data(NAME)  # per-view bands and fitted curves
+    d = load_data(NAME)  # per-view bands and fitted attenuation curves
     views = sorted(d["views"], key=lambda v: (v["inclination_deg"], v["id"]))  # increasing inclination
     colors = plt.cm.YlGnBu(np.linspace(0.4, 1.0, len(views)))  # one color per view, darker for more inclined
-    lam = np.asarray(d["wavelength_um"])  # wavelength grid of the fitted curves
+    lam = np.asarray(d["wavelength_um"])  # wavelength grid of the fitted attenuation curves
     thumbs = load_thumbnails()  # None when the images are not shipped
     if thumbs is None:
         fig = plt.figure(figsize=(3.6, 2.35))  # attenuation panel only

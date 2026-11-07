@@ -1,7 +1,7 @@
 """Figure 10 (fig:sfh): one dust grain model gives a diversity of attenuation curves.
 
 Three panels of A_lambda/A_V: (a) five named star formation histories (SFHs) and stochastic SFHs, (b) simulated SFHs with a
-fixed geometry, (c) simulated SFHs with geometry drawn from priors. Gray lines are reference curves.
+fixed geometry, (c) simulated SFHs with geometry drawn from priors. Gray lines are published attenuation and extinction curves.
 Reads laplace_dust/data/figdata/10_sfh.json.
 """
 import os
@@ -23,7 +23,7 @@ UM_COLOR = COL["blue"]  # UniverseMachine SFHs
 TNG_COLOR = COL["orange"]  # TNG300 SFHs
 STOCH_COLOR = COL["purple"]  # stochastic SFHs
 PANEL_TEXT = ["(a) five SFHs, stochastic SFHs", "(b) simulated SFHs, fixed geometry", "(c) simulated SFHs, geometry from priors"]
-# short legend names for the reference curves and the named SFHs; a name ending in a space gets its value in brackets
+# short legend names for the reference attenuation curves and the named SFHs; a name ending in a space gets its value in brackets
 SHORT = {"Calzetti et al. (2000)": "Calzetti 2000", "SMC bar extinction (Gordon et al. 2003)": "SMC bar",
          "MW extinction (Cardelli et al. 1989)": "MW", "dust grain curve": "effective extinction curve", "burst": "burst ",
          "constant, 300": "const. 300 Myr ", "constant, 10": "const. 10 Gyr ", "delayed, tau=3": r"del. $\tau$=3 Gyr ",
@@ -50,8 +50,8 @@ def population_name(name, label):
 def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(legend=4.7, lw=1.2, size=9)  # the paper's style
-    d = load_data(NAME)  # curves and population percentiles
-    x = d["inv_lam"]  # wavelength grid of the curves
+    d = load_data(NAME)  # attenuation curves and population percentiles
+    x = d["inv_lam"]  # wavelength grid of the attenuation curves
     x_bands = d["inv_lam_bands"]  # wavelength grid of the percentile bands
     handles = {}  # legend name -> line or patch, to build the grouped legends
 
@@ -83,7 +83,7 @@ def main(show: bool = False) -> str:
         panel.set_xlabel(r"$1/\lambda$ [$\mu$m$^{-1}$]")
         panel.set_title(PANEL_TEXT[i], fontsize=8, pad=3)
         for reference, ls in zip(d["reference"], REF_STYLES):
-            line = panel.plot(x, reference["curve"], color=COL["grey"], ls=ls, lw=1.0)[0]  # published reference curve
+            line = panel.plot(x, reference["curve"], color=COL["grey"], ls=ls, lw=1.0)[0]  # published reference attenuation or extinction curve
             remember(line, reference["label"])
         grain_line = panel.plot(x, d["grain_curve"], color=COL["ink"], ls="--", lw=1.0)[0]  # effective extinction of the grains
         remember(grain_line, r"dust grain curve ($f_{\rm C}=0.34$, $\eta=1$)")
@@ -111,7 +111,7 @@ def main(show: bool = False) -> str:
     legend_a = ax[0].legend([stoch_entry] + [handles[name] for name in named], ["stochastic SFHs"] + [short(n) for n in named],
                             loc="upper left", ncol=1, handler_map={tuple: HandlerTuple(ndivide=None)}, **LEGEND_NARROW)
     ax[0].add_artist(legend_a)  # keep it
-    # legend of the reference curves, in panel (b)
+    # legend of the reference attenuation and extinction curves, in panel (b)
     ax[1].legend([handles[name] for name in refs], [short(name) for name in refs], loc="upper left", ncol=1,
                  title="reference curves (all panels)", title_fontsize=7.5, **LEGEND_NARROW)
     # legend of the populations, in panel (c)

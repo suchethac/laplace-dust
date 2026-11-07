@@ -35,15 +35,15 @@ SHORT = {
 def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(legend=7.5, lw=1.4)  # the paper's style
-    d = load_data(NAME)  # distributions and curves
+    d = load_data(NAME)  # distributions and attenuation curves
     fig, ax = plt.subplots(1, 2, figsize=(7.1, 2.6))  # two panels
 
     # (a) the distributions of optical depth
     for family in d["families"]:
         color, ls = STYLE[family["name"]]
-        ax[0].plot(d["tau"], family["pdf"], color=color, ls=ls, label=family["label"].replace("Levy", "Lévy"))
+        ax[0].plot(d["tau"], family["pdf"], color=color, ls=ls, label=family["label"].replace("Levy", "Lévy"))  # distribution of optical depth
         if "atom" in family:  # the unobscured fraction is a spike at tau = 0
-            ax[0].vlines(0.02, 0, family["atom"] * 2.2, color=color, lw=2.2, zorder=12)
+            ax[0].vlines(0.02, 0, family["atom"] * 2.2, color=color, lw=2.2, zorder=12)  # spike for the unobscured fraction
             ax[0].text(0.08, 0.62, r"$f_{\rm u}$", color=color, zorder=12)  # name of the spike
     ax[0].vlines(d["screen_tau"], 0, 1.6, color=COL["ink"], lw=2.2, zorder=10,
                  label="uniform screen (delta function)")  # a uniform screen has one optical depth
@@ -61,7 +61,7 @@ def main(show: bool = False) -> str:
                label=r"uniform screen: $A_\lambda\propto\hat\kappa_\lambda$")  # a uniform screen gives a straight line
     for family in d["families"]:
         color, ls = STYLE[family["name"]]
-        ax[1].plot(k, family["curve"], color=color, ls=ls, label=SHORT[family["name"]])
+        ax[1].plot(k, family["curve"], color=color, ls=ls, label=SHORT[family["name"]])  # attenuation curve of this family
     ax[1].set_xlim(0, 6)
     ax[1].set_ylim(0, 8.8)
     ax[1].set_xlabel(r"normalized grain opacity $\hat\kappa_\lambda$")

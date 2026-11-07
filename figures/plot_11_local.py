@@ -30,9 +30,9 @@ LEGEND = dict(fontsize=8, handlelength=1.6, labelspacing=0.15, borderpad=0.3, ha
 
 def draw_band(ax, band, color, label, marker, ls, ms=3.2):
     """Draw a population: the median as a line with markers and the 16-84 percent range as a band."""
-    ax.fill_between(band["x"], band["lo"], band["hi"], color=color, alpha=0.13, lw=0)
+    ax.fill_between(band["x"], band["lo"], band["hi"], color=color, alpha=0.13, lw=0)  # 16-84 percent range of the population
     face = "white" if marker in ("s", "^") else color  # open squares and triangles
-    ax.plot(band["x"], band["med"], marker=marker, ls=ls, color=color, ms=ms, mec=color, mfc=face, mew=0.8, label=label)
+    ax.plot(band["x"], band["med"], marker=marker, ls=ls, color=color, ms=ms, mec=color, mfc=face, mew=0.8, label=label)  # median of the population
 
 
 def main(show: bool = False) -> str:
@@ -48,20 +48,20 @@ def main(show: bool = False) -> str:
     # GSWLC relation (Salim et al. 2018): hatched range and mean
     gswlc = d["gswlc"]
     ax.fill_between(gswlc["AV"], gswlc["lo"], gswlc["hi"], facecolor=to_rgba(GREEN, 0.14), edgecolor=to_rgba(GREEN, 0.55),
-                    hatch="//", lw=0, label="GSWLC (Salim+18)")
-    ax.plot(gswlc["AV"], gswlc["mean"], color=GREEN, lw=1.8)
+                    hatch="//", lw=0, label="GSWLC (Salim+18)")  # GSWLC range
+    ax.plot(gswlc["AV"], gswlc["mean"], color=GREEN, lw=1.8)  # GSWLC mean relation
     # EAGLE+SKIRT relation (Trayford et al. 2020): back-hatched range and median
     trayford = d["trayford20"]
     band = ax.fill_between(trayford["AV"], trayford["lo"], trayford["hi"], facecolor=to_rgba(GREY, 0.10),
-                           edgecolor=to_rgba(GREY, 0.85), hatch="\\\\\\\\\\", lw=0)
+                           edgecolor=to_rgba(GREY, 0.85), hatch="\\\\\\\\\\", lw=0)  # Trayford range
     band.set_hatch_linewidth(0.6)
     line, = ax.plot(trayford["AV"], trayford["med"], color=GREY, lw=1.3, ls=(0, (4, 1.2, 1, 1.2, 1, 1.2)), marker="D",
-                    ms=2.6, mfc="white", mec=GREY, mew=0.8)
+                    ms=2.6, mfc="white", mec=GREY, mew=0.8)  # Trayford median
     # Chevallard et al. (2013) relation
     chevallard_av = d["chevallard_as_plotted"]["AV"]
     chevallard_delta = d["chevallard_as_plotted"]["delta"]
     ax.plot(chevallard_av, chevallard_delta, color=RED, lw=1.4, ls=(0, (5, 2)), marker="x", ms=3.2, mew=0.9,
-            markevery=max(1, len(chevallard_av) // 8), label="Chevallard+13")
+            markevery=max(1, len(chevallard_av) // 8), label="Chevallard+13")  # Chevallard et al. relation
     # UniverseMachine populations with three sets of priors
     draw_band(ax, d["sec73_priors"]["delta"], BLUE, r"UM, KC13 ($z\sim1$) priors", "o", "-")
     draw_band(ax, d["local_priors"]["delta"], ORANGE, r"UM, S18 ($z=0$) priors", "s", (0, (1.2, 1.2)))

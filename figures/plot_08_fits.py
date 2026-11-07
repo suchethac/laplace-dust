@@ -27,13 +27,13 @@ TOP_IN = 0.27  # top margin (legend) in inches
 
 
 def draw_panel(ax, x, p, y_max):
-    """Draw one published curve with its three fits."""
+    """Draw one published attenuation or extinction curve with its three fits."""
     grid(ax)
-    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published curve")
+    ax.plot(x, p["target"], color=COL["ink"], lw=2.2, label="published curve")  # the published curve being fitted
     ax.plot(x, p["single"]["curve"], color=COL["grey"], ls=(0, (4, 2)), lw=1.2, zorder=5,
-            label="single population, MW grains")  # on top of the blue curve
-    ax.plot(x, p["mw"]["curve"], color=COL["blue"], lw=1.3, label="fiducial, MW grains")
-    ax.plot(x, p["smc"]["curve"], color=COL["orange"], ls=":", lw=1.4, label="fiducial, SMC-bar grains")
+            label="single population, MW grains")  # best single-population fit, on top of the blue attenuation curve
+    ax.plot(x, p["mw"]["curve"], color=COL["blue"], lw=1.3, label="fiducial, MW grains")  # fiducial model with Milky Way grains
+    ax.plot(x, p["smc"]["curve"], color=COL["orange"], ls=":", lw=1.4, label="fiducial, SMC-bar grains")  # fiducial model with SMC-bar grains
     ax.set_ylim(0, y_max)  # shared height; the SMC-bar fit may be clipped
     ax.set_xlim(1, 8.2)
 
@@ -41,9 +41,9 @@ def draw_panel(ax, x, p, y_max):
 def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(size=9, legend=6.0, legend_boost=1.5, lw=1.3)  # the paper's style
-    d = load_data(NAME)  # curves and fits
+    d = load_data(NAME)  # attenuation curves and fits
     x = d["inv_lam"]  # inverse wavelength grid
-    top = max(max(np.max(p["target"]), np.max(p["mw"]["curve"])) for p in d["panels"])  # highest published or fiducial curve
+    top = max(max(np.max(p["target"]), np.max(p["mw"]["curve"])) for p in d["panels"])  # highest published or fiducial attenuation curve
     y_max = float(np.ceil(top * 1.02))  # shared upper limit
     panel_w = FIG_W * (RIGHT - LEFT) / (4 + 3 * WSPACE)  # panel width in inches
     panel_h = 0.75 * panel_w  # 4:3 panels
@@ -54,12 +54,12 @@ def main(show: bool = False) -> str:
     for panel, p in zip(ax.ravel(), d["panels"]):
         draw_panel(panel, x, p, y_max)
         peak = float(np.max(p["target"]))  # height of the published curve
-        rms_bottom = max(0.03, 0.05 + peak / y_max) if peak < 0.35 * y_max else 0.025  # lift the numbers above a low curve
+        rms_bottom = max(0.03, 0.05 + peak / y_max) if peak < 0.35 * y_max else 0.025  # lift the numbers above a low published curve
         title = SHORT.get(p["title"], p["title"]).replace("Conroy+10", "Conroy+10, B=0.8").replace(" (", "\n(")
         panel.text(0.04, 0.96, title, transform=panel.transAxes, va="top", ha="left", fontsize=8, linespacing=1.1)
         panel.set_xticks([2, 4, 6, 8])
         panel.set_yticks([0, 2, 4, 6])
-        # rms of the three fits, each in the color of its curve
+        # rms of the three fits, each in the color of its fit
         rms_values = [(p["single"]["rms"], COL["grey"]), (p["mw"]["rms"], COL["blue"]), (p["smc"]["rms"], COL["orange"])]
         for i, (value, color) in enumerate(rms_values):
             panel.text(0.97, rms_bottom + 0.097 * (2 - i), f"{value:.3f}", transform=panel.transAxes, va="bottom",
@@ -73,7 +73,7 @@ def main(show: bool = False) -> str:
         panel.set_ylabel(r"$A_\lambda/A_V$")  # on the left column
     for panel in ax[:, 1:].ravel():
         panel.tick_params(labelleft=False)  # no y numbers inside the grid
-    handles, _ = ax[0, 0].get_legend_handles_labels()  # line styles of the four curves
+    handles, _ = ax[0, 0].get_legend_handles_labels()  # line styles of the four attenuation curves
     fig.legend(handles, LEGEND_LABELS, loc="lower center", bbox_to_anchor=(0.5, 1 - TOP_IN / fig_h), ncol=4, fontsize=8,
                handlelength=1.8, columnspacing=1.0, handletextpad=0.5)  # one-row legend above the panels
     return save_fig(fig, NAME, show)

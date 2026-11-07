@@ -49,7 +49,7 @@ def main(show: bool = False) -> str:
     style(size=8.3, legend=6.0)  # the paper's style
     plt.rcParams.update({"xtick.labelsize": 8, "ytick.labelsize": 8, "xtick.major.size": 2.3, "ytick.major.size": 2.3,
                          "xtick.minor.visible": False, "ytick.minor.visible": False})  # small ticks for small panels
-    d = load_data(NAME)  # maps, curves and marks
+    d = load_data(NAME)  # maps, extinction and attenuation curves, and marks
     cmap = plt.get_cmap("Oranges")  # color map of the transmission panels
     age_extent = [d["lt_edges"][0], d["lt_edges"][-1]]  # age range of the maps
     fig = plt.figure(figsize=(7.1, 2.05))  # full-width strip
@@ -60,12 +60,12 @@ def main(show: bool = False) -> str:
         panel.set_box_aspect(1)  # square panels
 
     # (a) extinction curve along one sightline
-    ax["a"].plot(d["inv_lam"], d["extinction"], color="k", lw=1.1)
+    ax["a"].plot(d["inv_lam"], d["extinction"], color="k", lw=1.1)  # the extinction curve along one sightline
     ax["a"].set_xlim(0.3, 8)
     ax["a"].set_ylim(0, Y_MAX)
     ax["a"].set_xlabel(LAM_LABEL, labelpad=1)
     ax["a"].set_ylabel(r"$\hat\kappa_\lambda=\kappa_\lambda/\kappa_V$", labelpad=1)  # opacity relative to V
-    ax["a"].set_title("(a) Extinction curve\nalong a sightline", pad=7, linespacing=1.0)
+    ax["a"].set_title("(a) Extinction curve\nalong a sightline", pad=7, linespacing=1.0)  # panel title
 
     # (b) optical depth distribution at each age
     tau_extent = [d["tau_edges"][0], d["tau_edges"][-1]]
@@ -94,28 +94,30 @@ def main(show: bool = False) -> str:
                       pad=7, linespacing=1.0)
 
     # (e) normalized attenuation curves
-    ax["e"].plot(d["inv_lam"], d["extinction"], color="0.45", lw=1.6, ls=":", zorder=5)  # extinction curve for comparison
+    ax["e"].plot(d["inv_lam"], d["extinction"], color="0.45", lw=1.6, ls=":", zorder=5)  # extinction curve for comparison, dotted
     for age in d["slices"]:
-        ax["e"].plot(d["inv_lam"], age["curve"], color=age["colour"], lw=0.9, ls=(0, (4, 2)))  # curve of one stellar age
-    ax["e"].plot(d["inv_lam"], d["galaxy_curve"], color="k", lw=1.6, zorder=4)  # curve of the whole galaxy
+        ax["e"].plot(d["inv_lam"], age["curve"], color=age["colour"], lw=0.9, ls=(0, (4, 2)))  # attenuation curve of one stellar age
+    ax["e"].plot(d["inv_lam"], d["galaxy_curve"], color="k", lw=1.6, zorder=4)  # attenuation curve of the whole galaxy, summed over ages
     ax["e"].set_xlim(0.3, 8)
     ax["e"].set_ylim(0, Y_MAX)
     ax["e"].set_xlabel(LAM_LABEL, labelpad=1)
     ax["e"].set_ylabel(r"$A_\lambda/A_V$", labelpad=1)  # attenuation relative to V
     ax["e"].set_title("(e) Attenuation\ncurves", pad=7, linespacing=1.0)
     ax["e"].text(0.65, 4.85, "Galaxy attenuation\n(all ages)", color="k", fontsize=8, ha="left", va="top",
-                 linespacing=1.0, zorder=6, bbox=TEXT_BOX)  # name of the black curve
-    ax["e"].text(3.9, 2.75, "Extinction", color="0.45", fontsize=8, ha="right", va="bottom", zorder=6, bbox=TEXT_BOX)
+                 linespacing=1.0, zorder=6, bbox=TEXT_BOX)  # name of the black attenuation curve
+    ax["e"].text(3.9, 2.75, "Extinction", color="0.45", fontsize=8, ha="right", va="bottom", zorder=6,
+                 bbox=TEXT_BOX)  # name of the dotted extinction curve
     age_name_positions = [(7.9, 1.5, "top"), (7.9, 2.05, "bottom")]  # where the two age names sit
     for age, (x, y, va) in zip(d["slices"], age_name_positions):
-        ax["e"].text(x, y, age["label"], color=age["colour"], fontsize=8, ha="right", va=va, zorder=6, bbox=TEXT_BOX)
+        ax["e"].text(x, y, age["label"], color=age["colour"], fontsize=8, ha="right", va=va, zorder=6,
+                     bbox=TEXT_BOX)  # name of the attenuation curve of one age
 
     # the two ages marked as dashed lines in the maps
     for age in d["slices"]:
         for name in "bcd":
             ax[name].axhline(age["log_age"], color=age["colour"], lw=0.7, ls=(0, (4, 2)))  # line at this stellar age
         ax["b"].text(7.8, age["log_age"] + 0.07, age["label"], color=age["colour"], fontsize=8, ha="right", va="bottom",
-                     bbox=AGE_BOX)
+                     bbox=AGE_BOX)  # name of the age next to its dashed line
 
     # V, UV bump and FUV followed through panels (a) to (e)
     for mark in d["marks"]:
@@ -127,12 +129,14 @@ def main(show: bool = False) -> str:
         ax["a"].plot(x, k, "o", ms=3.5, color=color, mec="white", mew=0.4, zorder=5)  # dot on the extinction curve
         ax["c"].axvline(k, color=color, **MARK_LINE)  # same opacity in the transmission map
         ax["d"].axvline(x, color=color, **MARK_LINE)  # same wavelength in the wavelength map
-        ax["e"].axvline(x, color=color, alpha=0.5, zorder=0, **MARK_LINE)  # same wavelength in the curves
+        ax["e"].axvline(x, color=color, alpha=0.5, zorder=0, **MARK_LINE)  # same wavelength in the attenuation curves
     marks = {m["name"]: m for m in d["marks"]}  # marks by name
     ax["c"].text(1.05, 9.85, r"$\hat\kappa=1$: $A_V$", color=marks["V"]["colour"], fontsize=8, ha="left", va="top")  # V sits at opacity 1
-    ax["a"].text(4.6, 3.35, "UV bump", fontsize=8, ha="center", va="bottom", bbox=SMALL_BOX, zorder=6)
-    ax["a"].text(2.05, 0.85, "V", fontsize=8, color=marks["V"]["colour"], ha="left", va="top", bbox=SMALL_BOX, zorder=6)
-    ax["a"].text(6.75, 2.25, "FUV", fontsize=8, color=marks["FUV"]["colour"], ha="left", va="top", bbox=SMALL_BOX, zorder=6)
+    ax["a"].text(4.6, 3.35, "UV bump", fontsize=8, ha="center", va="bottom", bbox=SMALL_BOX, zorder=6)  # the 2175 A bump
+    ax["a"].text(2.05, 0.85, "V", fontsize=8, color=marks["V"]["colour"], ha="left", va="top", bbox=SMALL_BOX,
+                 zorder=6)  # the V band
+    ax["a"].text(6.75, 2.25, "FUV", fontsize=8, color=marks["FUV"]["colour"], ha="left", va="top", bbox=SMALL_BOX,
+                 zorder=6)  # the far-UV band
 
     # arrows between the panels naming each step
     fig.canvas.draw()  # fix the panel positions before measuring them

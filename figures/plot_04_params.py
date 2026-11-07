@@ -19,17 +19,17 @@ from common import COL, grid, load_data, save_fig, style  # noqa: E402
 NAME = "04_params"  # figure and data file name
 BELOW = ["#1f4e9c", "#4d8fdc", "#9cc3ee"]  # third, second, first value below the fiducial
 ABOVE = ["#f0a78f", "#e0603c", "#9e2a1a"]  # first, second, third value above the fiducial
-MARKERS = ["o", "s", "^", "D", "v"]  # a marker per curve, so that colors are not the only cue
+MARKERS = ["o", "s", "^", "D", "v"]  # a marker per attenuation curve, so that colors are not the only cue
 XTICKS = [0.13, 0.2, 0.3, 0.5, 1.0]  # wavelength ticks in micrometers
 XTICK_LABELS = ["0.13", "0.2", "0.3", "0.5", "1"]
-EXTINCTION_COLOR = "#8a8f99"  # gray reference curve
+EXTINCTION_COLOR = "#8a8f99"  # gray extinction curve for reference
 RANGE_COLOR = "#4a4d55"  # color of the S and A_V ranges above each panel
 
 
 def main(show: bool = False) -> str:
     """Draw the figure from the shipped data and return the path of the PDF."""
     style(legend=7.0, lw=1.6)  # the paper's style
-    d = load_data(NAME)  # curves of the nine parameters
+    d = load_data(NAME)  # attenuation curves of the nine parameters
     fig, axs = plt.subplots(3, 3, figsize=(7.1, 7.5), sharex=True, sharey=True)  # 3 by 3 panels
     fig.subplots_adjust(hspace=0.56, wspace=0.08)  # room for the two-line titles
     for ax, panel in zip(axs.flat, d["panels"]):
@@ -49,8 +49,8 @@ def main(show: bool = False) -> str:
                 ms=4.0, mew=0.6, mfc="white", mec=colors[i],
             )  # attenuation curve for one value of the parameter
         ax.set_title(panel["title"], fontsize=10, loc="left", color=COL["ink"], pad=14)  # name of the parameter
-        s_min, s_max = panel["S_range"]  # range of the UV slope over the curves
-        av_min, av_max = panel["AV_range"]  # range of A_V over the curves
+        s_min, s_max = panel["S_range"]  # range of the UV slope over the attenuation curves
+        av_min, av_max = panel["AV_range"]  # range of A_V over the attenuation curves
         ax.text(0.0, 1.02, rf"$S$ = {s_min:.1f}–{s_max:.1f},   $A_V$ = {av_min:.2f}–{av_max:.2f}",
                 transform=ax.transAxes, fontsize=8.1, color=RANGE_COLOR, va="bottom")
         ax.legend(loc="upper right", fontsize=8, handlelength=1.4, labelspacing=0.25, borderaxespad=0.2)  # parameter values

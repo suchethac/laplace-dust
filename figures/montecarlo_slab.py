@@ -122,7 +122,7 @@ def fit_eta_per_inclination(results):
             curve_mc = a_mc / a_mc[I_V]  # normalized at V
 
             def rms_of(eta):
-                """rms difference between the effective-absorption curve at this eta and the Monte Carlo curve."""
+                """rms difference between the effective-absorption attenuation curve at this eta and the Monte Carlo one."""
                 a_model = -np.log(transmission_without_scattering(effective_opacity(k_ext, omega, eta), tau0, mu, geometry))
                 return np.sqrt(np.mean((a_model / a_model[I_V] - curve_mc) ** 2))
 
