@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "laplace-dust"
+version = "0.1.0"
+description = "Galaxy dust attenuation as a Laplace transform of the star-dust geometry: minimal implementation, tutorial, and paper figures"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [{name = "Suchetha Cooray"}]
+requires-python = ">=3.10"
+classifiers = [
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: BSD License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Astronomy",
+]
+dependencies = ["numpy>=1.24"]
+
+[project.optional-dependencies]
+figures = ["matplotlib>=3.7", "scipy>=1.10", "scienceplots>=2.1"]
+jax = ["jax>=0.4"]
+ssp = ["h5py>=3.8"]
+grains = ["dust_extinction>=1.2"]
+dev = ["pytest>=7", "scipy>=1.10", "nbformat", "nbconvert", "jupyter", "ipykernel"]
+
+[project.urls]
+Repository = "https://github.com/suchethac/laplace-dust"
+
+[tool.setuptools.packages.find]
+include = ["laplace_dust*"]
+
+[tool.setuptools.package-data]
+laplace_dust = ["data/**/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
