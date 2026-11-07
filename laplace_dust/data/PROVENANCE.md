@@ -23,3 +23,16 @@ cache and `miepython`).
 
 Citations when you use them: Weingartner & Draine (2001, ApJ 548, 296); Draine (2003, ARA&A 41, 241);
 Li & Draine (2001, ApJ 554, 778); Dominik et al. (2021, optool); the paper itself.
+
+## Reduced SSP table (`ssp/`)
+
+`mist_c3k_solar_reduced.npz`: the solar-metallicity slice (Z = 0.0142) of the FSPS MIST+C3K Chabrier-IMF grid
+`fsps_mist_c3k_a_chabrier.h5` (12 metallicities x 107 ages x 11149 wavelengths), interpolated linearly onto the
+paper's 146-point wavelength grid, plus the hydrogen-ionizing photon rate of each age integrated below 912 A on the
+native grid. Luminosities are in Lsun per Angstrom per Msun formed. The full grid is hosted by the author at
+https://halos.as.arizona.edu/suchethacooray/ssp-spectra/ .
+
+Rebuild: `python3 ssp/build_reduced_table.py <path to fsps_mist_c3k_a_chabrier.h5>` (needs h5py).
+
+Citations when you use it: FSPS (Conroy, Gunn & White 2009, ApJ 699, 486; Conroy & Gunn 2010, ApJ 712, 833);
+MIST isochrones (Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 2019); Chabrier (2003) IMF.
