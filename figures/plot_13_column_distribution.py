@@ -31,7 +31,7 @@ def main(show: bool = False) -> str:
     plt.rcParams.update({"font.size": 8.5, "axes.labelsize": 9, "xtick.labelsize": 8, "ytick.labelsize": 8,
                          "legend.fontsize": 8})  # small text
     d = load_data(NAME)  # attenuation curves and band values
-    curve = d["curve"]  # monochromatic curves
+    curve = d["curve"]  # monochromatic attenuation curves
     bands = d["bands"]  # per-band values
     names = sorted(bands, key=lambda b: bands[b]["pivot_A"])  # bands in order of wavelength
     band_um = np.array([bands[b]["pivot_A"] for b in names]) / 1e4  # band wavelengths in micrometers

@@ -90,7 +90,7 @@ class GalaxySummary:
     A: np.ndarray  # A_lambda on the full wavelength grid [mag]
     A_V: float  # attenuation at V, an outcome of the geometry and the SFH
     S: float  # the UV-to-optical slope A_1500 / A_V
-    curve: np.ndarray  # A_lambda / A_V on the 140-point curve grid
+    curve: np.ndarray  # A_lambda / A_V on the 140-point attenuation-curve grid
     ebv_ratio: float  # nebular over stellar color excess E(B-V)
     young_fraction: np.ndarray  # fraction of the intrinsic light from stars younger than t_bc, per wavelength
 
@@ -100,7 +100,9 @@ def summarize(k, grid, ssp, weights, p):
     A = galaxy_attenuation(k, ssp.age_yr, ssp.L_lambda, weights, p)
     i = grid.index  # positions of the landmark wavelengths
     A_lines = -2.5 * np.log10(transmission_lines(k, p))  # the lines see both layers
-    ebv_neb = (A_lines[i["Hbeta"]] - A_lines[i["Halpha"]]) / (k[i["Hbeta"]] - k[i["Halpha"]]) * (k[i["B"]] - k[i["V"]])
+    balmer_mag = A_lines[i["Hbeta"]] - A_lines[i["Halpha"]]  # the Balmer decrement in magnitudes
+    tau_V_gas = balmer_mag / (k[i["Hbeta"]] - k[i["Halpha"]])  # divided by the opacity difference: V-band optical depth of the gas
+    ebv_neb = tau_V_gas * (k[i["B"]] - k[i["V"]])  # times k_B - k_V: E(B-V) of the gas
     ebv_star = A[i["B"]] - A[i["V"]]  # the stellar color excess
     w = np.asarray(weights)[:, None]
     young = ssp.age_yr < p.t_bc

@@ -34,14 +34,15 @@ from laplace_dust import load_wd01, effective_opacity, FIDUCIAL, transmission_by
 grains = load_wd01("MW")                                                        # WD01 MW grains, or any tabulated opacity + albedo
 k = effective_opacity(grains, wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)  # opacity normalized at V, with scattering (eq. for eta)
 T = transmission_by_age(k, ssp_age_yr, FIDUCIAL)                                 # (n_age, n_lambda): T_d T_bc below t_bc, T_d above
-L_observed = (sfh_weights[:, None] * L_ssp * T).sum(axis=0)                      # the attenuated SED, linear in the SFH
-L_absorbed = (sfh_weights[:, None] * L_ssp * (1 - T)).sum(axis=0)                # what the dust absorbs, for your dust emission model
+L_observed = (mass_formed[:, None] * L_ssp * T).sum(axis=0)                      # the attenuated SED, linear in the SFH
+L_absorbed = (mass_formed[:, None] * L_ssp * (1 - T)).sum(axis=0)                # what the dust absorbs, for your dust emission model
 ```
 
-Here `L_ssp` are your SSP spectra per unit mass formed on `wavelength_A`, and `sfh_weights` is the mass formed in each
+Here `L_ssp` are your SSP spectra per unit mass formed on `wavelength_A`, and `mass_formed` is the mass formed in each
 age bin. Nebular lines see `transmission_lines(k, FIDUCIAL)`. The functions use only `exp`, `log1p`, powers and sums,
-so they run unchanged under `jax.numpy`; the gradients of $\ln T$ for the gamma family are also closed forms
-(`dlnT_dtau`, `dlnT_dtheta`).
+so porting them to `jax.numpy` for automatic differentiation is a matter of replacing `np` with `jax.numpy`; the
+gradients of $\ln T$ for the gamma family are also closed forms (`dlnT_dtau`, `dlnT_dtheta`). The production
+implementation for SED inference is in the `tengri` code.
 
 ## The model
 
@@ -66,7 +67,7 @@ The fiducial values were calibrated on the Kriek & Conroy (2013) stacks; the pri
 ```
 laplace_dust/
   families.py   closed-form transmissions of the column distributions (screen, covering, gamma, Poisson clumps, slab,
-                sphere, stable, lognormal), layers and mixtures, and the gradients of the gamma family
+                sphere, stable, tempered stable, lognormal), layers and mixtures, and the gradients of the gamma family
   grains.py     the WD01 grain tables and the effective opacity with scattering index eta and bump abundance f_C
   grid.py       the paper's wavelength grid (140 points 1250-10000 A plus six landmarks)
   ssp.py        the shipped solar-metallicity MIST+C3K SSP table and simple star formation histories

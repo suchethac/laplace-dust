@@ -15,7 +15,7 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 | 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
 | 5 | five views of one galaxy of the TNG50-SKIRT images with the fiducial model inferred per view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
 | 6 | residuals and best scattering index over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |
-| 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6 | shipped data | N18 median curves and their Figure 9 bands |
+| 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6 | shipped data | N18 median attenuation curves and their Figure 9 bands |
 | 8 | eight literature attenuation curves with fits of three geometries | shipped data | the published parameterizations |
 | 9 | bump strength against slope for the fiducial grains, with KC13 and N18 | shipped data | UniverseMachine SFHs |
 | 10 | one grain model, a diversity of attenuation curves (SFH shapes, stochastic, UniverseMachine, TNG300) | shipped data | SFH libraries |
@@ -24,6 +24,6 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 | 13 | the V-weighted column distribution of one galaxy at two inclinations | shipped data | TNG50-SKIRT particle data |
 | 14 | Monte Carlo slabs against the effective absorption; best eta against inclination | `prep_14_scatter.py` (`montecarlo_slab.py`) | none |
 
-Figures 5, 6, 7, 9, 10, 11 and 13 come from pipelines that need data that
+Figures 5, 6, 7, 8, 9, 10, 11 and 13 come from pipelines that need data that
 cannot be shipped (6 GB of TNG50-SKIRT images behind an API key, SFH libraries) or the production code; their data
 ship with provenance in `laplace_dust/data/PROVENANCE.md`.

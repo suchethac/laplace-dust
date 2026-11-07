@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))  # the figures/ folder
 if HERE not in sys.path:
     sys.path.insert(0, HERE)  # so that the sibling modules are found from any working directory
 from common import save_data  # noqa: E402
-from laplace_dust.families import gamma_unobscured  # noqa: E402
+from laplace_dust.families import gamma_unobscured, stable  # noqa: E402
 
 TAU = np.linspace(1e-4, 4, 2000)  # the columns on which the densities are drawn
 K = np.linspace(0, 6, 400)  # the opacities of the attenuation curves
@@ -50,7 +50,7 @@ def main():
              pdf=gamma_pdf(TAU, 1, 1.0), curve=exponential),
         dict(name="gamma_0.3_fu", label=r"gamma $\theta=0.3$ + $f_{\rm u}=0.3$ atom",
              pdf=(1 - F_U) * gamma_pdf(TAU, 1, 0.3), curve=with_spike, atom=F_U),
-        dict(name="levy", label=r"one-sided stable, $p=1/2$ (Levy)", pdf=levy_pdf(TAU, C_LEVY), curve=K**0.5),
+        dict(name="levy", label=r"one-sided stable, $p=1/2$ (Levy)", pdf=levy_pdf(TAU, C_LEVY), curve=-np.log(stable(K, C_LEVY, 0.5)) / C_LEVY),
     ]
     return save_data("12_ptau", dict(tau=TAU, k=K, families=families, screen_tau=1.0))
 

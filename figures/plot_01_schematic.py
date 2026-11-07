@@ -34,7 +34,7 @@ def main(show: bool = False) -> str:
     fig = plt.figure(figsize=(3.4, 3.55))  # one-column figure
     # one image on top, two below
     gs = fig.add_gridspec(2, 4, left=0.0, right=1.0, top=0.95, bottom=0.0, wspace=0.04, hspace=0.12)
-    # (a) dust optical depth, grey scale, darker where there is more dust
+    # (a) dust optical depth, gray scale, darker where there is more dust
     ax = fig.add_subplot(gs[0, 1:3])  # top row, centered
     ax.imshow(d["tau_d"], cmap="Greys", norm=PowerNorm(0.5, vmin=0, vmax=d["tau_d_vmax"]), origin="lower")  # dust map
     ax.set_axis_off()

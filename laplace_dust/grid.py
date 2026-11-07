@@ -1,6 +1,6 @@
 """The wavelength grid on which the paper evaluates attenuation curves.
 
-140 points spaced logarithmically from 1250 to 10000 A carry the curve itself; six landmark wavelengths are appended
+140 points spaced logarithmically from 1250 to 10000 A carry the attenuation curve itself; six landmark wavelengths are appended
 so that A_V, the B band, the Balmer lines and the 1500 and 2175 A reference points are evaluated exactly rather
 than interpolated.
 """
@@ -11,9 +11,9 @@ from typing import Mapping
 
 import numpy as np
 
-N_CURVE = 140  # number of points in the curve part of the grid
+N_CURVE = 140  # number of points in the attenuation-curve part of the grid
 CURVE_RANGE_A = (1250.0, 10000.0)  # far-UV to 1 micron
-LANDMARKS: tuple[tuple[str, float], ...] = (  # name -> wavelength in Angstrom, appended after the curve
+LANDMARKS: tuple[tuple[str, float], ...] = (  # name -> wavelength in Angstrom, appended after the attenuation curve
     ("V", 5500.0),  # the normalization of every opacity and of A_V
     ("B", 4400.0),  # for the stellar color excess E(B-V)
     ("Hbeta", 4861.0),  # for the nebular color excess from the Balmer decrement
@@ -27,13 +27,13 @@ LANDMARKS: tuple[tuple[str, float], ...] = (  # name -> wavelength in Angstrom, 
 class WavelengthGrid:
     """Wavelengths in Angstrom with the positions of the named landmarks."""
 
-    wavelength_A: np.ndarray  # all wavelengths: the curve first, then the landmarks
+    wavelength_A: np.ndarray  # all wavelengths: the attenuation curve first, then the landmarks
     index: Mapping[str, int]  # landmark name -> position in wavelength_A
-    n_curve: int  # how many leading points form the curve
+    n_curve: int  # how many leading points form the attenuation curve
 
     @property
     def curve(self) -> np.ndarray:
-        """The curve part of the grid (the first n_curve wavelengths)."""
+        """The attenuation-curve part of the grid (the first n_curve wavelengths)."""
         return self.wavelength_A[: self.n_curve]  # a view, never modified
 
 

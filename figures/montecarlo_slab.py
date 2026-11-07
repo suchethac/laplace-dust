@@ -12,6 +12,8 @@ from scipy.optimize import minimize_scalar
 
 from laplace_dust.grains import load_wd01, mix
 
+_trapezoid = getattr(np, "trapezoid", None) or np.trapz  # numpy renamed trapz in version 2
+
 LAMS = np.array([1250, 1500, 1800, 2000, 2175, 2400, 2800, 3500, 4400, 5500, 7000, 9000.0])  # wavelengths [A]
 MUB = np.linspace(0, 1, 11)  # the |cos i| bins of the escaping photons
 GEOMETRIES = (("mixed", 0.5), ("mixed", 2.0), ("screen", 0.5), ("screen", 1.5))  # geometry, vertical tau_V
@@ -101,8 +103,8 @@ def transmission_without_scattering(k, tau0, mu, geometry):
     return (-np.expm1(-x)) / x if geometry == "mixed" else np.exp(-x)
 
 
-def effective_opacity(k_ext, omega, eta):
-    """The effective opacity kappa_ext (1 - omega)^eta, per unit extinction optical depth at V."""
+def absorption_opacity(k_ext, omega, eta):
+    """The effective absorption opacity kappa_ext (1 - omega)^eta, per unit extinction optical depth at V (not normalized at V)."""
     return k_ext * (1 - omega) ** eta
 
 
@@ -123,7 +125,7 @@ def fit_eta_per_inclination(results):
 
             def rms_of(eta):
                 """rms difference between the effective-absorption attenuation curve at this eta and the Monte Carlo one."""
-                a_model = -np.log(transmission_without_scattering(effective_opacity(k_ext, omega, eta), tau0, mu, geometry))
+                a_model = -np.log(transmission_without_scattering(absorption_opacity(k_ext, omega, eta), tau0, mu, geometry))
                 return np.sqrt(np.mean((a_model / a_model[I_V] - curve_mc) ** 2))
 
             best = minimize_scalar(rms_of, bounds=ETA_BOUNDS, method="bounded")
@@ -148,8 +150,8 @@ def fit_eta_orientation_averaged(results):
         def averaged_curve(eta):
             """The orientation-averaged effective-absorption attenuation curve at this eta, normalized at V."""
             transmission = []
-            for k in effective_opacity(k_ext, omega, eta):  # one wavelength at a time
-                transmission.append(np.trapezoid(transmission_without_scattering(k, tau0, mus, geometry), mus))
+            for k in absorption_opacity(k_ext, omega, eta):  # one wavelength at a time
+                transmission.append(_trapezoid(transmission_without_scattering(k, tau0, mus, geometry), mus))
             a_model = -np.log(np.array(transmission))
             return a_model / a_model[I_V]
 

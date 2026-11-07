@@ -40,8 +40,8 @@ MIST isochrones (Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 201
 ## Figure data (`figdata/`)
 
 One JSON file per manuscript figure, `<number>_<label>.json`, written by the `prep_*` scripts of the paper's
-analysis and copied here by `figdata/copy_from_analysis.py` (which renames a few working labels used during the
-drafting of the paper). Every number in these files was computed by the authors with the model of this package;
+analysis and copied here, with a few keys and strings renamed to the paper's final vocabulary. Every number in these
+files was computed by the authors, with this model or as stated below;
 where a figure compares with published work, the published values entered as follows.
 
 | File | Figure | Computed from | Published inputs |

@@ -32,7 +32,7 @@ import matplotlib.pyplot as plt
 import laplace_dust as ld
 
 grid = ld.paper_grid()                 # the paper's wavelength grid: 140 points 1250-10000 A, then six landmarks (V, B, Hb, Ha, 1500, 2175)
-lam = grid.curve                       # the 140-point curve part
+lam = grid.curve                       # the 140-point attenuation-curve part
 inv_lam = 1e4 / lam                    # 1/lambda in 1/micron, the usual x axis of attenuation curves
 mw = ld.load_wd01("MW")                # the WD01 Milky Way grain model, population by population
 plt.rcParams.update({"figure.dpi": 110, "font.size": 10})"""),
@@ -150,16 +150,17 @@ parameters of the paper replace the amplitude, slope, bump strength and birth-cl
 attenuation curve."""),
     (CODE, """from laplace_dust import load_wd01, effective_opacity, FIDUCIAL, transmission_by_age
 
-wavelength_A, ssp_age_yr, L_ssp, sfh_weights = ssp.wavelength_A, ssp.age_yr, ssp.L_lambda, w    # your grid, ages, SSPs and SFH weights
+wavelength_A, ssp_age_yr, L_ssp, mass_formed = ssp.wavelength_A, ssp.age_yr, ssp.L_lambda, w    # your grid, ages, SSPs and SFH weights
 grains = load_wd01("MW")                                                                        # or any model with tabulated opacity and albedo
 k = effective_opacity(grains, wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)                  # opacity normalized at V, eq:eta
 T = transmission_by_age(k, ssp_age_yr, FIDUCIAL)                                                 # (n_age, n_lambda): T_d T_bc below t_bc, T_d above
-L_observed = (sfh_weights[:, None] * L_ssp * T).sum(axis=0)                                      # the attenuated SED, linear in the SFH
-L_absorbed = (sfh_weights[:, None] * L_ssp * (1 - T)).sum(axis=0)                                # what the dust absorbs, for a dust emission model
-print(f"A_V = {-2.5 * np.log10(L_observed / (sfh_weights[:, None] * L_ssp).sum(axis=0))[grid.index['V']]:.2f} mag")"""),
-    (MD, r"""The functions use only `exp`, `log1p`, powers and sums, so they run unchanged under `jax.numpy` for automatic
-differentiation (the gradients of $\ln T$ with respect to $\langle\tau_V\rangle$ and $\theta$ are also closed forms,
-`dlnT_dtau` and `dlnT_dtheta`).  The production implementation for SED inference is in the `tengri` code.
+L_observed = (mass_formed[:, None] * L_ssp * T).sum(axis=0)                                      # the attenuated SED, linear in the SFH
+L_absorbed = (mass_formed[:, None] * L_ssp * (1 - T)).sum(axis=0)                                # what the dust absorbs, for a dust emission model
+print(f"A_V = {-2.5 * np.log10(L_observed / (mass_formed[:, None] * L_ssp).sum(axis=0))[grid.index['V']]:.2f} mag")"""),
+    (MD, r"""The functions use only `exp`, `log1p`, powers and sums, so porting them to `jax.numpy` for automatic
+differentiation is a matter of replacing `np` with `jax.numpy` (the gradients of $\ln T$ with respect to
+$\langle\tau_V\rangle$ and $\theta$ are also closed forms, `dlnT_dtau` and `dlnT_dtheta`).  The production
+implementation for SED inference is in the `tengri` code.
 
 ## 10. Where the paper's figures come from
 

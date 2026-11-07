@@ -18,7 +18,7 @@ NAME = "03_grains"  # figure and data file name
 XLABEL = r"$1/\lambda$ [$\mu$m$^{-1}$]"  # inverse wavelength
 YMAX = 13.5  # top of the extinction panels
 PANEL_LABEL_HEIGHTS = (0.2, 0.04, 0.04)  # panel (a) sits higher so that it clears the PAH/VSG and silicate extinction curves
-# effective opacity (extinction) curves of panel (c): data key, legend label, color, line style
+# effective opacity (extinction curve) lines of panel (c): data key, legend label, color, line style
 EFFECTIVE = [
     ("MW_ext", r"MW, $\eta=0$ (extinction)", COL["blue"], "--"),
     ("MW_eff", r"MW, diffusion limit", COL["aqua"], "-"),

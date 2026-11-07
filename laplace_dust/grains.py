@@ -8,7 +8,7 @@ Scattered light is restored as an effective opacity (eq:eta),
 with eta = 0 the extinction curve (all scattered light lost), eta = 1 the absorption opacity (all scattered light
 escapes), and eta = 1 adopted for orientation-averaged light.  The shipped tables are the Weingartner & Draine (2001)
 MW and SMC-bar models rebuilt population by population, so that the abundance f_C of the small carbonaceous grains
-(the carriers of the 2175 A bump) scales together with their albedo.
+(which produce the 2175 A bump) scales together with their albedo.
 """
 from importlib.resources import files
 
