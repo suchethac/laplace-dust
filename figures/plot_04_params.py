@@ -51,7 +51,9 @@ def main(show: bool = False) -> str:
         ax.set_title(panel["title"], fontsize=10, loc="left", color=COL["ink"], pad=14)  # name of the parameter
         s_min, s_max = panel["S_range"]  # range of the UV slope over the attenuation curves
         av_min, av_max = panel["AV_range"]  # range of A_V over the attenuation curves
-        ax.text(0.0, 1.02, rf"$S$ = {s_min:.1f}–{s_max:.1f},   $A_V$ = {av_min:.2f}–{av_max:.2f}",
+        s_text = f"{s_min:.1f}" if f"{s_min:.1f}" == f"{s_max:.1f}" else f"{s_min:.1f}–{s_max:.1f}"  # one value when the range rounds to one
+        av_text = f"{av_min:.2f}" if f"{av_min:.2f}" == f"{av_max:.2f}" else f"{av_min:.2f}–{av_max:.2f}"  # one value when the range rounds to one
+        ax.text(0.0, 1.02, rf"$S$ = {s_text},   $A_V$ = {av_text}",  # header with both ranges
                 transform=ax.transAxes, fontsize=8.1, color=RANGE_COLOR, va="bottom")
         ax.legend(loc="upper right", fontsize=8, handlelength=1.4, labelspacing=0.25, borderaxespad=0.2)  # parameter values
         ax.set_ylim(0, 6.6)

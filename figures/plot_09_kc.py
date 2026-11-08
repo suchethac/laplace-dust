@@ -25,7 +25,7 @@ SWEEPS = [
 LEGEND = dict(fontsize=8, handlelength=1.2, labelspacing=0.25, borderpad=0.3, framealpha=0.9, frameon=True, edgecolor="none")
 KC_NAME = "Kriek & Conroy (2013)"  # literature relation
 N18_NAME = "Narayanan et al. (2018)"  # literature relation
-YLIM = (-1.6, 6.0)  # bump amplitude E_b axis range, as in the paper
+YLIM = (0.0, 3.5)  # bump amplitude E_b axis range, as in the paper
 
 
 def main(show: bool = False) -> str:

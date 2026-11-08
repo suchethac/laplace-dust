@@ -23,7 +23,7 @@ SHIPPED_KEY = {  # key names of the shipped 04_params.json, which the plot scrip
 }
 SMOOTH_BINS = 7  # the attenuation curves are smoothed over this many wavelength bins for display
 PANELS = [  # parameter, title, sweep values (the fiducial value is among them)
-    ("f_C", r"small carbonaceous grains $f_{\rm C}$", [0.0, FIDUCIAL.f_C, 0.6, 1.0, 1.5]),
+    ("f_C", r"small carbonaceous grains $f_{\rm C}$", [0.1, 0.2, FIDUCIAL.f_C, 0.6, 1.0]),
     ("tau_d", r"diffuse column $\langle\tau_V\rangle_{\rm d}$", [0.2, 0.5, FIDUCIAL.tau_d, 1.5, 3.0]),
     ("theta_d", r"diffuse clumpiness $\theta_{\rm d}$", [0.01, FIDUCIAL.theta_d, 0.5, 2.0, 10.0]),
     ("f_u", r"unobscured fraction $f_{\rm u}$", [0.0, FIDUCIAL.f_u, 0.3, 0.5]),
