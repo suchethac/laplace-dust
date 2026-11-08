@@ -25,6 +25,7 @@ SWEEPS = [
 LEGEND = dict(fontsize=8, handlelength=1.2, labelspacing=0.25, borderpad=0.3, framealpha=0.9, frameon=True, edgecolor="none")
 KC_NAME = "Kriek & Conroy (2013)"  # literature relation
 N18_NAME = "Narayanan et al. (2018)"  # literature relation
+YLIM = (-1.6, 6.0)  # bump amplitude E_b axis range, as in the paper
 
 
 def main(show: bool = False) -> str:
@@ -45,7 +46,7 @@ def main(show: bool = False) -> str:
     ax.set_xlabel(r"slope $\delta$")
     ax.set_ylabel(r"bump amplitude $E_b$")
     ax.set_xlim(-0.85, 0.6)
-    ax.set_ylim(0, 3.0)
+    ax.set_ylim(*YLIM)
     ax.tick_params(labelsize=8)
     ax.xaxis.label.set_size(8.5)
     ax.yaxis.label.set_size(8.5)
