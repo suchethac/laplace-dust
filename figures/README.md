@@ -11,7 +11,7 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 |---|---|---|---|
 | 1 | the synthetic two-armed spiral: dust column, young and old stars | `prep_01_schematic.py` (`toy_galaxy.py`) | none |
 | 2 | from the extinction curve and the geometry to the galaxy attenuation curve | `prep_02_laplace.py` (`toy_galaxy.py`) | none |
-| 3 | the WD01 grain model: extinction by population, albedo, effective extinction curves | `prep_03_grains.py` | none |
+| 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves for different scattering treatments) | `prep_03_grains.py` | none |
 | 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
 | 5 | five views of one galaxy of the TNG50-SKIRT images with the fiducial model inferred per view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
 | 6 | residuals and best scattering index over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |
@@ -23,6 +23,8 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 | 12 | examples of P(tau_V) and the attenuation curves they give | `prep_12_ptau.py` | none |
 | 13 | the V-weighted column distribution of one galaxy at two inclinations | shipped data | TNG50-SKIRT particle data |
 | 14 | Monte Carlo slabs against the effective absorption; best eta against inclination | `prep_14_scatter.py` (`montecarlo_slab.py`) | none |
+
+File numbers follow the order of the manuscript when the figures were ported; the published paper may number its figures differently, so refer to the content column.
 
 Figures 5, 6, 7, 8, 9, 10, 11 and 13 come from pipelines that need data that
 cannot be shipped (6 GB of TNG50-SKIRT images behind an API key, SFH libraries) or the production code; their data
