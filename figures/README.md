@@ -3,7 +3,7 @@
 `sh make_all.sh` recomputes the figures that need only this package and draws all 14 into `output/`
 (about a minute; the Monte Carlo of Figure 14 is most of it). Each figure is a pair of scripts:
 `prep_<NN>_<name>.py` computes the data and writes `output/data/<NN>_<name>.json`; `plot_<NN>_<name>.py` reads the
-shipped `laplace_dust/data/figdata/<NN>_<name>.json` and draws, with no physics in it. The shipped data are the
+shipped `laplace_dust/data/figdata/<NN>_<name>.json` and draws only the shipped data, except that `plot_03_grains.py` evaluates the effective opacity of eq:eta with `laplace_dust.grains.effective_opacity` for its eta sequence, because that equation is what the figure shows. The shipped data are the
 paper's numbers; a recomputed file can be compared with them directly (the six preps here agree with the shipped data
 to better than 1e-7, except the effective extinction curves of Figure 3, which agree to 1e-3).
 
@@ -11,7 +11,7 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 |---|---|---|---|
 | 1 | the synthetic two-armed spiral: dust column, young and old stars | `prep_01_schematic.py` (`toy_galaxy.py`) | none |
 | 2 | from the extinction curve and the geometry to the galaxy attenuation curve | `prep_02_laplace.py` (`toy_galaxy.py`) | none |
-| 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves for different scattering treatments) | `prep_03_grains.py` | none |
+| 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves of WD01 MW grains for scattering indices eta = 0, 0.5, 1 and 1.6, the eta = 0.4 to 1.6 prior band, and the diffusion limit) | `prep_03_grains.py` | none |
 | 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
 | 5 | five views of one galaxy of the TNG50-SKIRT images with the fiducial model inferred per view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
 | 6 | residuals and best scattering index over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |

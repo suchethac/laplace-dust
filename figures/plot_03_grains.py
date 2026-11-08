@@ -1,14 +1,19 @@
 """Figure 3 (fig:grains) and its companion (fig:effext): the WD01 dust grain model.
 
 Writes two PDFs from the shipped data. 03_grains.pdf has two panels: (a) the extinction by grain population and (b) the
-albedo and the asymmetry parameter of the scattering. 03_effext.pdf has one panel: the effective extinction curves for
-different treatments of scattering.
+albedo and the asymmetry parameter of the scattering. 03_effext.pdf has one panel: the effective extinction curves of the
+WD01 MW grains (f_C = 1) for scattering indices eta = 0, 0.5, 1 and 1.6, the shaded eta = 0.4 to 1.6 prior band, and the
+diffusion limit. The eta sequence is evaluated with laplace_dust.grains.effective_opacity (eq:eta); the diffusion limit
+is the shipped one.
 Reads laplace_dust/data/figdata/03_grains.json.
 """
 import os
 import sys
 
 import matplotlib.pyplot as plt
+import numpy as np
+
+from laplace_dust.grains import effective_opacity, load_wd01
 
 HERE = os.path.dirname(os.path.abspath(__file__))  # the figures/ folder
 if HERE not in sys.path:
@@ -23,14 +28,13 @@ SIZE_EFFEXT = (3.4, 2.4)  # column-width figure, one landscape panel (inches)
 YMAX_GRAINS = 10  # top of the extinction-by-population panel
 YMAX_EFFEXT = 12  # top of the effective extinction panel
 PANEL_LABEL_HEIGHTS = (0.27, 0.04)  # panel (a) sits higher so that it clears the PAH/VSG and silicate extinction curves
-# effective extinction curves: data key, legend label, color, line style
-EFFECTIVE = [
-    ("MW_ext", r"MW, $\eta=0$ (extinction)", COL["blue"], "--"),
-    ("MW_eff", r"MW, diffusion limit", COL["aqua"], "-"),
-    ("MW_abs", r"MW, $\eta=1$ (absorption)", COL["blue"], "-"),
-    ("MW35_abs", r"MW $f_{\rm C}=0.34$, $\eta=1$", COL["violet"], "-"),
-    ("SMC_ext", r"SMC bar, $\eta=0$", COL["orange"], "-"),
-]
+ETAS = [(0.0, r"$\eta=0$ (extinction)"), (0.5, r"$\eta=0.5$"), (1.0, r"$\eta=1$ (absorption)"), (1.6, r"$\eta=1.6$")]  # scattering index, legend label
+ETA_BAND = (0.4, 1.6)  # prior range of the scattering index
+BAND_LABEL = "$\\eta=0.4$\u20131.6 (prior)"  # legend label of the band, with an en dash
+BAND_ALPHA = 0.12  # transparency of the band
+BLUES = (0.4, 1.0)  # span of the Blues color map, light (eta = 0) to dark (eta = 1.6)
+XLIM_EFFEXT = (1, 8)  # inverse wavelength range of the effective extinction panel
+LW_DIFFUSION = 1.0  # line width of the diffusion limit
 
 
 def main(show: bool = False) -> str:
@@ -66,13 +70,21 @@ def main(show: bool = False) -> str:
     fig.tight_layout()  # no overlapping labels
     path = save_fig(fig, NAME, show)  # the two-panel figure
 
-    # effective extinction curves for several treatments of scattering, one panel and no panel letter
+    # effective extinction curves of the WD01 MW grains, one panel and no panel letter
+    grains = load_wd01("MW")  # WD01 Milky Way grains, f_C = 1
+    x_eff = np.asarray(d["inv_lam_eff"])  # inverse wavelength grid of the effective extinction curves
+    lam_A = 1e4 / x_eff  # the same grid as wavelength [Angstrom]
+    low, high = (effective_opacity(grains, lam_A, eta=e) for e in ETA_BAND)  # edges of the prior band
+    colors = plt.cm.Blues(np.linspace(*BLUES, len(ETAS)))  # one ordered sequence, light to dark
     fig2, ax2 = plt.subplots(figsize=SIZE_EFFEXT)  # one panel
-    for key, label, color, ls in EFFECTIVE:
-        ax2.plot(d["inv_lam_eff"], d["effective"][key], color=color, ls=ls, label=label)  # one treatment of scattering
+    ax2.fill_between(x_eff, low, high, color=COL["blue"], alpha=BAND_ALPHA, lw=0, label=BAND_LABEL)  # prior band
+    for (eta, label), color in zip(ETAS, colors):
+        ax2.plot(x_eff, effective_opacity(grains, lam_A, eta=eta), color=color, label=label)  # effective extinction curve for this eta
+    ax2.plot(x_eff, d["effective"]["MW_eff"], color=COL["grey"], ls=":", lw=LW_DIFFUSION, label="diffusion limit")  # shipped diffusion limit
     ax2.set_xlabel(XLABEL)  # inverse wavelength
     ax2.set_ylabel(r"effective $\hat\kappa_\lambda$")  # effective opacity
-    ax2.legend(loc="upper left", fontsize=8)  # legend in the upper left
+    ax2.set_xlim(*XLIM_EFFEXT)  # inverse wavelength range
+    ax2.legend(loc="upper left", fontsize=8, labelspacing=0.25, handlelength=1.6)  # legend in the upper left
     ax2.set_ylim(0, YMAX_EFFEXT)  # top of the panel
     fig2.tight_layout()  # no overlapping labels
     save_fig(fig2, NAME_EFFEXT, show)  # the one-panel figure
