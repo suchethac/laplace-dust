@@ -1,8 +1,8 @@
-// app.js: loads the tables, starts the two tabs, switches between them, and keeps the view in the URL hash
+// app.js: loads the tables, starts the tabs, switches between them, and keeps the view in the URL hash
 // (#tab=gal&g.column=3&f.eta=1.2 ...) so that a view can be shared by copying the address and survives a reload.
-import { createFiducialTab } from './fiducial.js';
-import { createSyntheticTab } from './synthetic.js';
-import { onThemeChange, setupThemeSwitch } from './theme.js';
+// Only the default tab's code and data load first; another tab's module (and its data) is fetched when it first opens.
+import { createFiducialTab } from './parametric.js';
+import { onThemeChange, setupThemeSwitch } from './ui.js';
 
 const $ = (sel) => document.querySelector(sel);
 const PREFIX = { fid: 'f', gal: 'g' }; // URL prefix of each tab's parameters
@@ -35,6 +35,29 @@ function writeHash() { // debounced: the URL follows the state without flooding 
     }
     history.replaceState(null, '', `#${q.toString()}`);
   }, 150);
+}
+
+// A tab whose module loads on first show; until then it keeps its URL parameters as they came.
+function lazyTab(load, data, pending) {
+  let tab = null;
+  let loading = null;
+  let wanted = false;
+  return {
+    urlState: () => (tab ? tab.urlState() : pending),
+    schedule: () => tab && tab.schedule(),
+    show(on) {
+      wanted = on;
+      if (tab) { tab.show(on); return; }
+      if (!on || loading) return;
+      loading = load().then((mod) => {
+        tab = mod.createSyntheticTab(data, writeHash);
+        tab.applyUrl(pending);
+        tab.show(wanted);
+      }).catch((err) => {
+        $('#gal-loading').textContent = `Could not load this tab (${err.message}).`;
+      });
+    },
+  };
 }
 
 function setupTabs(first) {
@@ -87,10 +110,9 @@ async function main() {
     return;
   }
   $('#loading').hidden = true;
-  tabs = { fid: createFiducialTab(data, writeHash), gal: createSyntheticTab(data, writeHash) };
   const start = readHash();
+  tabs = { fid: createFiducialTab(data, writeHash), gal: lazyTab(() => import('./galaxy.js'), data, start.gal) };
   tabs.fid.applyUrl(start.fid);
-  tabs.gal.applyUrl(start.gal);
   setupTabs(start.tab);
   setupCopyLink();
   onThemeChange(() => { tabs.fid.schedule(); tabs.gal.schedule(); }); // pictures are redrawn in the new colors

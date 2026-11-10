@@ -1,4 +1,4 @@
-// toy_galaxy.js: the synthetic galaxy of the paper's Figures 1 and 2 (figures/toy_galaxy.py), rebuilt in the browser
+// galaxy_core.js: the synthetic galaxy of the paper's Figures 1 and 2 (figures/toy_galaxy.py), rebuilt in the browser
 // from the stored ingredients of a subsample of its star particles, for other generation parameters.
 //
 // Each particle's V-band column is
@@ -7,7 +7,7 @@
 // Z(s): the light-weighted mean of smooth * exp(s g) over the disk, so that `column` stays the light-weighted mean column;
 // u: the unit height draw, scale 0.3 for stars still in clusters and h(age) * height_scale for the others;
 // cloud: the cluster's Gamma(1.5, 2.0) draw, kept unless the cluster's breakout uniform is below f_break.
-import { interp } from './model.js';
+import { interp } from './core.js';
 
 // Decode a base64 string of little-endian float32 (or uint8) values.
 export function decode(text, type = Float32Array) {
@@ -20,11 +20,20 @@ export function frontFraction(z) {
   return z > 0 ? 0.5 * Math.exp(-z) : 1 - 0.5 * Math.exp(z);
 }
 
-// The particles' ingredients from galaxy.json, as typed arrays (cloud and breakout per particle; zero outside clusters).
+// Values stored quantized ({q: base64 uint16 or uint8, lo, hi, log, bits}): value = lo + (hi - lo) q / (2^bits - 1),
+// exponentiated when log.
+export function decodeQ(stored) {
+  const raw = decode(stored.q, Uint8Array);
+  const q = stored.bits === 8 ? raw : new Uint16Array(raw.buffer);
+  const top = stored.bits === 8 ? 255 : 65535;
+  return Float64Array.from(q, (v) => { const x = stored.lo + ((stored.hi - stored.lo) * v) / top; return stored.log ? Math.exp(x) : x; });
+}
+
+// The particles' ingredients from galaxy.json, as typed arrays (cloud and breakout per particle; set outside clusters).
 export function unpackParticles(sub) {
   const clustered = decode(sub.clustered, Uint8Array);
-  const breakoutC = decode(sub.breakout);
-  const cloudC = decode(sub.cloud);
+  const breakoutC = decodeQ(sub.breakout);
+  const cloudC = decodeQ(sub.cloud);
   const breakout = new Float64Array(sub.n).fill(1); // dispersed stars: never in a cloud
   const cloud = new Float64Array(sub.n);
   let c = 0;
@@ -32,9 +41,9 @@ export function unpackParticles(sub) {
     if (clustered[i]) { breakout[i] = breakoutC[c]; cloud[i] = cloudC[c]; c += 1; } // clustered values come in order
   }
   return {
-    n: sub.n, bin: decode(sub.bin, Uint8Array), logAge: decode(sub.log_age), smooth: decode(sub.smooth), g: decode(sub.g),
-    unitZ: decode(sub.unit_z), clustered, breakout, cloud,
-    pixel: sub.pixel ? new Uint16Array(decode(sub.pixel, Uint8Array).buffer) : null, // map pixel under each particle
+    n: sub.n, bin: decode(sub.bin, Uint8Array), logAge: decodeQ(sub.log_age), smooth: decodeQ(sub.smooth), g: decodeQ(sub.g),
+    unitZ: decodeQ(sub.unit_z), clustered, breakout, cloud,
+    pixel: new Uint16Array(decode(sub.pixel, Uint8Array).buffer), // map pixel under each particle
   };
 }
 
@@ -86,27 +95,28 @@ export function columnHistogram(tau, bins, nBins, edges) {
   return rows;
 }
 
-// A light Gaussian blur of an n x n map (separable, sigma in pixels), returning a new map.
+// A light Gaussian blur of an n x n map (sigma in pixels), returning a new map.
 function blur(map, n, sigma) {
-  const r = Math.ceil(3 * sigma);
-  const kernel = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)));
-  const norm = kernel.reduce((a, b) => a + b, 0);
-  const pass = (src, horizontal) => {
-    const out = new Float64Array(n * n);
-    for (let i = 0; i < n; i++) {
+  // three passes of a box filter of radius r in each direction approximate a Gaussian of this sigma (running sums,
+  // so the cost does not grow with sigma); edges repeat
+  const r = Math.max(1, Math.round(Math.sqrt(sigma * sigma + 1) - 0.5));
+  const width = 2 * r + 1;
+  let src = Float64Array.from(map);
+  let out = new Float64Array(n * n);
+  for (let pass = 0; pass < 6; pass++) {
+    const horizontal = pass % 2 === 0;
+    for (let line = 0; line < n; line++) {
+      const at = (j) => (horizontal ? line * n + Math.min(Math.max(j, 0), n - 1) : Math.min(Math.max(j, 0), n - 1) * n + line);
+      let sum = 0;
+      for (let j = -r; j <= r; j++) sum += src[at(j)];
       for (let j = 0; j < n; j++) {
-        let sum = 0;
-        for (let q = -r; q <= r; q++) {
-          const a = horizontal ? i : Math.min(Math.max(i + q, 0), n - 1); // edges repeat
-          const b = horizontal ? Math.min(Math.max(j + q, 0), n - 1) : j;
-          sum += kernel[q + r] * src[a * n + b];
-        }
-        out[i * n + j] = sum / norm;
+        out[at(j)] = sum / width;
+        sum += src[at(j + r + 1)] - src[at(j - r)];
       }
     }
-    return out;
-  };
-  return pass(pass(map, true), false);
+    [src, out] = [out, src];
+  }
+  return src;
 }
 
 // Smooth transmission maps of the young (< 100 Myr) and old (> 1 Gyr) stars at opacity k: the blurred map of

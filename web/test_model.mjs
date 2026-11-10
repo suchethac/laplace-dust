@@ -1,14 +1,14 @@
-// Compare web/model.js with the numbers the Python package wrote into data.json ("reference" block).
+// Compare web/core.js and web/galaxy_core.js with the numbers the Python package wrote into web/tests/reference.json.
 // Run from the repository root:  node web/test_model.mjs   (exits non-zero if any difference exceeds the tolerance)
 import { readFileSync } from 'node:fs';
-import * as m from './model.js';
-import { unitOffset } from './stochastic.js';
-import { decode, normalization, particleColumns, transformOfBins, unpackParticles } from './toy_galaxy.js';
-import { layerDensity, layerT } from './layers.js';
+import * as m from './core.js';
+import { layerDensity, layerT, unitOffset } from './core.js';
+import { decode, normalization, particleColumns, transformOfBins, unpackParticles } from './galaxy_core.js';
 
 const TOLERANCE = 1e-4; // max relative difference; the shipped tables are rounded to 5 significant digits
 const data = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
-const ref = data.reference;
+const REF = JSON.parse(readFileSync(new URL('./tests/reference.json', import.meta.url), 'utf8')); // test-only numbers
+const ref = REF.data;
 const inv = data.inv_lam_um; // the 300-point 1/lambda grid
 const lam = inv.map((x) => 1e4 / x); // in Angstrom
 const ssp = data.ssp;
@@ -67,7 +67,7 @@ function figure2(Tk, kgrid) {
 const kExact = Array.from({ length: G.n_k }, (_, i) => (i * G.k_max) / (G.n_k - 1));
 const exact = figure2(rows(decode(G.Tk), G.n_k), kExact); // all 160,000 particles
 const fig2 = exact.ratios;
-const f2 = G.reference;
+const f2 = REF.galaxy;
 // the tweakable path: columns rebuilt from the subsample's ingredients
 const P = unpackParticles(G.sub);
 const dk = G.k_max / (G.n_k_sub - 1);
@@ -77,8 +77,8 @@ const subsample = (p) => {
   return { tau, ...figure2(transformOfBins(tau, P.bin, nBins, G.n_k_sub, dk), kSub) };
 };
 const dflt = subsample(G.defaults);
-const tw = subsample(G.reference.tweaked.params);
-const twTau = decode(G.reference.tweaked.tau);
+const tw = subsample(REF.galaxy.tweaked.params);
+const twTau = decode(REF.galaxy.tweaked.tau);
 const maxAbs = (a, b) => Math.max(...Array.from(a, (x, i) => Math.abs(x - b[i])));
 
 const checks = [

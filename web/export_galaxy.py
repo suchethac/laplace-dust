@@ -11,7 +11,8 @@ Two data paths:
   stays at `column` for any s), u = z / scale the unit height draw (scale 0.3 for clustered stars, h(age) x
   height_scale for the others), cloud the cluster's Gamma(1.5, 2.0) draw and breakout its uniform (broken out when
   breakout < f_break).
-Large arrays are stored as little-endian float32 (or uint8) in base64.
+Large arrays are stored in base64: T(k, t) as little-endian float32 (the paper's numbers come from it), the rest as
+16-bit or 8-bit integers between stored extremes (see q16).
 """
 import base64
 
@@ -36,9 +37,15 @@ def b64(values, dtype="<f4"):
     return base64.b64encode(np.ascontiguousarray(np.ravel(values), dtype=dtype).tobytes()).decode("ascii")
 
 
-def as_f32(values):
-    """The values as the page will read them (float32), back in float64."""
-    return np.asarray(values, dtype=np.float32).astype(float)
+def q16(values, log=False, bits=16):
+    """Values quantized to 16 (or 8) bits between their extremes (of their logarithm if log): the stored form
+    {"q": base64 uint, "lo", "hi", "log", "bits"} and the values the page decodes from it."""
+    v = np.log(values) if log else np.asarray(values, dtype=float)
+    lo, hi = float(v.min()), float(v.max())
+    top = 2 ** bits - 1
+    q = np.round((v - lo) / (hi - lo) * top).astype("<u2" if bits == 16 else "<u1")
+    decoded = lo + (hi - lo) * q / top
+    return {"q": b64(q, q.dtype.str), "lo": lo, "hi": hi, "log": log, "bits": bits}, (np.exp(decoded) if log else decoded)
 
 
 def block_mean(img):
@@ -55,8 +62,8 @@ def map_pixel(x, y, n):
 
 
 def columns(sub, lnZ, p):
-    """The columns of the subsample for generation parameters p, from the float32 ingredients (written here from the
-    formulas of toy_galaxy.build(), independently of web/model.js)."""
+    """The columns of the subsample for generation parameters p, from the decoded 16-bit ingredients (written here from the
+    formulas of toy_galaxy.build(), independently of web/core.js)."""
     Z = np.exp(np.interp(p["s"], S_GRID, lnZ))
     scale = np.where(sub["clustered"], 0.3, (0.3 + 2.2 * (sub["log_age"] - 6) / 4) * p["height_scale"])
     tau = p["column"] / Z * sub["smooth"] * np.exp(p["s"] * sub["g"]) * toy_galaxy.front_fraction(sub["unit_z"] * scale)
@@ -79,7 +86,7 @@ def figure2_numbers(tau, bins, kgrid, xg, kh, W):
 
 
 def galaxy_json(ssp, paper_numbers):
-    """Everything the Synthetic galaxy tab needs, and the reference numbers for web/test_model.mjs."""
+    """Everything the Synthetic galaxy tab needs, and (separately) the reference numbers for web/test_model.mjs."""
     g = toy_galaxy.build()  # seeded; the same realization as the paper
     n_bins = g["lt_c"].size
     ing = g["ingredients"]
@@ -92,11 +99,20 @@ def galaxy_json(ssp, paper_numbers):
     Tk = np.array([[np.exp(-k * g["tau_p"][g["bin_p"] == b]).mean() for k in kgrid] for b in range(n_bins)])
     exact = figure2_numbers(g["tau_p"], g["bin_p"], kgrid, xg, kh, W)
 
-    # the tweakable path: every 8th particle of each bin, its ingredients as float32
+    # the tweakable path: every 8th particle of each bin, its ingredients quantized to 16 bits (the columns below and
+    # the test's reference use the decoded values, so the test checks the formulas, not the storage)
     take = (np.arange(g["tau_p"].size) % toy_galaxy.N_PER_BIN) % STRIDE == 0
-    sub = {"log_age": as_f32(g["lt_p"][take]), "smooth": as_f32(ing["smooth"][take]), "g": as_f32(ing["g"][take]),
-           "unit_z": as_f32(ing["unit_z"][take]), "clustered": ing["clustered"][take],
-           "breakout": as_f32(np.nan_to_num(ing["breakout"][take], nan=1.0)), "cloud": as_f32(np.nan_to_num(ing["cloud"][take]))}
+    clustered = ing["clustered"][take]
+    stored, sub = {}, {"clustered": clustered}
+    for name, values, log in (("log_age", g["lt_p"][take], False), ("smooth", ing["smooth"][take], True),
+                              ("g", ing["g"][take], False), ("unit_z", ing["unit_z"][take], False),
+                              ("breakout", ing["breakout"][take][clustered], False), ("cloud", ing["cloud"][take][clustered], False)):
+        stored[name], decoded = q16(values, log)
+        if name in ("breakout", "cloud"):  # clustered particles only; the others never use them
+            full_values = np.full(take.sum(), 1.0 if name == "breakout" else 0.0)
+            full_values[clustered] = decoded
+            decoded = full_values
+        sub[name] = decoded
     bins = g["bin_p"][take]
     L, S, G = g["light_disk"], g["smooth"], g["small_scale"]
     lnZ = np.array([np.log((L * S * np.exp(s * G)).sum() / L.sum()) for s in S_GRID])  # full-resolution normalization
@@ -114,20 +130,18 @@ def galaxy_json(ssp, paper_numbers):
         img = block_mean(gaussian_filter(image, blur))
         unit = np.arcsinh(strength * img / img.max()) / np.arcsinh(strength) / 1.05  # as plot_01_schematic.py
         pictures[name] = b64(np.round(np.clip(unit, 0, 1) * 255), "<u1")
-    clustered = sub["clustered"]
     block = {
         "lt_edges": g["lt_edges"].tolist(), "lt_c": g["lt_c"].tolist(), "tau_edges": g["tau_edges"].tolist(),
         "mass_per_dex": g["mass_per_dex"].tolist(), "k_max": K_MAX, "n_k": N_K, "n_k_sub": K_SUB,
-        "Tk": b64(Tk), "P2": b64(g["P2"]),  # exact path, rows of n_k and 80 values
+        "Tk": b64(Tk),  # exact path, rows of n_k values (float32: the paper's numbers come from it)
+        "P2": b64(np.round(g["P2"] / g["P2"].max(axis=1, keepdims=True) * 65535), "<u2"),  # rows scaled to their peak
         "n_particles": int(g["tau_p"].size),
-        "sub": {"n": int(take.sum()), "bin": b64(bins, "<u1"), "log_age": b64(sub["log_age"]),
-                "smooth": b64(sub["smooth"]), "g": b64(sub["g"]), "unit_z": b64(sub["unit_z"]),
-                "clustered": b64(clustered, "<u1"),
+        "sub": {"n": int(take.sum()), "bin": b64(bins, "<u1"), "clustered": b64(clustered, "<u1"),
                 "pixel": b64(map_pixel(g["x_p"][take], g["y_p"][take], g["n"] // MAP_BLOCK), "<u2"),  # for the observed maps
-                "breakout": b64(sub["breakout"][clustered]), "cloud": b64(sub["cloud"][clustered])},  # clustered only
+                **stored},  # breakout and cloud for the clustered particles only
         "s_grid": S_GRID.tolist(), "lnZ": lnZ.tolist(), "defaults": DEFAULTS,
         "maps": {"young": pictures["young"], "old": pictures["old"], "size": g["n"] // MAP_BLOCK,
-                 "smooth": b64(block_mean(S)), "g": b64(block_mean(G))},
+                 "smooth": q16(block_mean(S), log=True, bits=8)[0], "g": q16(block_mean(G), bits=8)[0]},  # pictures: 8 bits
         "tau_d_vmax": float(np.quantile(g["tau_d"], 0.995)),  # top of the dust map's color scale at the paper's values
     }
     reference = {
@@ -137,4 +151,4 @@ def galaxy_json(ssp, paper_numbers):
         "tweaked": {"params": TWEAKED, "tau": b64(tau_tweaked),
                     **{k: v for k, v in tweaked_sub.items() if k != "A_galaxy"}},
     }
-    return {**block, "reference": reference}
+    return block, reference

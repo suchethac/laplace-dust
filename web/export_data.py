@@ -1,12 +1,12 @@
-"""Write web/data.json: the tables the interactive explorer needs, and reference numbers for its JavaScript test.
+"""Write web/data.json, the tables the interactive explorer needs, and web/tests/reference.json, numbers for its test.
 
-The page ports the package's equations to JavaScript (web/model.js), so it needs the same inputs:
+The page ports the package's equations to JavaScript (web/core.js), so it needs the same inputs:
 - the 300-point 1/lambda grid of the smoothed SSP spectra (0.3 to 8 per micron) and those spectra (R ~ 50, 107 ages),
 - the raw WD01 grain tables (the page does the same log-log interpolation),
 - the fiducial parameters and their prior supports.
 It also writes web/galaxy.json, the synthetic galaxy of the paper's Figures 1 and 2 (see export_galaxy.py), which the
-page loads when its tab opens.  The "reference" blocks hold numbers computed here by the Python package, which
-web/test_model.mjs compares with model.js.
+page loads when its tab opens.  web/tests/reference.json holds numbers computed here by the Python package, which
+web/test_model.mjs compares with core.js and galaxy_core.js; the page never fetches it.
 
 Run from the repository root:  python3 web/export_data.py   (needs scipy for the maps of Figure 1)
 """
@@ -32,6 +32,7 @@ from laplace_dust.grains import COMPONENTS  # noqa: E402
 
 OUT = os.path.join(HERE, "data.json")  # where the page reads its data
 OUT_GALAXY = os.path.join(HERE, "galaxy.json")  # the synthetic galaxy, loaded when its tab opens
+OUT_REFERENCE = os.path.join(HERE, "tests", "reference.json")  # numbers for test_model.mjs only (never fetched by the page)
 DIGITS = 5  # significant digits kept in the spectra and the wavelength grid
 GRAIN_DIGITS = 6  # one more for the grain tables: 1 - albedo amplifies their rounding near albedo 1 (by about 20x)
 GRAIN_MODELS = {"MW": "MW", "SMC_bar": "SMC_bar"}  # name in the page -> name of the shipped table
@@ -146,7 +147,6 @@ def main():
         "ssp": {"age_yr": full(ssp.age_yr), "L_smooth": table(ssp.L_lambda_smooth)},  # Lsun/A per Msun, R ~ 50
         "fiducial": {f: float(getattr(FIDUCIAL, f)) for f in FIDUCIAL.__dataclass_fields__},
         "prior_support": {name: list(bounds) for name, bounds in PRIOR_SUPPORT.items()},
-        "reference": reference,
     }
     with open(OUT, "w") as f:
         json.dump(data, f, separators=(",", ":"))
@@ -157,11 +157,14 @@ def main():
         paper = json.load(f)["numbers"]  # the numbers the paper quotes from Figure 2
     paper = {"ratio_galaxy": paper["ratio_galaxy"], "ratio_extinction": paper["ratio_extinction"],
              "ratio_3Myr": paper["ratio_slices"]["3 Myr"], "ratio_3Gyr": paper["ratio_slices"]["3 Gyr"]}
-    galaxy = export_galaxy.galaxy_json(ssp, paper)
+    galaxy, r = export_galaxy.galaxy_json(ssp, paper)
     with open(OUT_GALAXY, "w") as f:
         json.dump(galaxy, f, separators=(",", ":"))
     print(f"wrote {OUT_GALAXY} ({os.path.getsize(OUT_GALAXY) / 1024:.0f} KB)")
-    r = galaxy["reference"]
+    os.makedirs(os.path.dirname(OUT_REFERENCE), exist_ok=True)
+    with open(OUT_REFERENCE, "w") as f:
+        json.dump({"data": reference, "galaxy": r}, f, separators=(",", ":"))
+    print(f"wrote {OUT_REFERENCE} ({os.path.getsize(OUT_REFERENCE) / 1024:.0f} KB)")
     show = lambda d: {k: round(v, 4) for k, v in d.items() if k.startswith("ratio")}  # noqa: E731
     print("Figure 2, all particles:", show(r), "| subsample at the defaults:", show(r["default_subsample"]),
           "| subsample, tweaked:", show(r["tweaked"]))

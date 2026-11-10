@@ -1,19 +1,13 @@
-// fiducial.js: the "Parametric model" tab (the fiducial model is its default preset).  Two dust layers, each any
+// parametric.js: the "Parametric model" tab (the fiducial model is its default preset).  Two dust layers, each any
 // column distribution of families.py with an unobscured fraction, and an age dependence f_esc(t):
 //     T(t) = T_d(k) { f_esc(t) + [1 - f_esc(t)] T_bc(k) }.
-// Recomputes the chain with model.js on the 300-point grid of the smoothed spectra and redraws the SFH and the five
+// Recomputes the chain with core.js on the 300-point grid of the smoothed spectra and redraws the SFH and the five
 // panels of Figure 2: (a) effective extinction curve, (b) P(tau_V) of the layers, (c) the transform, (d) A_lambda per
 // age, (e) attenuation curves.
-import * as m from './model.js';
-import { drawPlot, niceMax } from './plot.js';
-import { sfhControls, slider } from './controls.js';
-import { T_MAX_YR, defaultSfh, sfhFromUrl, sfhToUrl, sspWeights } from './sfh.js';
-import { drawSfhPanel } from './sfh_panel.js';
-import { INV_LIM, INV_TICKS, LAM_LABEL, TAU_LIM, Y_CURVES, kShow, markLines, markNotes } from './axes.js';
-import {
-  AGE_DEFAULTS, FAMILIES, LAYER_DEFAULTS, PARAM_SPEC, PRESETS, PRESET_GROUPS, SUB_DEFAULT, familyMean, layerDensity,
-  layerMoments, layerT, withFamily,
-} from './layers.js';
+import { AGE_DEFAULTS, FAMILIES, LAYER_DEFAULTS, PARAM_SPEC, PRESETS, PRESET_GROUPS, SUB_DEFAULT, T_MAX_YR, defaultSfh, familyMean, layerDensity, layerMoments, layerT, sfhFromUrl, sfhToUrl, sspWeights, withFamily } from './core.js';
+import { INV_LIM, INV_TICKS, LAM_LABEL, TAU_LIM, Y_CURVES, drawPlot, drawSfhPanel, kShow, markLines, markNotes, niceMax, sfhControls, slider } from './ui.js';
+import { perfLog } from './ui.js';
+import * as m from './core.js';
 
 const K_GRID_MAX = 10; // the transform is evaluated to k = 10, as in the Synthetic galaxy tab
 const GRAINS = {
@@ -218,6 +212,25 @@ export function createFiducialTab(data, notify = () => {}) {
     };
   }
 
+  // ------------------------------------------------------------ caches
+  // Moving the cursor or pinning changes no number: the chain and the densities (some by numerical inversion) are
+  // computed once per parameter set and reused, so a cursor move only redraws.
+  let lastChain = { key: null, value: null };
+  function chain(s) {
+    const key = JSON.stringify({ ...s, cursor: null, pinned: null, preset: null });
+    if (lastChain.key !== key) lastChain = { key, value: compute(s) };
+    return lastChain.value;
+  }
+  const densityCache = new Map();
+  function density(layer, x) {
+    const key = JSON.stringify(layer);
+    if (!densityCache.has(key)) {
+      if (densityCache.size > 50) densityCache.clear();
+      densityCache.set(key, layerDensity(layer, x));
+    }
+    return densityCache.get(key);
+  }
+
   // ------------------------------------------------------------ panels
   function panelB(c, kCur) {
     const s = state;
@@ -229,8 +242,9 @@ export function createFiducialTab(data, notify = () => {}) {
     let peak = 0.5;
     const layers = s.age.mode === 'none' || s.bc.family === 'none' ? ['d'] : ['d', 'bc'];
     const texts = [];
+    const narrow = $('#fb').clientWidth < 280; // the notes would reach the tick labels on one line
     for (const layer of layers) {
-      const { y, stems: st, numerical, note } = layerDensity(s[layer], x);
+      const { y, stems: st, numerical, note } = density(s[layer], x);
       const cls = layer === 'd' ? 'l-layer-d' : 'l-layer-bc';
       if (y) {
         series.push({ x, y, cls: numerical ? `${cls} numerical` : cls });
@@ -241,10 +255,11 @@ export function createFiducialTab(data, notify = () => {}) {
         peak = Math.max(peak, stem.height);
       }
       const mo = layerMoments(s[layer]); // each layer's mean column and variance-to-mean ratio
-      texts.push([layer, Number.isFinite(mo.mean)
-        ? `${LAYER_NAMES[layer]}: ⟨*τ*⟩ = ${fmt(mo.mean)}, var/mean = ${fmt(mo.vmr)}`
-        : `${LAYER_NAMES[layer]}: mean and variance infinite`]);
-      if (numerical) texts.push([layer, 'dashed: density by numerical inversion']);
+      const name = LAYER_NAMES[layer];
+      if (!Number.isFinite(mo.mean)) texts.push([layer, narrow ? `${name}: infinite mean` : `${name}: mean and variance infinite`]);
+      else if (narrow) texts.push([layer, `${name}: ⟨*τ*⟩ = ${fmt(mo.mean)}`], [layer, `var/mean = ${fmt(mo.vmr)}`]); // two short lines
+      else texts.push([layer, `${name}: ⟨*τ*⟩ = ${fmt(mo.mean)}, var/mean = ${fmt(mo.vmr)}`]);
+      if (numerical) texts.push([layer, narrow ? 'dashed: numerical' : 'dashed: density by numerical inversion']);
       if (note) texts.push([layer, note]);
     }
     const yMax = Math.min(niceMax(peak * 1.08, 1), 8); // very narrow distributions run off the top
@@ -254,7 +269,7 @@ export function createFiducialTab(data, notify = () => {}) {
     if (kCur) {
       const edge = 1 / kCur; // columns thinner than one optical depth at this wavelength
       bands.push({ from: 0, to: Math.min(edge, tauMax), cls: 'band-cursor' });
-      notes.push({ x: Math.min(edge, tauMax), py: 0.3, text: `  *τ*_{V} < 1/*κ̂*_{λ} = ${fmt(edge)}  `, cls: 'cursor', anchor: edge > tauMax * 0.55 ? 'end' : 'start' });
+      notes.push({ x: Math.min(edge, tauMax), py: Math.max(0.3, 0.1 + 0.08 * texts.length), text: `  *τ*_{V} < 1/*κ̂*_{λ} = ${fmt(edge)}  `, cls: 'cursor', anchor: edge > tauMax * 0.55 ? 'end' : 'start' });
     }
     return drawPlot($('#fb'), {
       xlim: [-0.2, tauMax], ylim: [0, yMax], xticks: [0, 2, 4, 6, 8],
@@ -275,10 +290,16 @@ export function createFiducialTab(data, notify = () => {}) {
     $(id).innerHTML = items.map(([cls, label]) => `<span><i class="sw ${cls}"></i>${label}</span>`).join('');
   }
 
-  function render() {
+  function render() { // timed for the performance check (window.__perf, see ui.js)
+    const t0 = performance.now();
+    renderNow();
+    perfLog('fid', performance.now() - t0);
+  }
+
+  function renderNow() {
     pending = false;
     if (!visible) return;
-    const c = compute(state);
+    const c = chain(state);
     const kCur = state.cursor ? m.effectiveOpacity(c.grains, state.cursor, state.eta, state.f_C) : null;
     const lamLines = state.cursor ? [{ x: 1e4 / state.cursor, cls: 'v-cursor' }] : [];
     const yTop = Math.max(Y_CURVES, niceMax(Math.max(...clip(c.k), ...clip(c.kExt)) * 1.04)); // as the other tab
@@ -432,4 +453,3 @@ export function createFiducialTab(data, notify = () => {}) {
     show(on) { visible = on; if (on) schedule(); },
   };
 }
-

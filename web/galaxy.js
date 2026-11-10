@@ -1,17 +1,12 @@
-// synthetic.js: the "Synthetic galaxy" tab: the synthetic galaxy of the paper's Figures 1 (maps) and 2 (panels a to e),
+// galaxy.js: the "Synthetic galaxy" tab: the synthetic galaxy of the paper's Figures 1 (maps) and 2 (panels a to e),
 // from its particle columns with no parametric model.  At the paper's build parameters the panels use all 160,000
 // particles (galaxy.json); when a build parameter moves, the columns of 20,000 of them are rebuilt from their stored
-// ingredients (toy_galaxy.js) and P(tau_V | t), T(k, t), A_lambda(t) and the attenuation curves follow.
-import * as m from './model.js';
-import { colormap, drawPlot, heatmapURL, niceMax } from './plot.js';
-import { activeTheme } from './theme.js';
-import { sfhControls, slider } from './controls.js';
-import { binWeights, defaultSfh, sfhFromUrl, sfhToUrl } from './sfh.js';
-import { drawSfhPanel } from './sfh_panel.js';
-import * as tg from './toy_galaxy.js';
-import {
-  AGE_TICKS, FUV_INV, INV_LIM, INV_TICKS, LAM_LABEL, MARKS, TAU_LIM, V_INV, Y_CURVES, kShow, markLines, markNotes,
-} from './axes.js';
+// ingredients (galaxy_core.js) and P(tau_V | t), T(k, t), A_lambda(t) and the attenuation curves follow.
+import { binWeights, defaultSfh, sfhFromUrl, sfhToUrl } from './core.js';
+import { AGE_TICKS, FUV_INV, INV_LIM, INV_TICKS, LAM_LABEL, MARKS, TAU_LIM, V_INV, Y_CURVES, activeTheme, colormap, drawPlot, drawSfhPanel, heatmapURL, kShow, markLines, markNotes, niceMax, sfhControls, slider } from './ui.js';
+import { perfLog } from './ui.js';
+import * as m from './core.js';
+import * as tg from './galaxy_core.js';
 
 const A_MAX = 3; // top of the color range of the attenuation maps [mag], as the paper
 const AGE_LABEL = 'age *t*';
@@ -101,7 +96,7 @@ export function createSyntheticTab(data, notify = () => {}) {
     const nBins = json.lt_c.length;
     const rows = (flat, n) => Array.from({ length: flat.length / n }, (_, b) => Array.from(flat.slice(b * n, (b + 1) * n)));
     const exactTk = rows(tg.decode(json.Tk), json.n_k);
-    const exactP = rows(tg.decode(json.P2), json.tau_edges.length - 1);
+    const exactP = rows(Array.from(new Uint16Array(tg.decode(json.P2, Uint8Array).buffer), (v) => v / 65535), json.tau_edges.length - 1);
     const dkSub = json.k_max / (json.n_k_sub - 1);
     const lb = m.sspAtLogAges(json.lt_c, data.ssp.age_yr, data.ssp.L_smooth); // SSP light of each age bin
     const size = json.maps.size;
@@ -116,7 +111,7 @@ export function createSyntheticTab(data, notify = () => {}) {
       exact: { kgrid: Array.from({ length: json.n_k }, (_, i) => (i * json.k_max) / (json.n_k - 1)), Tk: exactTk, P: exactP },
       kSub: Array.from({ length: json.n_k_sub }, (_, i) => i * dkSub),
       particles: tg.unpackParticles(json.sub),
-      mapSmooth: tg.decode(json.maps.smooth), mapG: tg.decode(json.maps.g),
+      mapSmooth: tg.decodeQ(json.maps.smooth), mapG: tg.decodeQ(json.maps.g),
     };
   }
 
@@ -156,11 +151,8 @@ export function createSyntheticTab(data, notify = () => {}) {
     dustKey = key;
     const Z = tg.normalization(b.s, G.s_grid, G.lnZ);
     const n = ctx.size;
-    const rows = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => {
-      const q = i * n + j;
-      return (b.column / Z) * ctx.mapSmooth[q] * Math.exp(b.s * ctx.mapG[q]);
-    }));
-    $('#map-dust').src = heatmapURL(rows, (v) => Math.sqrt(Math.max(v, 0) / G.tau_d_vmax), colormap('greys', activeTheme()));
+    const flat = Float64Array.from(ctx.mapSmooth, (smooth, q) => (b.column / Z) * smooth * Math.exp(b.s * ctx.mapG[q]));
+    $('#map-dust').src = heatmapURL({ flat, width: n }, (v) => Math.sqrt(Math.max(v, 0) / G.tau_d_vmax), colormap('greys', activeTheme()));
   }
 
   // Fraction of the old stars' V light at tau_V < 0.1, and the V-light-weighted mean column of young and old stars.
@@ -176,6 +168,20 @@ export function createSyntheticTab(data, notify = () => {}) {
   }
 
   // ------------------------------------------------------------ the chain, read from the transform
+  let alCache = { key: null, url: null };
+  function alImage(Al, key) { // the picture of A_lambda(t): drawn once per change of the data, not on cursor moves
+    if (alCache.key !== key) alCache = { key, url: heatmapURL(Al, (a) => a / A_MAX, colormap('oranges', activeTheme())) };
+    return alCache.url;
+  }
+
+  // the cursor, the markers and the pin change no number: the chain is computed once per parameter set
+  let lastChain = { key: null, value: null };
+  function chain(s) {
+    const key = `${JSON.stringify([s.build, s.sfh, s.eta, s.f_C])}|${activeTheme()}`;
+    if (lastChain.key !== key) lastChain = { key, value: compute(s) };
+    return lastChain.value;
+  }
+
   function compute(s) {
     const sub = subsample(s.build);
     const exact = isDefault(s.build);
@@ -192,7 +198,7 @@ export function createSyntheticTab(data, notify = () => {}) {
     const ageCurve = (b) => Al[b].map((a) => a / avOfBin[b]); // A_lambda / A_V of one age
     return {
       exact, pics, kh, Al, A, aV, w, ageCurve,
-      image: heatmapURL(Al, (a) => a / A_MAX, colormap('oranges', activeTheme())),
+      image: alImage(Al, `${JSON.stringify([s.build, s.eta, s.f_C])}|${activeTheme()}`), // cached per data
       galaxy: A.map((a) => a / aV),
       ratioGalaxy: m.interp(FUV_INV, inv, A) / aV,
       ratioExt: m.interp(FUV_INV, inv, kh),
@@ -208,10 +214,16 @@ export function createSyntheticTab(data, notify = () => {}) {
     return lines;
   }
 
-  function render() {
+  function render() { // timed for the performance check (window.__perf, see ui.js)
+    const t0 = performance.now();
+    renderNow();
+    perfLog('gal', performance.now() - t0);
+  }
+
+  function renderNow() {
     pending = false;
     if (!visible || !G) return;
-    const c = compute(state);
+    const c = chain(state);
     const { ltLo, ltHi, tauLo, tauHi } = ctx;
     drawDustMap(state.build);
     drawStarMaps(c);
@@ -363,7 +375,6 @@ export function createSyntheticTab(data, notify = () => {}) {
     if (key === starKey) return;
     starKey = key;
     const n = ctx.size;
-    const rows = (flat) => Array.from({ length: n }, (_, i) => Array.from(flat.slice(i * n, (i + 1) * n)));
     if (!observed) {
       for (const name of ['young', 'old']) {
         ctx.intrinsicURL[theme] ??= {};
@@ -373,14 +384,19 @@ export function createSyntheticTab(data, notify = () => {}) {
       return;
     }
     // the full-resolution picture of Figure 1 times a smooth transmission map from the particle subsample
-    const T = tg.transmissionMaps(ctx.particles, subsample(state.build).tau, c.w, k, n);
+    const Tmaps = tg.transmissionMaps(ctx.particles, subsample(state.build).tau, c.w, k, n);
     for (const [name, strength] of [['young', 30], ['old', 15]]) { // the stretches of Figure 1
       const stretch = Math.asinh(strength) * 1.05;
-      const flat = ctx.intrinsic[name].flat().map((byte, q) => { // undo the stretch, dim, stretch again
-        const light = Math.sinh((byte / 255) * stretch) / strength; // relative to the peak without dust
-        return Math.asinh(strength * light * T[name][q]) / stretch;
-      });
-      $(`#map-${name}`).src = heatmapURL(rows(flat), (v) => v, colormap(name, theme));
+      ctx.lightLUT ??= {};
+      ctx.lightLUT[name] ??= Float64Array.from({ length: 256 }, (_, b) => Math.sinh((b / 255) * stretch) / strength); // undo the stretch
+      ctx.intrinsicFlat ??= {};
+      ctx.intrinsicFlat[name] ??= Uint8Array.from(ctx.intrinsic[name].flat());
+      const lut = ctx.lightLUT[name];
+      const bytes = ctx.intrinsicFlat[name];
+      const T = Tmaps[name];
+      const flat = new Float64Array(n * n);
+      for (let q = 0; q < n * n; q++) flat[q] = Math.asinh(strength * lut[bytes[q]] * T[q]) / stretch; // dim, stretch again
+      $(`#map-${name}`).src = heatmapURL({ flat, width: n }, (v) => v, colormap(name, theme));
     }
   }
 

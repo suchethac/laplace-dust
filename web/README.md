@@ -99,29 +99,26 @@ The page is static: no build step, no framework, no network requests other than 
 
 ```
 index.html, style.css   the page
-app.js                  loads data.json, starts the two tabs, switches between them (galaxy.json loads with its
-                        tab), keeps the view in the URL hash, Copy link
-theme.js                the theme button (auto, light, dark)
-axes.js                 axis ranges, labels and wavelength marks shared by the two tabs
-fiducial.js             the Parametric model tab: state, presets, the SFH, panels (a) to (e), the linked cursor, Pin
-layers.js               the column families of a layer, their moments and densities, the presets
-invert.js               the fixed-Talbot inversion for the stable and tempered stable densities
-synthetic.js            the Synthetic galaxy tab: maps, SFH, heat maps, build controls, cursors, draggable ages, Pin
-toy_galaxy.js           the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t), histogram
-                        and observed star maps
-sfh_panel.js            the star formation history panel of both tabs
-controls.js             sliders and the SFH controls shared by both tabs
-sfh.js                  the star formation histories as SSP weights, as log-age bin weights, and for panel (e)
-stochastic.js           the bursty SFH (see below)
-plot.js                 a few lines of SVG plotting (axes, lines, stems, shaded bands, heat maps)
-model.js                the package's equations ported line for line (families.py, grains.py, model.py, ssp.py),
-                        the synthetic galaxy's sum over age bins (toy_galaxy.py), the Calzetti et al. (2000)
-                        attenuation curve, and the readout at exact wavelengths
-data.json               the 1/lambda grid, the raw WD01 tables, the smoothed SSP spectra, the fiducial parameters,
-                        and reference numbers from the Python package (export_data.py)
+app.js                  loads data.json, starts the two tabs, switches between them, keeps the view in the URL hash,
+                        Copy link; the Synthetic galaxy tab's code and galaxy.json load only when that tab first opens
+core.js                 the physics, no DOM: the package's equations ported line for line (families.py, grains.py,
+                        model.py, ssp.py), the synthetic galaxy's sum over age bins, the Calzetti et al. (2000)
+                        attenuation curve, the readout at exact wavelengths; the fixed-Talbot inversion for the stable
+                        and tempered stable densities; the bursty SFH; the star formation histories; the column
+                        families of a layer, their moments and densities, and the presets
+ui.js                   shared by both tabs: the theme button, axes and wavelength marks, SVG plotting (lines, stems,
+                        bands, heat maps), sliders and SFH controls, the SFH panel, the timing hook window.__perf
+parametric.js           the Parametric model tab: state, presets, the SFH, panels (a) to (e), the linked cursor, Pin
+galaxy.js               the Synthetic galaxy tab: maps, SFH, heat maps, build controls, cursors, draggable ages, Pin
+galaxy_core.js          the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t),
+                        histogram and observed star maps
+data.json               the 1/lambda grid, the raw WD01 tables, the smoothed SSP spectra, the fiducial parameters
+                        (export_data.py)
 galaxy.json             the synthetic galaxy: the exact P(tau_V | t) and T(k, t), the ingredients of 20,000 particles,
-                        Z(s), the maps, and reference numbers (export_galaxy.py, run by export_data.py)
-test_model.mjs          compares model.js with those reference numbers
+                        Z(s), the maps (export_galaxy.py, run by export_data.py)
+test_model.mjs          compares core.js and galaxy_core.js with the Python numbers in tests/reference.json
+tests/reference.json    reference numbers from the Python package, for the test only (the page never fetches it)
+tests/budget.py         the size and speed budget; writes tests/budget.md
 ```
 
 ## Wavelength grid and spectra
@@ -170,12 +167,14 @@ python3 web/export_data.py
 ```
 
 It reads the package and `figures/toy_galaxy.py` in this checkout (scipy is needed for the maps of Figure 1) and
-writes both files. In data.json the spectra and the grid are rounded to 5 significant digits and the grain tables to
-6 (one more, because 1 - albedo amplifies their rounding near albedo 1); it is about 410 KB. galaxy.json (about
-1030 KB, loaded when its tab first opens) stores its large arrays as base64 float32 (8-bit for the star maps): the
-exact T(k, t) from all particle columns on k = linspace(0, 10, 401), the paper's 0.025 step, so that the paper's
-Figure 2 numbers come out exactly; P(tau_V | t); the particles' ingredients; and the 120 x 120 maps (averaged from
-360 x 360).
+writes both files and tests/reference.json. In data.json the spectra and the grid are rounded to 5 significant digits
+and the grain tables to 6 (one more, because 1 - albedo amplifies their rounding near albedo 1); it is about 370 KB
+(120 KB gzip). galaxy.json (about 540 KB, 345 KB gzip, loaded when its tab first opens) stores its large arrays in
+base64: the exact T(k, t) from all particle columns on k = linspace(0, 10, 401), the paper's 0.025 step, as float32 so
+that the paper's Figure 2 numbers come out exactly; P(tau_V | t) as 16-bit rows scaled to their peak; the particles'
+ingredients as 16 bits between their extremes (the smooth column in its logarithm); and the 120 x 120 maps (averaged
+from 360 x 360) as 8 bits. The Python reference for the tweaked columns is computed from the decoded 16-bit values, so
+the test checks the formulas, not the storage.
 
 ## Test
 
@@ -193,6 +192,20 @@ its own copy of the formulas; the test compares the JavaScript columns (max abso
 galaxy's A_FUV/A_V (relative difference below 1e-3), checks the subsample at the defaults against Python, and checks
 that it stays within 0.03 (galaxy) and 0.05 (the two ages) of all particles. It also checks that the bursty SFH
 repeats for the same seed.
+
+## Size and speed budget
+
+```bash
+python3 web/tests/budget.py
+```
+
+needs the python playwright package with Chromium. It serves web/, measures every file the page fetches (raw and
+gzip -9), which load first, the first render, 30 slider moves in each tab (from the timing hook window.__perf) and
+the animation frames requested while idle, writes tests/budget.md, and exits 1 if anything is over: first load at most
+250 KB gzip and 8 files, any later single fetch at most 400 KB gzip, first render at most 500 ms, a Parametric model
+slider move median 16 ms and 95th percentile 30 ms, a Synthetic galaxy rebuild median 30 ms and 95th percentile 50 ms,
+no idle frames. The chain of numbers is cached per parameter set (and the numerical densities per layer), so moving
+the cursor or pinning only redraws; heat maps are drawn once per data change and theme.
 
 ## Notes
 
