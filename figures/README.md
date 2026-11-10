@@ -14,7 +14,7 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 | 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves of WD01 MW grains for scattering indices eta = 0, 0.5, 1 and 1.6, the eta = 0.4 to 1.6 prior band, and the diffusion limit) | `prep_03_grains.py` | none |
 | 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
 | 5 | five views of one galaxy of the TNG50-SKIRT images with the fiducial model inferred per view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
-| 6 | residuals and best scattering index over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |
+| 6 | `06_tng50_skirt.pdf`: best scattering index against inclination; `06_residuals.pdf`: residuals in all bands, over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |
 | 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6 | shipped data | N18 median attenuation curves and their Figure 9 bands |
 | 8 | eight literature attenuation curves with fits of three geometries | shipped data | the published parameterizations |
 | 9 | bump strength against slope for the fiducial grains, with KC13 and N18 | shipped data | UniverseMachine SFHs |

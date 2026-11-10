@@ -1,9 +1,10 @@
 """Figure 6 (fig:tng50_skirt): the dust column prediction compared with the TNG50-SKIRT images.
 
-The prediction uses the young stars with the full MAPPINGS template ratio, for 23 galaxies with gas (115 views). Panel (a) shows
-the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent, whiskers 2.5-97.5 percent; an arrow marks
-a whisker beyond the axis), at the best eta (fitted to V r I J H Ks B R) and at eta = 1; bands outside the eta fit are shaded.
-Panel (b) shows the best eta against inclination.
+The prediction uses the young stars with the full MAPPINGS template ratio, for 23 galaxies with gas (115 views).
+Two figures are written. 06_tng50_skirt.pdf shows the best eta of every view against its inclination.
+06_residuals.pdf shows the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent,
+whiskers 2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta (fitted to V r I J H Ks B R)
+and at eta = 1; bands outside the eta fit are shaded.
 Reads laplace_dust/data/figdata/06_tng50_skirt.json.
 """
 import os
@@ -29,8 +30,9 @@ ETA1_EDGE = "#8d929c"  # edge of the eta = 1 boxes
 TOL = 0.02  # shaded band of +-0.02 mag
 BAND_MIXED = (1.06, 1.22)  # eta range of a mixed slab
 BAND_FOREGROUND = (0.64, 0.71)  # eta range of a foreground layer
-ETA_MAX = 3.3  # top of panel (b)
-YLIM = (-0.34, 0.20)  # range of panel (a)
+ETA_MAX = 3.3  # top of the inclination panel
+YLIM = (-0.34, 0.20)  # range of the residual panel
+RESID_NAME = "06_residuals"  # file name of the residual figure
 MARK = dict(con="o", up="^", down="v", unc="x")  # marker by fit status
 MS = dict(con=4.6, up=5.2, down=5.2, unc=5.0)  # marker sizes
 
@@ -67,7 +69,7 @@ def draw_boxes(ax, resid, bands, key, offset, color, face):
 
 
 def draw_residuals(ax, d, bands, fit_bands):
-    """Panel (a): the residual of the prediction in every band, at the best eta and at eta = 1."""
+    """Residual figure: the residual of the prediction in every band, at the best eta and at eta = 1."""
     resid = d["resid"]
     grid(ax)
     ax.axhspan(-TOL, TOL, color=COL["aqua"], alpha=0.15, lw=0, zorder=0)  # +-0.02 mag band
@@ -82,7 +84,6 @@ def draw_residuals(ax, d, bands, fit_bands):
     ax.tick_params(axis="x", which="minor", bottom=False, top=False)
     ax.set_xlim(-0.5, len(bands) - 0.5)
     ax.set_ylim(*YLIM)
-    ax.set_title("(a) Residual of the prediction", fontsize=9)
     ax.set_xlabel("band (increasing wavelength)")
     ax.set_ylabel(r"$A_{\rm pred}-A_{\rm corr}$ [mag]")
     rms_best = resid["best"]["rms_all_views"]
@@ -101,7 +102,7 @@ def draw_residuals(ax, d, bands, fit_bands):
 
 
 def draw_views(ax, d):
-    """Panel (b): the best eta of every view against its inclination, with the median in inclination bins."""
+    """Inclination figure: the best eta of every view against its inclination, with the median in inclination bins."""
     grid(ax)
     ax.axhspan(*BAND_MIXED, color=COL["aqua"], alpha=0.2, lw=0, zorder=0)  # eta expected for a mixed slab
     ax.axhspan(*BAND_FOREGROUND, color=COL["dust"], alpha=0.2, lw=0, zorder=0)  # eta expected for a foreground layer
@@ -137,7 +138,7 @@ def draw_views(ax, d):
 
 
 def views_legend_handles():
-    """Legend entries of panel (b): the galaxy classes, the bin median and the fit status."""
+    """Legend entries of the inclination figure: the galaxy classes, the bin median and the fit status."""
     dark = COL["ink"]
     handles = [Line2D([], [], marker="o", ls="", color=CLASS_COLORS[c], ms=4.6, mew=0, label=c) for c in CLASS_ORDER]
     handles += [
@@ -152,32 +153,23 @@ def views_legend_handles():
 
 
 def main(show: bool = False) -> str:
-    """Draw the figure from the shipped data and return the path of the PDF."""
+    """Draw both figures from the shipped data and return the path of the first PDF."""
     style(legend=8, lw=1.2, size=9, legend_boost=0)  # the paper's style
     d = load_data(NAME)  # residuals and per-view results
     bands = list(d["bands"])  # band names, ordered by wavelength
     fit_bands = set(d["fit_bands"])  # bands used for the eta fit
-    fig, ax = plt.subplots(1, 2, figsize=(8.05, 3.6), gridspec_kw=dict(width_ratios=[1.45, 1]))  # two panels
-    fig.subplots_adjust(wspace=0.2)
-    panel_a, panel_b = ax
-    draw_residuals(panel_a, d, bands, fit_bands)
-    draw_views(panel_b, d)
-    for panel in ax:
-        panel.tick_params(labelsize=8)  # small tick numbers
-    # the legend of (b) sits above the panel, level with the top of panel (a); the axes of (b) end below it
-    box_b = panel_b.get_position()
-    legend = panel_b.legend(handles=views_legend_handles(), loc="upper center",
-                            bbox_to_anchor=(box_b.x0 + box_b.width / 2, panel_a.get_position().y1),
-                            bbox_transform=fig.transFigure, fontsize=8, ncol=2, columnspacing=0.7, handletextpad=0.2,
-                            labelspacing=0.25, borderpad=0.3, frameon=False)
-    fig.canvas.draw()  # measure the legend
-    box_a = panel_a.get_position()
-    box_b = panel_b.get_position()
-    legend_height = legend.get_window_extent().transformed(fig.transFigure.inverted()).height  # in figure units
-    panel_b.set_position([box_b.x0, box_a.y0, box_b.width, box_a.height - legend_height - 0.02])  # leave room for the legend
-    title_pad = (legend_height + 0.02) * fig.get_figheight() * 72 + plt.rcParams["axes.titlepad"]  # in points
-    panel_b.set_title(r"(b) Best-fitting $\eta$ and inclination", fontsize=9, pad=title_pad)  # level with the title of (a)
-    return save_fig(fig, NAME, show)
+    fig2, ax2 = plt.subplots(figsize=(7.1, 2.7))  # residuals in all bands, full width
+    draw_residuals(ax2, d, bands, fit_bands)
+    ax2.tick_params(labelsize=8)  # small tick numbers
+    fig2.tight_layout()
+    save_fig(fig2, RESID_NAME, show)  # second figure
+    fig, ax = plt.subplots(figsize=(3.4, 3.15))  # best eta against inclination, one column wide
+    draw_views(ax, d)
+    ax.tick_params(labelsize=8)  # small tick numbers
+    ax.legend(handles=views_legend_handles(), loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=8, ncol=2,
+              columnspacing=0.7, handletextpad=0.2, labelspacing=0.25, borderpad=0.3, frameon=False)  # legend above
+    fig.tight_layout()
+    return save_fig(fig, NAME, show)  # first figure
 
 
 if __name__ == "__main__":
