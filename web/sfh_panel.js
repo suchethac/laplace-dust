@@ -18,6 +18,17 @@ export function drawSfhPanel(svg, sfh, opts) {
     spec.vlines.push({ x: opts.tbc, cls: 'v-tbc' });
     spec.notes.push({ x: opts.tbc, py: 0.08, text: ' *t*_{bc}', cls: 'young' });
   }
+  if (opts.fesc) { // shade by the share of the light still inside its birth clouds, 1 - f_esc(t)
+    spec.bands = [];
+    const n = 60;
+    for (let i = 0; i < n; i++) {
+      const lo = opts.xlim[0] + ((opts.xlim[1] - opts.xlim[0]) * i) / n;
+      const hi = opts.xlim[0] + ((opts.xlim[1] - opts.xlim[0]) * (i + 1)) / n;
+      const inside = 1 - opts.fesc(10 ** ((lo + hi) / 2));
+      if (inside > 0.01) spec.bands.push({ from: lo, to: hi, cls: 'band-fesc', opacity: 0.35 * inside });
+    }
+    spec.notes.push({ px: 0.02, py: 0.08, text: 'shaded: light still in its clouds', cls: 'young' });
+  }
   for (const mk of opts.markers || []) spec.vlines.push({ x: mk.logAge, cls: mk.cls });
   if (opts.cursor != null) spec.vlines.push({ x: opts.cursor, cls: 'v-cursor' });
   if (curve.burst) { // a single age: an arrow

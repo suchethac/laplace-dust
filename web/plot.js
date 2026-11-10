@@ -106,7 +106,8 @@ export function drawPlot(svg, spec) {
 
   const data = el('g', { 'clip-path': `url(#${clipId})` }, svg);
   for (const b of spec.bands || []) { // shaded intervals of x
-    el('rect', { class: b.cls, x: X(b.from), y: top, width: Math.max(0, X(b.to) - X(b.from)), height: ph }, data);
+    const rect = el('rect', { class: b.cls, x: X(b.from), y: top, width: Math.max(0, X(b.to) - X(b.from)) + 0.5, height: ph }, data);
+    if (b.opacity != null) rect.setAttribute('fill-opacity', b.opacity);
   }
   for (const h of spec.hlines || []) {
     el('line', { class: h.cls, x1: left, x2: left + pw, y1: Y(h.y), y2: Y(h.y) }, data);

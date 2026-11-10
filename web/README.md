@@ -6,12 +6,39 @@ The two tabs share one layout: a top strip (the model and its presets, or the ma
 readout with Reset and Pin), a block of parameters, and five panels in the order of Figure 2 with the same axes where
 the same quantity appears (1/lambda from 1 to 8 per micron, tau_V from 0 to 8, the opacity range by one rule).
 
-**Fiducial model.** The chain of the fiducial model: (a) the effective extinction curve (with the eta = 0 extinction
-curve), (b) the distribution of V-band optical depths of the two layers, (c) the Laplace transform in opacity space
-for older and younger stars, (d) their attenuation per wavelength, (e) the attenuation curves of the galaxy and of the
-two age groups. Every control updates all panels; hovering a wavelength in (a), (d) or (e) marks it everywhere, marks
-its opacity in (c), and shades in (b) the columns with tau_V < 1/k that this wavelength sees. Pin freezes the current
-galaxy attenuation curve for comparison. The tab fits a 1440 x 900 screen.
+**Parametric model.** The general form of the paper,
+
+    T(t) = T_d(k) { f_esc(t) + [1 - f_esc(t)] T_bc(k) },
+
+with the diffuse layer T_d and the birth-cloud layer T_bc each any column distribution of the paper's table of
+sightline distributions (laplace_dust/families.py): uniform screen, covering fraction (screen with f_u), gamma,
+gamma plus unobscured, lognormal (40-node Gauss-Hermite, mean column and sigma_ln, mu = ln(mean) - sigma^2/2), Poisson
+clumps, stars mixed in a slab, stars mixed in a sphere, one-sided stable exp(-a k^p), tempered stable
+exp{-a[(k + b)^p - b^p]}, and two columns; the birth clouds may also be "none". Either layer can take an unobscured
+fraction f_u (for the clouds an optional extension) and, on request, a second independent sub-layer of any family
+(independent layers multiply; f_u then bypasses both). Changing a family keeps the mean column where the new family has
+one (screen tau_0 = gamma mean = N tau_c = lognormal mean = slab tau_0 / 2 = sphere 3 tau_0 / 4 = tempered a p
+b^(p - 1)). The age dependence is none (one population: the clouds are ignored and the nebular lines see the diffuse
+dust alone), a step at t_bc, or a smooth escape f_esc = 1 - exp(-t / t_esc). The fiducial model of the paper is the
+default preset: gamma plus f_u, gamma, a step at 10 Myr. The presets are grouped as one population (uniform screen,
+clumpy screen of Natta & Panagia, mixed slab, turbulent screen, half thin and half thick, power-law attenuation) and
+with birth clouds (fiducial, Charlot & Fall, clumpy clouds, leaky clouds, slowly dispersing clouds); each button's
+tooltip names its reference. Presets set the geometry and the age dependence, not the grains or the SFH.
+
+The panels: (a) the effective extinction curve (with the eta = 0 extinction curve), (b) the column distribution of
+each layer (densities as lines, point masses such as a screen, the columns of Poisson clumps or f_u as arrows whose
+heights are their probabilities) with each layer's mean column and variance-to-mean ratio, (c) the transform outside
+and inside the clouds, (d) the attenuation per wavelength of two age groups (step), three representative ages (1 Myr,
+t_esc, 1 Gyr; smooth escape) or all stars (none), (e) the attenuation curves of the galaxy and of those populations.
+Densities in closed form are drawn exactly (the stable family with p = 1/2 is the Levy density); for the stable family
+with other p and for the tempered stable family the density is computed by a fixed-Talbot inversion of the transform
+(drawn dashed and labeled as numerical), set to zero where the Chernoff bound puts less than 1e-8 of the light below
+that column, and not drawn (with a note) where the inversion gives clearly negative or non-finite values or p > 0.95.
+A layer with a sub-layer has its density not drawn (it would be a convolution); its moments are given. The stable
+family with p < 1 has an infinite mean and variance, and the panel says so.
+
+Hovering a wavelength in (a), (d) or (e) marks it everywhere, marks its opacity in (c), and shades in (b) the columns
+with tau_V < 1/k that this wavelength sees. Pin freezes the current galaxy attenuation curve for comparison.
 
 **Synthetic galaxy.** The synthetic galaxy of the paper's Figures 1 and 2 (`figures/toy_galaxy.py`), from its
 particle columns with no parametric model: the three maps of Figure 1, its star formation history (with the 40 age
@@ -76,7 +103,9 @@ app.js                  loads data.json, starts the two tabs, switches between t
                         tab), keeps the view in the URL hash, Copy link
 theme.js                the theme button (auto, light, dark)
 axes.js                 axis ranges, labels and wavelength marks shared by the two tabs
-fiducial.js             the fiducial tab: state, presets, the SFH, panels (a) to (e), the linked cursor, Pin
+fiducial.js             the Parametric model tab: state, presets, the SFH, panels (a) to (e), the linked cursor, Pin
+layers.js               the column families of a layer, their moments and densities, the presets
+invert.js               the fixed-Talbot inversion for the stable and tempered stable densities
 synthetic.js            the Synthetic galaxy tab: maps, SFH, heat maps, build controls, cursors, draggable ages, Pin
 toy_galaxy.js           the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t), histogram
                         and observed star maps

@@ -1,58 +1,41 @@
-// fiducial.js: the "Fiducial model" tab, laid out like the Synthetic galaxy tab.  Holds its parameters, recomputes the
-// chain with model.js on the 300-point grid of the smoothed spectra, and redraws the SFH and the five panels of the
-// Figure 2 chain: (a) effective extinction curve, (b) P(tau_V) of the two layers, (c) the transform, (d) A_lambda of
-// younger and older stars, (e) attenuation curves.
+// fiducial.js: the "Parametric model" tab (the fiducial model is its default preset).  Two dust layers, each any
+// column distribution of families.py with an unobscured fraction, and an age dependence f_esc(t):
+//     T(t) = T_d(k) { f_esc(t) + [1 - f_esc(t)] T_bc(k) }.
+// Recomputes the chain with model.js on the 300-point grid of the smoothed spectra and redraws the SFH and the five
+// panels of Figure 2: (a) effective extinction curve, (b) P(tau_V) of the layers, (c) the transform, (d) A_lambda per
+// age, (e) attenuation curves.
 import * as m from './model.js';
 import { drawPlot, niceMax } from './plot.js';
-import { fmtParam, sfhControls, slider } from './controls.js';
+import { sfhControls, slider } from './controls.js';
 import { T_MAX_YR, defaultSfh, sfhFromUrl, sfhToUrl, sspWeights } from './sfh.js';
 import { drawSfhPanel } from './sfh_panel.js';
 import { INV_LIM, INV_TICKS, LAM_LABEL, TAU_LIM, Y_CURVES, kShow, markLines, markNotes } from './axes.js';
+import {
+  AGE_DEFAULTS, FAMILIES, LAYER_DEFAULTS, PARAM_SPEC, PRESETS, PRESET_GROUPS, SUB_DEFAULT, familyMean, layerDensity,
+  layerMoments, layerT, withFamily,
+} from './layers.js';
 
 const K_GRID_MAX = 10; // the transform is evaluated to k = 10, as in the Synthetic galaxy tab
-const HALF_COLUMNS = { tau: [0.1, 3.0], weights: [0.5, 0.5] }; // the worked example of Section 2: equal light at two columns
-
-// The sliders: the paper's symbol, a plain name, the range, and what raising it does (defaults come from data.json).
-const PARAMS = {
+const GRAINS = {
   eta: { sym: '<i>η</i>', plain: 'scattering index', min: 0, max: 2, step: 0.01,
     hint: 'Higher: more scattered light returns to the beam; the effective extinction curve steepens in the UV.' },
   f_C: { sym: '<i>f</i><sub>C</sub>', plain: 'small carbonaceous grains', min: 0, max: 1.5, step: 0.01,
     hint: 'Higher: more small carbonaceous grains, a stronger 2175 Å bump.' },
-  tau_d: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>d</sub>', plain: 'mean diffuse column', min: 0.01, max: 3, step: 0.01, gamma: true,
-    hint: 'Higher: more diffuse dust in front of every star.' },
-  theta_d: { sym: '<i>θ</i><sub>d</sub>', plain: 'diffuse clumpiness', min: 0.01, max: 10, log: true, gamma: true,
-    hint: 'Higher: the diffuse columns spread out, with more thin and more thick sightlines at the same mean.' },
-  f_u: { sym: '<i>f</i><sub>u</sub>', plain: 'unobscured fraction', min: 0, max: 1, step: 0.01, gamma: true,
-    hint: 'Higher: more light leaves with no diffuse dust in front of it.' },
-  tau_bc: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>bc</sub>', plain: 'mean cloud column', min: 0, max: 5, step: 0.01,
-    hint: 'Higher: thicker birth clouds around the young stars.' },
-  theta_bc: { sym: '<i>θ</i><sub>bc</sub>', plain: 'cloud clumpiness', min: 0.01, max: 10, log: true,
-    hint: 'Higher: the birth-cloud columns spread out, so some young stars are nearly clear.' },
-  t_bc: { sym: '<i>t</i><sub>bc</sub>', plain: 'cloud dispersal time', min: 1, max: 30, step: 0.5, unit: 'Myr', scale: 1e6,
-    hint: 'Longer: stars stay inside their birth clouds for longer.' },
 };
+const AGE = {
+  t_bc: { sym: '<i>t</i><sub>bc</sub>', plain: 'cloud dispersal time', min: 1, max: 30, step: 0.5, unit: 'Myr', scale: 1e6, def: 10,
+    hint: 'Longer: stars stay inside their birth clouds for longer.' },
+  t_esc: { sym: '<i>t</i><sub>esc</sub>', plain: 'escape timescale', min: 1, max: 100, log: true, unit: 'Myr', def: 10,
+    hint: 'Longer: the light leaves the birth clouds more slowly, f_esc = 1 − exp(−t/t_esc).' },
+};
+const AGE_MODES = [['step', 'step at the dispersal time'], ['smooth', 'smooth escape'], ['none', 'none (one population)']];
+const LAYER_NAMES = { d: 'diffuse', bc: 'clouds' };
+const SMOOTH_AGES = [1e6, null, 1e9]; // the representative ages of a smooth escape (null: t_esc)
 
 const $ = (sel) => document.querySelector(sel);
 const fmt = (v, digits = 2) => (Number.isFinite(v) ? v.toFixed(digits) : 'n/a');
-
-// log Gamma(x) by the Lanczos approximation, for the gamma density of panel (b).
-function logGamma(x) {
-  const g = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61503916999185,
-    12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
-  if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x); // reflection
-  const z = x - 1;
-  let a = 0.99999999999980993;
-  for (let i = 0; i < 8; i++) a += g[i] / (z + i + 1);
-  const t = z + 7.5;
-  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(a);
-}
-
-// Gamma density of columns with mean tau and clumpiness theta (shape tau/theta, scale theta), times a weight.
-function gammaDensity(x, tau, theta, weight) {
-  const shape = tau / theta;
-  return x.map((t) => (t <= 0 ? NaN
-    : weight * Math.exp((shape - 1) * Math.log(t) - t / theta - logGamma(shape) - shape * Math.log(theta))));
-}
+const ageText = (t) => (t < 1e9 ? `${Number((t / 1e6).toPrecision(2))} Myr` : `${Number((t / 1e9).toPrecision(2))} Gyr`);
+const close = (a, b) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
 
 export function createFiducialTab(data, notify = () => {}) {
   const inv = data.inv_lam_um; // 0.3 to 8 per micron, increasing
@@ -63,22 +46,15 @@ export function createFiducialTab(data, notify = () => {}) {
   const landmarkNames = Object.keys(data.landmarks_A);
   const landmarkLam = landmarkNames.map((n) => data.landmarks_A[n]);
   const f = data.fiducial;
-  const geometry = () => ({ tau_d: f.tau_d, theta_d: f.theta_d, f_u: f.f_u, tau_bc: f.tau_bc, theta_bc: f.theta_bc, t_bc: f.t_bc });
-  const initial = () => ({ grain: 'MW', eta: f.eta, f_C: f.f_C, ...geometry(), columns: null, preset: 'fiducial',
+  GRAINS.eta.def = f.eta;
+  GRAINS.f_C.def = f.f_C;
+  const initial = () => ({ grain: 'MW', eta: f.eta, f_C: f.f_C, ...PRESETS.fiducial.make(), preset: 'fiducial',
     sfh: defaultSfh('constant'), cursor: null, pinned: null });
-  const PRESETS = { // each returns the new state from the current one
-    fiducial: (s) => ({ ...s, grain: 'MW', eta: f.eta, f_C: f.f_C, ...geometry(), columns: null }),
-    screen: (s) => ({ ...s, ...geometry(), theta_d: 0.01, f_u: 0, tau_bc: 0, columns: null }),
-    cf: (s) => ({ ...s, ...geometry(), tau_d: 0.3, theta_d: 0.01, f_u: 0, tau_bc: 0.7, theta_bc: 0.01, t_bc: 1e7, columns: null }),
-    clumpy: (s) => ({ ...s, ...geometry(), theta_d: 3, columns: null }),
-    half: (s) => ({ ...s, ...geometry(), f_u: 0, tau_bc: 0, columns: HALF_COLUMNS }),
-  };
-  for (const [k, p] of Object.entries(PARAMS)) p.def = f[k] / (p.scale || 1); // the paper's fiducial values
   let state = initial();
   let geom = {};
   let pending = false;
   let visible = false; // the app shows the tab
-  const sliders = {};
+  let lastPin = null; // what Pin would freeze now
 
   function setState(changes) {
     state = { ...state, ...changes };
@@ -88,26 +64,100 @@ export function createFiducialTab(data, notify = () => {}) {
   }
 
   // ------------------------------------------------------------ controls
-  for (const node of document.querySelectorAll('#tab-fid [data-param]')) {
-    const name = node.dataset.param;
-    sliders[name] = slider(node, `in-${name}`, PARAMS[name], (v) => setState({ [name]: v, preset: state.columns ? 'half' : null }));
-  }
+  const grainSliders = Object.fromEntries(Object.entries(GRAINS).map(([k, p]) => [k,
+    slider($(`[data-param="${k}"]`), `in-${k}`, p, (v) => setState({ [k]: v }))]));
   for (const radio of document.querySelectorAll('input[name="grain"]')) {
-    radio.addEventListener('change', (e) => setState({ grain: e.target.value, preset: state.columns ? 'half' : null }));
+    radio.addEventListener('change', (e) => setState({ grain: e.target.value }));
   }
-  const sfhUI = sfhControls($('#fid-sfh'), 'fid', (c) => setState({ sfh: { ...state.sfh, ...c } }), 'constant');
-  for (const b of document.querySelectorAll('#tab-fid [data-preset]')) {
-    b.addEventListener('click', () => {
-      state = PRESETS[b.dataset.preset](state);
-      setState({ preset: b.dataset.preset });
+  const PARAM_KEYS = [...new Set(Object.values(FAMILIES).flatMap((F) => F.params))];
+  const familyOptions = (withNone) => [...(withNone ? [['none', 'none']] : []), ...Object.entries(FAMILIES).map(([v, F]) => [v, F.label])]
+    .map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+  const layerSliders = {};
+  const subSliders = {};
+  for (const layer of ['d', 'bc']) {
+    const box = $(`#${layer}-params`);
+    const select = $(`#${layer}-family`);
+    select.innerHTML = familyOptions(layer === 'bc');
+    select.addEventListener('change', () => { // carry the mean column over to the new family where it has one
+      const L = state[layer];
+      const mean = L.family === 'none' ? familyMean({ ...LAYER_DEFAULTS[layer] }) : familyMean(L);
+      setState({ [layer]: withFamily(L, select.value, mean), preset: null });
     });
+    layerSliders[layer] = {};
+    for (const key of [...PARAM_KEYS, 'f_u']) {
+      const node = document.createElement('div');
+      node.dataset.key = key;
+      box.appendChild(node);
+      const spec = { ...PARAM_SPEC[key], def: LAYER_DEFAULTS[layer][key] };
+      if (key === 'f_u' && layer === 'bc') spec.plain = 'unobscured fraction (optional extension)';
+      layerSliders[layer][key] = slider(node, `in-${layer}-${key}`, spec,
+        (v) => setState({ [layer]: { ...state[layer], [key]: v }, preset: null }));
+    }
+    // an optional second sub-layer inside this layer (independent layers multiply), added only on request
+    const subBox = $(`#${layer}-sub`);
+    subBox.innerHTML = `<div class="control subhead"><label class="clabel" for="${layer}-subfamily">times a second sub-layer</label>
+      <select id="${layer}-subfamily">${familyOptions(false)}</select></div><div class="layerparams" id="${layer}-subparams"></div>
+      <button type="button" class="linkbtn" id="${layer}-subremove">remove the sub-layer</button>`;
+    $(`#${layer}-addsub`).addEventListener('click', () => setState({ [layer]: { ...state[layer], sub: { ...SUB_DEFAULT } }, preset: null }));
+    $(`#${layer}-subremove`).addEventListener('click', () => setState({ [layer]: { ...state[layer], sub: null }, preset: null }));
+    $(`#${layer}-subfamily`).addEventListener('change', (e) => {
+      const sub = state[layer].sub;
+      setState({ [layer]: { ...state[layer], sub: { ...withFamily(sub, e.target.value, familyMean(sub)), f_u: 0 } }, preset: null });
+    });
+    subSliders[layer] = {};
+    for (const key of PARAM_KEYS) {
+      const node = document.createElement('div');
+      node.dataset.key = key;
+      $(`#${layer}-subparams`).appendChild(node);
+      subSliders[layer][key] = slider(node, `in-${layer}-sub-${key}`, { ...PARAM_SPEC[key], def: SUB_DEFAULT[key] },
+        (v) => setState({ [layer]: { ...state[layer], sub: { ...state[layer].sub, [key]: v } }, preset: null }));
+    }
+  }
+  const modeSelect = $('#age-mode');
+  modeSelect.innerHTML = AGE_MODES.map(([v, label]) => `<option value="${v}">${label}</option>`).join('');
+  modeSelect.addEventListener('change', () => setState({ age: { ...state.age, mode: modeSelect.value }, preset: null }));
+  const ageSliders = Object.fromEntries(Object.entries(AGE).map(([k, p]) => [k,
+    slider($(`[data-age="${k}"]`), `in-${k}`, p, (v) => setState({ age: { ...state.age, [k]: v }, preset: null }))]));
+  const sfhUI = sfhControls($('#fid-sfh'), 'fid', (c) => setState({ sfh: { ...state.sfh, ...c } }), 'constant');
+  $('#presets').innerHTML = PRESET_GROUPS.map(([caption, names]) => `<div class="presetgroup"><span class="presetcaption">${caption}</span>`
+    + names.map((n) => `<button type="button" data-preset="${n}" title="${PRESETS[n].title.replace(/"/g, '&quot;')}">${PRESETS[n].label}</button>`).join('')
+    + '</div>').join('');
+  for (const b of document.querySelectorAll('#tab-fid [data-preset]')) {
+    b.addEventListener('click', () => setState({ ...PRESETS[b.dataset.preset].make(), preset: b.dataset.preset }));
   }
   $('#reset').addEventListener('click', () => { state = initial(); setState({}); }); // everything, including the pin
   $('#fid-pin').addEventListener('click', () => setState({ pinned: state.pinned ? null : lastPin }));
 
   function sync() {
-    for (const [name, p] of Object.entries(PARAMS)) sliders[name].set(state[name], Boolean(state.columns && p.gamma));
+    for (const [k, sl] of Object.entries(grainSliders)) sl.set(state[k]);
     for (const radio of document.querySelectorAll('input[name="grain"]')) radio.checked = radio.value === state.grain;
+    for (const layer of ['d', 'bc']) {
+      const L = state[layer];
+      $(`#${layer}-family`).value = L.family;
+      $(`#${layer}-family`).closest('.control').classList.toggle('changed', L.family !== LAYER_DEFAULTS[layer].family);
+      const shown = L.family === 'none' ? [] : [...FAMILIES[L.family].params, 'f_u'];
+      for (const [key, sl] of Object.entries(layerSliders[layer])) {
+        sl.set(L[key]);
+        $(`#${layer}-params [data-key="${key}"]`).hidden = !shown.includes(key);
+      }
+      $(`#${layer}-addsub`).hidden = Boolean(L.sub) || L.family === 'none';
+      $(`#${layer}-sub`).hidden = !L.sub || L.family === 'none';
+      if (L.sub) {
+        $(`#${layer}-subfamily`).value = L.sub.family;
+        for (const [key, sl] of Object.entries(subSliders[layer])) {
+          sl.set(L.sub[key]);
+          $(`#${layer}-subparams [data-key="${key}"]`).hidden = !FAMILIES[L.sub.family].params.includes(key);
+        }
+      }
+    }
+    modeSelect.value = state.age.mode;
+    modeSelect.closest('.control').classList.toggle('changed', state.age.mode !== AGE_DEFAULTS.mode);
+    ageSliders.t_bc.set(state.age.t_bc);
+    ageSliders.t_esc.set(state.age.t_esc);
+    $('[data-age="t_bc"]').hidden = state.age.mode !== 'step';
+    $('[data-age="t_esc"]').hidden = state.age.mode !== 'smooth';
+    $('#group-bc').classList.toggle('off', state.age.mode === 'none'); // the clouds play no part
+    $('#group-bc').title = state.age.mode === 'none' ? 'Ignored: with no age dependence every star sees only the diffuse dust' : '';
     sfhUI.set(state.sfh);
     for (const b of document.querySelectorAll('#tab-fid [data-preset]')) b.setAttribute('aria-pressed', String(b.dataset.preset === state.preset));
     $('#fid-pin').textContent = state.pinned ? 'Unpin' : 'Pin';
@@ -115,7 +165,6 @@ export function createFiducialTab(data, notify = () => {}) {
   }
 
   // ------------------------------------------------------------ the chain
-  let lastPin = null; // what Pin would freeze now
   const weightCache = new Map();
   function weights(s) {
     const key = JSON.stringify(s);
@@ -125,87 +174,105 @@ export function createFiducialTab(data, notify = () => {}) {
 
   function compute(s) {
     const grains = data.grains[s.grain];
-    const p = { tau_d: s.tau_d, theta_d: s.theta_d, f_u: s.f_u, tau_bc: s.tau_bc, theta_bc: s.theta_bc, t_bc: s.t_bc };
-    if (s.columns) p.columns = s.columns; // the worked example replaces the gamma layer
+    const none = s.age.mode === 'none';
+    const fesc = (age) => m.escapeFraction(age, s.age.mode, s.age.t_bc, s.age.t_esc * 1e6);
+    const both = (kk) => { const a = layerT(kk, s.d); const b = none ? kk.map(() => 1) : layerT(kk, s.bc); return a.map((t, j) => t * b[j]); };
     const k = m.effectiveOpacity(grains, lam, s.eta, s.f_C); // effective opacity on the grid
     const kExt = m.effectiveOpacity(grains, lam, 0, s.f_C); // the extinction curve (eta = 0)
     const kl = m.effectiveOpacity(grains, landmarkLam, s.eta, s.f_C); // at the exact landmark wavelengths
     const kLand = Object.fromEntries(landmarkNames.map((n, i) => [n, kl[i]]));
+    const td = layerT(k, s.d);
+    const tbc = none ? k.map(() => 1) : layerT(k, s.bc);
     const w = weights(s.sfh);
-    const A = m.galaxyAttenuation(k, data.ssp.age_yr, data.ssp.L_smooth, w, p);
-    const ro = m.readouts(inv, A, kLand, p, data.ssp.age_yr, data.ssp.L_smooth, w);
-    const td = m.transmissionDiffuse(k, p);
-    const lines = m.transmissionLines(k, p);
+    const A = m.attenuationOfAges(m.transmissionWithEscape(td, tbc, data.ssp.age_yr, fesc), data.ssp.L_smooth, w);
+    const ro = m.readouts(inv, A, kLand, {}, data.ssp.age_yr, data.ssp.L_smooth, w, {
+      linesT: both, // the lines form around the youngest stars: both layers (the diffuse layer alone with no clouds)
+      inCloud: (age) => (none ? 0 : 1 - fesc(age)),
+    });
     const kGrid = Array.from({ length: 201 }, (_, i) => (i * K_GRID_MAX) / 200); // opacity axis of panel (c)
-    const [aYoungV, aOldV] = [m.attenuation(m.transmissionLines([1], p))[0], m.attenuation(m.transmissionDiffuse([1], p))[0]];
+    // the populations drawn in (d) and (e): two groups for a step, three ages for a smooth escape, one without clouds
+    const pops = [];
+    const tAt = (t1, kk) => { const fe = fesc(t1); const a = layerT(kk, s.d); const b = none ? kk.map(() => 1) : layerT(kk, s.bc); return a.map((v, j) => v * (fe + (1 - fe) * b[j])); };
+    if (none) pops.push({ label: 'all stars', T: td, TV: layerT([1], s.d)[0], cls: 'old' });
+    else if (s.age.mode === 'step') {
+      pops.push({ label: `younger than ${ageText(s.age.t_bc)}`, T: td.map((t, j) => t * tbc[j]), TV: both([1])[0], cls: 'young' });
+      pops.push({ label: 'older', T: td, TV: layerT([1], s.d)[0], cls: 'old' });
+    } else {
+      SMOOTH_AGES.forEach((t0, i) => {
+        const t1 = t0 ?? s.age.t_esc * 1e6;
+        pops.push({ label: ageText(t1), T: tAt(t1, k), TV: tAt(t1, [1])[0], cls: ['young', 'mid', 'old'][i] });
+      });
+    }
+    for (const p of pops) {
+      p.A = m.attenuation(p.T);
+      p.curve = p.A.map((a) => a / m.attenuation([p.TV])[0]); // A_lambda / A_V of this population
+    }
     return {
-      p, k, kExt, kLand, grains, ro, A,
-      curve: A.map((a) => a / ro.A_V), // A_lambda / A_V
-      aYoung: m.attenuation(lines), // stars younger than t_bc
-      aOld: m.attenuation(td), // older stars
-      youngCurve: m.attenuation(lines).map((a) => a / aYoungV), // A_lambda / A_V of the stars younger than t_bc
-      oldCurve: m.attenuation(td).map((a) => a / aOldV), // and of the older stars
+      k, kExt, kLand, grains, ro, A, w, pops, fesc,
+      curve: A.map((a) => a / ro.A_V), // A_lambda / A_V of the galaxy
       kGrid,
-      aKd: m.attenuation(m.transmissionDiffuse(kGrid, p)), // panel (c), diffuse layer
-      aKlines: m.attenuation(m.transmissionLines(kGrid, p)), // panel (c), both layers
+      aKd: m.attenuation(layerT(kGrid, s.d)), // panel (c), outside the clouds
+      aKlines: m.attenuation(both(kGrid)), // panel (c), inside them
       calz: m.calzetti2000(lam),
-      worked: p.columns ? m.attenuation(m.laplaceNumeric([1, 3], p.columns.tau, p.columns.weights)) : null,
+      worked: s.d.family === 'two' ? m.attenuation(layerT([1, 3], s.d)) : null, // the worked example at k = 1 and 3
     };
   }
 
   // ------------------------------------------------------------ panels
   function panelB(c, kCur) {
     const s = state;
-    const TAU_MAX = TAU_LIM[1];
-    const x = Array.from({ length: 961 }, (_, i) => (i * TAU_MAX) / 960);
+    const tauMax = TAU_LIM[1];
+    const x = Array.from({ length: 961 }, (_, i) => (i * tauMax) / 960);
     const series = [];
     const stems = [];
     const notes = [];
     let peak = 0.5;
-    let stemLabel = null; // height of the unobscured stem, if any
-    if (c.p.columns) { // the custom distribution: point masses
-      c.p.columns.tau.forEach((t, i) => {
-        stems.push({ x: t, height: c.p.columns.weights[i], cls: 'l-layer-d' });
-        notes.push({ x: t + 0.12, y: c.p.columns.weights[i] * 0.92, text: `${c.p.columns.weights[i]} of the light`, cls: 'layer-d' });
-      });
-      peak = 1;
-    } else {
-      const d = gammaDensity(x, s.tau_d, s.theta_d, 1 - s.f_u); // the obscured light, (1 - f_u) of the total
-      series.push({ x, y: d, cls: 'l-layer-d' });
-      peak = Math.max(peak, ...d.filter((v, i) => x[i] > 0.06 && Number.isFinite(v)));
-      if (s.f_u > 0) {
-        stems.push({ x: 0, height: s.f_u, cls: 'l-layer-d' });
-        stemLabel = s.f_u;
-        peak = Math.max(peak, s.f_u);
+    const layers = s.age.mode === 'none' || s.bc.family === 'none' ? ['d'] : ['d', 'bc'];
+    const texts = [];
+    for (const layer of layers) {
+      const { y, stems: st, numerical, note } = layerDensity(s[layer], x);
+      const cls = layer === 'd' ? 'l-layer-d' : 'l-layer-bc';
+      if (y) {
+        series.push({ x, y, cls: numerical ? `${cls} numerical` : cls });
+        peak = Math.max(peak, ...y.filter((v, i) => x[i] > 0.06 && Number.isFinite(v)));
       }
-    }
-    if (s.tau_bc > 0) {
-      const d = gammaDensity(x, s.tau_bc, s.theta_bc, 1);
-      series.push({ x, y: d, cls: 'l-layer-bc' });
-      peak = Math.max(peak, ...d.filter((v, i) => x[i] > 0.06 && Number.isFinite(v)));
-    } else {
-      notes.push({ px: 0.97, py: 0.1, text: 'no birth clouds', cls: 'layer-bc', anchor: 'end' });
+      for (const stem of st) {
+        stems.push({ x: stem.x, height: stem.height, cls });
+        peak = Math.max(peak, stem.height);
+      }
+      const mo = layerMoments(s[layer]); // each layer's mean column and variance-to-mean ratio
+      texts.push([layer, Number.isFinite(mo.mean)
+        ? `${LAYER_NAMES[layer]}: ⟨*τ*⟩ = ${fmt(mo.mean)}, var/mean = ${fmt(mo.vmr)}`
+        : `${LAYER_NAMES[layer]}: mean and variance infinite`]);
+      if (numerical) texts.push([layer, 'dashed: density by numerical inversion']);
+      if (note) texts.push([layer, note]);
     }
     const yMax = Math.min(niceMax(peak * 1.08, 1), 8); // very narrow distributions run off the top
-    if (stemLabel !== null) { // the label sits just above the arrow head, clear of the distributions
-      notes.push({ x: -0.15, y: Math.min(stemLabel, yMax * 0.86) + yMax * 0.06, text: `*f*_{u} = ${fmtParam(stemLabel)}`, cls: 'layer-d' });
-    }
+    if (layers.length === 1) texts.push(['bc', 'no birth clouds']);
+    texts.forEach(([layer, text], i) => notes.push({ px: 0.97, py: 0.08 + 0.08 * i, anchor: 'end', cls: layer === 'd' ? 'layer-d' : 'layer-bc', text }));
     const bands = [];
     if (kCur) {
       const edge = 1 / kCur; // columns thinner than one optical depth at this wavelength
-      bands.push({ from: 0, to: Math.min(edge, TAU_MAX), cls: 'band-cursor' });
-      notes.push({ x: Math.min(edge, TAU_MAX), y: yMax * 0.9, text: `  *τ*_{V} < 1/*κ̂*_{λ} = ${fmt(edge)}  `, cls: 'cursor', anchor: edge > TAU_MAX * 0.55 ? 'end' : 'start' });
+      bands.push({ from: 0, to: Math.min(edge, tauMax), cls: 'band-cursor' });
+      notes.push({ x: Math.min(edge, tauMax), py: 0.3, text: `  *τ*_{V} < 1/*κ̂*_{λ} = ${fmt(edge)}  `, cls: 'cursor', anchor: edge > tauMax * 0.55 ? 'end' : 'start' });
     }
     return drawPlot($('#fb'), {
-      xlim: [-0.2, TAU_MAX], ylim: [0, yMax], xticks: [0, 2, 4, 6, 8],
+      xlim: [-0.2, tauMax], ylim: [0, yMax], xticks: [0, 2, 4, 6, 8],
       xlabel: 'V-band optical depth *τ*_{V}', ylabel: '*P*(*τ*_{V})', bands, series, stems, notes,
     });
   }
 
-  function panelS(c) { // the star formation history, with t_bc
+  function panelS(c) { // the star formation history, with t_bc or the escape fraction
     $('#ro-young1500').textContent = fmt(c.ro.young1500);
     $('#ro-youngV').textContent = fmt(c.ro.youngV);
-    return drawSfhPanel($('#fs'), state.sfh, { xlim: [6, Math.log10(T_MAX_YR)], tbc: Math.log10(state.t_bc) });
+    const opts = { xlim: [6, Math.log10(T_MAX_YR)] };
+    if (state.age.mode === 'step') opts.tbc = Math.log10(state.age.t_bc);
+    if (state.age.mode === 'smooth') opts.fesc = c.fesc; // shaded where the light is still in the clouds
+    return drawSfhPanel($('#fs'), state.sfh, opts);
+  }
+
+  function legend(id, items) { // [cls, label] pairs
+    $(id).innerHTML = items.map(([cls, label]) => `<span><i class="sw ${cls}"></i>${label}</span>`).join('');
   }
 
   function render() {
@@ -217,6 +284,7 @@ export function createFiducialTab(data, notify = () => {}) {
     const yTop = Math.max(Y_CURVES, niceMax(Math.max(...clip(c.k), ...clip(c.kExt)) * 1.04)); // as the other tab
     const lamNote = state.cursor ? [{ px: 0.97, py: 0.94, anchor: 'end', cls: 'cursor', text: `*λ* = ${Math.round(state.cursor)} Å` }] : [];
     const kTop = kShow(c.k, inv); // opacity range of (c), by the same rule as the other tab
+    const none = state.age.mode === 'none';
 
     geom.s = panelS(c);
 
@@ -227,29 +295,32 @@ export function createFiducialTab(data, notify = () => {}) {
       notes: [...markNotes(), ...lamNote],
     });
 
-    geom.b = panelB(c, kCur); // (b) the columns of the two layers
+    geom.b = panelB(c, kCur); // (b) the columns of the layers
 
-    // (c) the transform as attenuation for older and younger stars, with the opacities of the marked wavelengths
+    // (c) the transform as attenuation outside and inside the clouds, with the opacities of the marked wavelengths
     const inRange = c.kGrid.map((k) => k <= kTop);
-    const aMaxC = niceMax(Math.max(...c.aKlines.filter((v, i) => inRange[i] && Number.isFinite(v))) * 1.05, 1);
+    const aMaxC = niceMax(Math.max(...(none ? c.aKd : c.aKlines).filter((v, i) => inRange[i] && Number.isFinite(v))) * 1.05, 1);
     const hl = [];
-    if (!c.p.columns && state.f_u > 0 && state.f_u < 1) hl.push({ y: -2.5 * Math.log10(state.f_u), cls: 'l-cap' });
+    if (state.d.f_u > 0 && state.d.f_u < 1) hl.push({ y: -2.5 * Math.log10(state.d.f_u), cls: 'l-cap' });
     geom.c = drawPlot($('#fc'), {
       xlim: [0, kTop], ylim: [0, aMaxC], xlabel: 'opacity *κ̂*', ylabel: '−2.5 log_{10} *T*(*κ̂*) [mag]',
       vlines: [...markLines().map((v) => ({ ...v, x: m.interp(v.x, inv, c.k) })), ...(kCur ? [{ x: Math.min(kCur, kTop), cls: 'v-cursor' }] : [])],
       hlines: hl,
-      series: [{ x: c.kGrid, y: c.aKlines, cls: 'l-young-solid' }, { x: c.kGrid, y: c.aKd, cls: 'l-old-solid' }], // what young and old stars see
+      series: [...(none ? [] : [{ x: c.kGrid, y: c.aKlines, cls: 'l-young-solid' }]), { x: c.kGrid, y: c.aKd, cls: 'l-old-solid' }],
     });
+    legend('#leg-c', [['old', none ? 'all stars, <i>T</i><sub>d</sub>' : 'outside clouds, <i>T</i><sub>d</sub>'],
+      ...(none ? [] : [['young', 'inside, <i>T</i><sub>d</sub><i>T</i><sub>bc</sub>']]), ['cap', 'cap']]);
 
-    const aMaxD = niceMax(Math.max(...clip(c.aYoung).filter(Number.isFinite)) * 1.04, 1); // (d) per age group
+    const aMaxD = niceMax(Math.max(...c.pops.flatMap((p) => clip(p.A)).filter(Number.isFinite)) * 1.04, 1); // (d) per age
     geom.d = drawPlot($('#fd'), {
       xlim: INV_LIM, ylim: [0, aMaxD], xticks: INV_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ} [mag]',
       vlines: [...markLines(), ...lamLines],
-      series: [{ x: invDrawn, y: clip(c.aYoung), cls: 'l-young-solid' }, { x: invDrawn, y: clip(c.aOld), cls: 'l-old-solid' }],
+      series: c.pops.map((p) => ({ x: invDrawn, y: clip(p.A), cls: `l-${p.cls}-solid` })),
       notes: lamNote,
     });
+    legend('#leg-d', c.pops.map((p) => [p.cls, p.label]));
 
-    // (e) attenuation curves: the galaxy, the two age groups, the effective extinction curve, Calzetti, the pin
+    // (e) attenuation curves: the galaxy, the populations, the effective extinction curve, Calzetti, the pin
     const noDust = !(c.ro.A_V > 1e-6);
     lastPin = noDust ? null : { y: clip(c.curve), A_V: c.ro.A_V, S: c.ro.S };
     const pin = state.pinned;
@@ -259,8 +330,7 @@ export function createFiducialTab(data, notify = () => {}) {
       series: [
         { x: invDrawn, y: clip(c.k), cls: 'l-ext' },
         { x: invDrawn, y: clip(c.calz), cls: 'l-calz' },
-        ...(state.tau_bc > 0 ? [{ x: invDrawn, y: clip(c.youngCurve), cls: 'l-young' }] : []),
-        { x: invDrawn, y: clip(c.oldCurve), cls: 'l-old' },
+        ...(c.pops.length > 1 ? c.pops.map((p) => ({ x: invDrawn, y: clip(p.curve), cls: `l-${p.cls}` })) : []),
         ...(pin ? [{ x: invDrawn, y: pin.y, cls: 'l-pin' }] : []),
         ...(noDust ? [] : [{ x: invDrawn, y: clip(c.curve), cls: 'l-galaxy' }]),
       ],
@@ -268,6 +338,8 @@ export function createFiducialTab(data, notify = () => {}) {
         ...(pin ? [{ px: 0.03, py: 0.08, cls: 'pin', text: `pinned: *A*_{V} = ${fmt(pin.A_V)}, *S* = ${fmt(pin.S)}` }] : []),
         ...(noDust ? [{ px: 0.5, py: 0.5, anchor: 'middle', text: 'no attenuation at V' }] : [])],
     });
+    legend('#leg-e', [['ink thick', 'galaxy'], ...(c.pops.length > 1 ? c.pops.map((p) => [`${p.cls} dashed`, p.label.replace('younger than', '<')]) : []),
+      ['ext', 'extinction'], ['calz', 'Calzetti']]);
 
     $('#ro-AV').textContent = `${fmt(c.ro.A_V)} mag`;
     $('#ro-S').textContent = fmt(c.ro.S);
@@ -309,25 +381,46 @@ export function createFiducialTab(data, notify = () => {}) {
   // ------------------------------------------------------------ the state in the URL
   function urlState() { // what differs from the defaults, in the units shown
     const out = {};
-    for (const [k, p] of Object.entries(PARAMS)) {
-      const shown = state[k] / (p.scale || 1);
-      if (Math.abs(shown - p.def) > 1e-9 * Math.max(1, Math.abs(p.def))) out[k] = Number(shown.toPrecision(4));
-    }
+    for (const [k, p] of Object.entries(GRAINS)) if (!close(state[k], p.def)) out[k] = Number(state[k].toPrecision(4));
     if (state.grain !== 'MW') out.grain = state.grain;
-    if (state.columns) out.half = 1;
+    for (const layer of ['d', 'bc']) {
+      const L = state[layer];
+      const D = LAYER_DEFAULTS[layer];
+      if (L.family !== D.family) out[`${layer}_family`] = L.family;
+      for (const key of Object.keys(PARAM_SPEC)) if (!close(L[key], D[key])) out[`${layer}_${key}`] = Number(L[key].toPrecision(4));
+      if (L.sub) {
+        out[`${layer}_sub_family`] = L.sub.family;
+        for (const key of FAMILIES[L.sub.family].params) out[`${layer}_sub_${key}`] = Number(L.sub[key].toPrecision(4));
+      }
+    }
+    if (state.age.mode !== AGE_DEFAULTS.mode) out.age = state.age.mode;
+    if (!close(state.age.t_bc, AGE_DEFAULTS.t_bc)) out.t_bc = Number((state.age.t_bc / 1e6).toPrecision(4));
+    if (!close(state.age.t_esc, AGE_DEFAULTS.t_esc)) out.t_esc = Number(state.age.t_esc.toPrecision(4));
     return { ...out, ...sfhToUrl(state.sfh, 'constant') };
   }
 
   function applyUrl(q) { // unknown or out-of-range values keep their defaults
     const next = initial();
-    for (const [k, p] of Object.entries(PARAMS)) {
-      const v = Number(q[k]);
-      if (q[k] !== undefined && Number.isFinite(v) && v >= p.min && v <= p.max) next[k] = v * (p.scale || 1);
-    }
+    const ok = (v, p) => v !== undefined && Number.isFinite(Number(v)) && Number(v) >= p.min && Number(v) <= p.max;
+    for (const [k, p] of Object.entries(GRAINS)) if (ok(q[k], p)) next[k] = Number(q[k]);
     if (data.grains[q.grain]) next.grain = q.grain;
-    if (q.half === '1') Object.assign(next, { f_u: 0, tau_bc: 0, columns: HALF_COLUMNS });
+    for (const layer of ['d', 'bc']) {
+      const L = { ...next[layer] };
+      const fam = q[`${layer}_family`];
+      if (FAMILIES[fam] || (layer === 'bc' && fam === 'none')) L.family = fam;
+      for (const [key, p] of Object.entries(PARAM_SPEC)) if (ok(q[`${layer}_${key}`], p)) L[key] = Number(q[`${layer}_${key}`]);
+      if (FAMILIES[q[`${layer}_sub_family`]]) {
+        L.sub = { ...SUB_DEFAULT, family: q[`${layer}_sub_family`] };
+        for (const [key, p] of Object.entries(PARAM_SPEC)) if (ok(q[`${layer}_sub_${key}`], p)) L.sub[key] = Number(q[`${layer}_sub_${key}`]);
+      }
+      next[layer] = L;
+    }
+    if (AGE_MODES.some(([v]) => v === q.age)) next.age = { ...next.age, mode: q.age };
+    if (ok(q.t_bc, AGE.t_bc)) next.age = { ...next.age, t_bc: Number(q.t_bc) * 1e6 };
+    if (ok(q.t_esc, AGE.t_esc)) next.age = { ...next.age, t_esc: Number(q.t_esc) };
     next.sfh = sfhFromUrl(q, 'constant');
-    next.preset = Object.keys(q).length ? (next.columns ? 'half' : null) : 'fiducial';
+    const geometryKeys = Object.keys(q).filter((k) => !['eta', 'f_C', 'grain'].includes(k) && !k.startsWith('sfh') && !(k in next.sfh));
+    next.preset = geometryKeys.length ? null : 'fiducial';
     state = next;
     sync();
     schedule();
@@ -339,3 +432,4 @@ export function createFiducialTab(data, notify = () => {}) {
     show(on) { visible = on; if (on) schedule(); },
   };
 }
+

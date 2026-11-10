@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import * as m from './model.js';
 import { unitOffset } from './stochastic.js';
 import { decode, normalization, particleColumns, transformOfBins, unpackParticles } from './toy_galaxy.js';
+import { layerDensity, layerT } from './layers.js';
 
 const TOLERANCE = 1e-4; // max relative difference; the shipped tables are rounded to 5 significant digits
 const data = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
@@ -105,7 +106,65 @@ const checks = [
   ['subsample, tweaked, vs Python', Object.values(tw.ratios), Object.keys(fig2).map((k) => f2.tweaked[k]), 1e-3],
 ];
 
+// The parametric model: every family of the paper's table (and stable, tempered stable, two columns), with and
+// without f_u, against families.py; a product layer; two composite galaxies computed independently in Python.
+const F = ref.families;
+const base = { f_u: 0, sub: null };
+const familyCases = {
+  screen: { family: 'screen', tau0: 0.85 }, covering: { family: 'covering', tau0: 0.85, py: 'screen' },
+  gamma: { family: 'gamma', mean: 0.85, theta: 0.1 }, gamma_u: { family: 'gamma_u', mean: 0.85, theta: 0.1, py: 'gamma' },
+  poisson: { family: 'poisson', N: 3, tauc: 0.5 }, slab: { family: 'slab', tau0: 2 }, sphere: { family: 'sphere', tau0: 1.5 },
+  lognormal: { family: 'lognormal', mean: 1, sigma: 1 }, two: { family: 'two', tau1: 0.1, tau2: 3, frac: 0.5 },
+  stable: { family: 'stable', a: 0.8, p: 0.7 }, tempered: { family: 'tempered', a: 1, b: 1, p: 0.5 },
+};
+for (const [name, c] of Object.entries(familyCases)) {
+  const py = c.py || name;
+  checks.push([`family ${name}`, layerT(F.k, { ...base, ...c }), F[py], 1e-6]);
+  checks.push([`family ${name} with f_u`, layerT(F.k, { ...base, ...c, f_u: F.f_u }), F[`${py}_fu`], 1e-6]);
+}
+checks.push(['product layer (clumps behind a screen)', layerT(F.k, { ...base, family: 'poisson', N: 3, tauc: 0.5, sub: { family: 'screen', tau0: 0.5 } }), F.product, 1e-6]);
+const wC = m.sfhWeights(ssp.age_yr, m.sfhConstant(ssp.age_yr, 1e9));
+const step10 = (age) => m.escapeFraction(age, 'step', 1e7, 0);
+const cfT = m.transmissionWithEscape(layerT(kFid, { ...base, family: 'screen', tau0: 0.3 }), layerT(kFid, { ...base, family: 'screen', tau0: 0.7 }), ssp.age_yr, step10);
+checks.push(['Charlot & Fall preset galaxy (1 Gyr)', m.attenuationOfAges(cfT, ssp.L_smooth, wC), F.A_charlot_fall_const1Gyr]);
+const fidD = { ...base, family: 'gamma_u', mean: fid.tau_d, theta: fid.theta_d, f_u: fid.f_u };
+const fidBc = { ...base, family: 'gamma', mean: fid.tau_bc, theta: fid.theta_bc };
+const smoothT = m.transmissionWithEscape(layerT(kFid, fidD), layerT(kFid, fidBc), ssp.age_yr, (age) => m.escapeFraction(age, 'smooth', 0, 5e6));
+checks.push(['smooth escape galaxy (t_esc 5 Myr)', m.attenuationOfAges(smoothT, ssp.L_smooth, wC), F.A_smooth_escape_5Myr_const1Gyr]);
+
+// The numerical densities (Talbot inversion) integrate to 1 and reproduce their own transform at k = 1.
+const logGrid = Array.from({ length: 1201 }, (_, i) => 10 ** (-4 + (8 * i) / 1200)); // 1e-4 to 1e4
+const gammaFn = (z) => Math.exp(lnGamma(z));
+function lnGamma(z) { // Lanczos, for the stable tail
+  const g = [676.5203681218851, -1259.1392167224028, 771.32342877765313, -176.61503916999185, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.5056327351493116e-7];
+  if (z < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * z)) - lnGamma(1 - z);
+  let a = 0.99999999999980993;
+  for (let i = 0; i < 8; i++) a += g[i] / (z - 1 + i + 1);
+  const t = z - 1 + 7.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z - 0.5) * Math.log(t) - t + Math.log(a);
+}
+const densityChecks = [];
+for (const c of [familyCases.stable, familyCases.tempered]) {
+  const { y } = layerDensity({ ...base, ...c }, logGrid);
+  let mass = 0;
+  let t1 = 0;
+  for (let i = 1; i < logGrid.length; i++) { // trapezoid sums over the grid
+    const dx = logGrid[i] - logGrid[i - 1];
+    mass += 0.5 * dx * (y[i] + y[i - 1]);
+    t1 += 0.5 * dx * (y[i] * Math.exp(-logGrid[i]) + y[i - 1] * Math.exp(-logGrid[i - 1]));
+  }
+  if (c.family === 'stable') mass += (c.a * logGrid[logGrid.length - 1] ** -c.p) / gammaFn(1 - c.p); // the power-law tail
+  const want = layerT([1], { ...base, ...c })[0];
+  densityChecks.push([`numerical density ${c.family}: integrates to 1 (${mass.toFixed(4)})`, Math.abs(mass - 1) < 0.02]);
+  densityChecks.push([`numerical density ${c.family}: transform at k = 1 (${t1.toFixed(4)} vs ${want.toFixed(4)})`, Math.abs(t1 / want - 1) < 0.02]);
+}
+
 let failed = 0;
+for (const [name, ok] of densityChecks) {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
+}
 for (const [name, js, py, tol = TOLERANCE] of checks) {
   const d = maxRel(js, py);
   const ok = d < tol;
@@ -139,6 +198,6 @@ console.log(`Figure 2: A_FUV/A_V galaxy ${fig2.ratio_galaxy.toFixed(3)}, extinct
   + `3 Myr ${fig2.ratio_3Myr.toFixed(3)}, 3 Gyr ${fig2.ratio_3Gyr.toFixed(3)}`);
 console.log(`subsample (20,000 particles) at the defaults: galaxy ${dflt.ratios.ratio_galaxy.toFixed(3)}, `
   + `3 Myr ${dflt.ratios.ratio_3Myr.toFixed(3)}, 3 Gyr ${dflt.ratios.ratio_3Gyr.toFixed(3)}; tweaked: galaxy ${tw.ratios.ratio_galaxy.toFixed(3)}`);
-const total = checks.length + 5;
+const total = checks.length + densityChecks.length + 5;
 console.log(failed ? `${failed} of ${total} checks failed` : `all ${total} checks passed`);
 process.exit(failed ? 1 : 0);

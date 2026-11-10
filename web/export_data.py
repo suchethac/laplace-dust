@@ -24,7 +24,8 @@ for path in (ROOT, os.path.join(ROOT, "figures"), HERE):
 
 import export_galaxy  # noqa: E402
 from laplace_dust import (  # noqa: E402
-    FIDUCIAL, PRIOR_SUPPORT, attenuation, effective_opacity, galaxy_attenuation, laplace_numeric, load_ssp, load_wd01,
+    FIDUCIAL, PRIOR_SUPPORT, attenuation, effective_opacity, galaxy_attenuation, gamma, laplace_numeric, load_ssp, load_wd01,
+    layers, lognormal, poisson_clumps, screen, slab, sphere, stable, tempered_stable,
     sfh_constant, sfh_delayed, sfh_weights, transmission_birthcloud, transmission_diffuse, transmission_lines,
 )
 from laplace_dust.grains import COMPONENTS  # noqa: E402
@@ -79,6 +80,36 @@ def fiducial_readouts(inv, A, k_land, p, ssp, weights):
             "young_1500": at(1500, frac), "young_V": at(5500, frac)}
 
 
+def families_block(ssp, inv, k, w_const):
+    """The column families of families.py on a k grid (alone and with f_u = 0.13), and two composite galaxies computed
+    independently here: the Charlot & Fall preset and a smooth escape f_esc(t) = 1 - exp(-t / 5 Myr)."""
+    kg = np.linspace(0, 10, 41)
+    f_u = 0.13
+    fams = {
+        "screen": screen(kg, 0.85), "gamma": gamma(kg, 0.85, 0.1), "poisson": poisson_clumps(kg, 3.0, 0.5),
+        "slab": slab(kg, 2.0), "sphere": sphere(kg, 1.5), "lognormal": lognormal(kg, np.log(1.0) - 0.5, 1.0),
+        "two": laplace_numeric(kg, [0.1, 3.0], [0.5, 0.5]), "stable": stable(kg, 0.8, 0.7),
+        "tempered": tempered_stable(kg, 1.0, 1.0, 0.5), "product": layers(screen(kg, 0.5), poisson_clumps(kg, 3.0, 0.5)),
+    }
+    out = {"k": full(kg), "f_u": f_u}
+    for name, T in fams.items():
+        out[name] = full(T)
+        out[f"{name}_fu"] = full(f_u + (1 - f_u) * T)
+    L = ssp.L_lambda_smooth
+    W = np.asarray(w_const)[:, None] * L  # light of each age bin
+
+    def galaxy(T_age):
+        return full(-2.5 * np.log10((W * T_age).sum(0) / W.sum(0)))
+
+    td, tbc = screen(k, 0.3), screen(k, 0.7)  # the Charlot & Fall preset: two screens, a step at 10 Myr
+    young = (ssp.age_yr < 1e7)[:, None]
+    out["A_charlot_fall_const1Gyr"] = galaxy(np.where(young, td * tbc, td))
+    td, tbc = transmission_diffuse(k, FIDUCIAL), transmission_birthcloud(k, FIDUCIAL)  # fiducial layers, smooth escape
+    f_esc = (1 - np.exp(-ssp.age_yr / 5e6))[:, None]
+    out["A_smooth_escape_5Myr_const1Gyr"] = galaxy(td * (f_esc + (1 - f_esc) * tbc))
+    return out
+
+
 def reference_block(ssp, inv):
     """Numbers computed by the Python package on the 300-point grid with the smoothed spectra, for web/test_model.mjs."""
     mw, smc = load_wd01("MW"), load_wd01("SMC_bar")
@@ -98,6 +129,7 @@ def reference_block(ssp, inv):
         "A_galaxy_fiducial_const1Gyr": full(A_const),  # galaxy A_lambda [mag]
         "A_galaxy_fiducial_delayed": full(A_delayed),  # the same grains and geometry, delayed SFH
         "readout_const1Gyr": fiducial_readouts(inv, A_const, k_land, FIDUCIAL, ssp, w_const),
+        "families": families_block(ssp, inv, k, w_const),
         "worked_example": {"A_V": float(A_worked[0]), "A_FUV": float(A_worked[1]),
                            "ratio": float(A_worked[1] / A_worked[0])},  # 0.80, 1.08, 1.34
     }

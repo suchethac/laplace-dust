@@ -61,6 +61,89 @@ export function laplaceNumeric(k, tau, weights) {
   });
 }
 
+// Poisson-distributed clumps (Natta & Panagia 1984): on average nClumps clumps of depth tauClump per sightline.
+export function poissonClumps(k, nClumps, tauClump) {
+  return each(k, (kk) => Math.exp(-nClumps * (1 - Math.exp(-tauClump * kk)))); // T = exp[-N (1 - exp(-tau_c k))]
+}
+
+// Stars mixed uniformly in a dust slab of total column tau0: tau_V uniform on [0, tau0] (Hahn et al. 2021).
+export function slab(k, tau0) {
+  return each(k, (kk) => {
+    const x = tau0 * kk; // the slab optical depth at this wavelength
+    return x > 0 ? -Math.expm1(-x) / x : 1; // T = (1 - e^-x)/x, and 1 at x = 0
+  });
+}
+
+// Stars mixed uniformly in a dusty sphere of radial column tau0 (Osterbrock 1989; Varosi & Dwek 1999).
+export function sphere(k, tau0) {
+  return each(k, (kk) => {
+    const x = tau0 * kk; // the radial optical depth at this wavelength
+    if (x > 0.02) return (3 * (2 * x * x - 1 + (2 * x + 1) * Math.exp(-2 * x))) / (8 * x ** 3); // the closed form
+    return 1 - 0.75 * x + 0.4 * x * x - x ** 3 / 6; // its Taylor series about x = 0 (the closed form cancels there)
+  });
+}
+
+// One-sided stable distribution of columns: a power-law attenuation curve, T = exp(-a k^p) with 0 < p <= 1.
+export function stable(k, a, p) {
+  return each(k, (kk) => Math.exp(-a * kk ** p));
+}
+
+// Tempered stable columns: the stable form with a maximum column of order 1/b, T = exp{-a[(k + b)^p - b^p]}.
+export function temperedStable(k, a, b, p) {
+  return each(k, (kk) => Math.exp(-a * ((kk + b) ** p - b ** p)));
+}
+
+// Independent dust layers multiply: a birth cloud and then the diffuse dust give T = T_bc T_d.
+export function layers(...transmissions) {
+  return transmissions[0].map((_, j) => transmissions.reduce((prod, t) => prod * t[j], 1));
+}
+
+// Nodes and weights of Gauss-Hermite quadrature for the integral of exp(-x^2) f(x) (numpy's hermgauss), by Newton's
+// method on the orthonormal Hermite polynomials (Numerical Recipes, gauher).
+const hermiteCache = new Map();
+export function gaussHermite(n) {
+  if (hermiteCache.has(n)) return hermiteCache.get(n);
+  const x = new Array(n);
+  const w = new Array(n);
+  const m = Math.floor((n + 1) / 2);
+  let z = 0;
+  for (let i = 0; i < m; i++) {
+    if (i === 0) z = Math.sqrt(2 * n + 1) - 1.85575 * (2 * n + 1) ** -0.16667; // initial guesses for the largest roots
+    else if (i === 1) z -= (1.14 * n ** 0.426) / z;
+    else if (i === 2) z = 1.86 * z - 0.86 * x[0];
+    else if (i === 3) z = 1.91 * z - 0.91 * x[1];
+    else z = 2 * z - x[i - 2];
+    let pp = 0;
+    for (let iter = 0; iter < 100; iter++) {
+      let p1 = Math.PI ** -0.25;
+      let p2 = 0;
+      for (let j = 1; j <= n; j++) { // the recurrence for the orthonormal polynomials
+        const p3 = p2;
+        p2 = p1;
+        p1 = z * Math.sqrt(2 / j) * p2 - Math.sqrt((j - 1) / j) * p3;
+      }
+      pp = Math.sqrt(2 * n) * p2; // the derivative
+      const step = p1 / pp;
+      z -= step;
+      if (Math.abs(step) < 1e-15) break;
+    }
+    x[i] = z;
+    x[n - 1 - i] = -z;
+    w[i] = 2 / (pp * pp);
+    w[n - 1 - i] = w[i];
+  }
+  const out = { x: x.slice().reverse(), w: w.slice().reverse() }; // increasing nodes, as numpy
+  hermiteCache.set(n, out);
+  return out;
+}
+
+// Lognormal columns (turbulent screens; Fischera & Dopita 2003), ln tau ~ Normal(mu, sigma), by Gauss-Hermite quadrature.
+export function lognormal(k, mu, sigma, nNodes = 40) {
+  const { x, w } = gaussHermite(nNodes);
+  const tau = x.map((xi) => Math.exp(mu + Math.SQRT2 * sigma * xi)); // the column at each node
+  return each(k, (kk) => tau.reduce((sum, t, i) => sum + Math.exp(-kk * t) * w[i], 0) / Math.sqrt(Math.PI));
+}
+
 // Attenuation in magnitudes, A = -2.5 log10 T (eq:Adef).
 export function attenuation(transmission) {
   return each(transmission, (t) => -2.5 * Math.log10(t));
@@ -122,6 +205,37 @@ export function transmissionByAge(k, ageYr, p) {
   const lines = transmissionLines(k, p); // young stars: both layers
   const diffuse = transmissionDiffuse(k, p); // older stars: the diffuse dust only
   return ageYr.map((age) => (age < p.t_bc ? lines : diffuse)); // which ages are still inside their clouds
+}
+
+// The general age dependence: T(t) = T_d { f_esc(t) + [1 - f_esc(t)] T_bc }, with f_esc(t) the fraction of the light of
+// age t that has left its birth clouds.  mode 'none': f_esc = 1; 'step': 0 below t_bc, 1 above; 'smooth': 1 - exp(-t/t_esc).
+export function escapeFraction(age, mode, tBcYr, tEscYr) {
+  if (mode === 'none') return 1;
+  if (mode === 'step') return age < tBcYr ? 0 : 1;
+  return -Math.expm1(-age / tEscYr); // 1 - exp(-t / t_esc)
+}
+
+// T(t) for every age, shape [n_age][n_wavelength], from the two layers' transmissions and f_esc(t).
+export function transmissionWithEscape(td, tbc, ageYr, fesc) {
+  return ageYr.map((age) => {
+    const f = fesc(age); // the share of this age's light outside its clouds
+    return td.map((t, j) => t * (f + (1 - f) * tbc[j]));
+  });
+}
+
+// The galaxy attenuation curve from the transmission of every age (eq:Agal), A = -2.5 log10(L_obs / L_int).
+export function attenuationOfAges(T, L, weights) {
+  return T[0].map((_, j) => {
+    let intrinsic = 0;
+    let observed = 0;
+    for (let a = 0; a < T.length; a++) {
+      if (weights[a] === 0) continue; // no stars formed in this bin
+      const light = weights[a] * L[a][j];
+      intrinsic += light;
+      observed += light * T[a][j];
+    }
+    return -2.5 * Math.log10(observed / intrinsic);
+  });
 }
 
 // The galaxy attenuation curve A_lambda in magnitudes (eq:Agal).
@@ -223,9 +337,13 @@ export function bumpExcess(inv, A) {
 
 // The readout of the fiducial model on a 1/lambda grid: A_V, S, the bump, the E(B-V) ratio and the light from young
 // stars, read at the exact landmark wavelengths.  kLand holds the effective opacity at V, B, Hbeta and Halpha.
-export function readouts(inv, A, kLand, p, ageYr, L, weights) {
+// opts.linesT(k) is what the nebular lines see and opts.inCloud(age) the fraction of light of an age still inside its
+// birth clouds; both default to the fiducial model (T_d T_bc, and a step at t_bc).
+export function readouts(inv, A, kLand, p, ageYr, L, weights, opts = {}) {
+  const linesT = opts.linesT || ((kk) => transmissionLines(kk, p));
+  const inCloud = opts.inCloud || ((age) => (age < p.t_bc ? 1 : 0));
   const at = (lamA, y = A) => atWavelength(lamA, inv, y);
-  const [aHb, aHa] = attenuation(transmissionLines([kLand.Hbeta, kLand.Halpha], p)); // the gas sees both layers
+  const [aHb, aHa] = attenuation(linesT([kLand.Hbeta, kLand.Halpha])); // the gas sees both layers
   const tauGas = (aHb - aHa) / (kLand.Hbeta - kLand.Halpha); // V-band optical depth of the gas, from the Balmer decrement
   const ebvNeb = tauGas * (kLand.B - kLand.V); // its color excess
   const ebvStar = at(4400) - at(5500); // the stellar color excess
@@ -235,7 +353,7 @@ export function readouts(inv, A, kLand, p, ageYr, L, weights) {
     ageYr.forEach((age, a) => {
       const light = weights[a] * L[a][j];
       all += light;
-      if (age < p.t_bc) y += light;
+      y += light * inCloud(age);
     });
     return y / all;
   });

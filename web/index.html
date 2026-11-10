@@ -34,7 +34,7 @@
       V-band optical depths, evaluated at the opacity of the grains; follow it from the grains to the galaxy.</p>
     <nav class="tabbar">
       <div role="tablist" aria-label="Figures">
-        <button type="button" role="tab" id="t-fid" data-tab="fid" aria-controls="tab-fid">Fiducial model</button>
+        <button type="button" role="tab" id="t-fid" data-tab="fid" aria-controls="tab-fid">Parametric model</button>
         <button type="button" role="tab" id="t-gal" data-tab="gal" aria-controls="tab-gal">Synthetic galaxy</button>
       </div>
     </nav>
@@ -67,20 +67,16 @@
     <section id="tab-fid" class="tab" role="tabpanel" aria-labelledby="t-fid" hidden>
       <div class="galtop">
         <section class="panel modelbox o-desc" aria-labelledby="hm">
-          <h2 id="hm" class="section-caption" title="The model of the paper, with its presets">The fiducial model</h2>
-          <nav class="toolbar" aria-label="Presets">
-            <button type="button" data-preset="fiducial" title="The paper's fiducial grains and geometry">Fiducial model</button>
-            <button type="button" data-preset="screen" title="Every star behind the same column, no birth clouds">Uniform screen</button>
-            <button type="button" data-preset="cf" title="Two uniform screens: diffuse dust and birth clouds (Charlot &amp; Fall 2000)">Charlot &amp; Fall</button>
-            <button type="button" data-preset="clumpy" title="The diffuse columns spread widely (theta_d = 3)">Clumpy</button>
-            <button type="button" data-preset="half" title="The paper's worked example: equal light behind tau_V = 0.1 and 3">Half thin, half thick</button>
-          </nav>
-          <p class="caption">Diffuse dust seen by all stars: gamma-distributed columns plus an unobscured fraction
-            <i>f</i><sub>u</sub>. Birth clouds, also gamma-distributed, seen only by stars younger than <i>t</i><sub>bc</sub>.</p>
+          <h2 id="hm" class="section-caption" title="Two dust layers and an age dependence; the presets set them">The parametric model</h2>
+          <nav id="presets" class="toolbar presets" aria-label="Presets"></nav>
+          <p class="caption"><i>T</i>(<i>t</i>) = <i>T</i><sub>d</sub> {<i>f</i><sub>esc</sub>(<i>t</i>) + [1 − <i>f</i><sub>esc</sub>(<i>t</i>)] <i>T</i><sub>bc</sub>}:
+            the diffuse dust is seen by all stars, the birth clouds by the light that has not yet escaped them. Each
+            layer is any column distribution with an unobscured fraction; the fiducial model is gamma plus
+            <i>f</i><sub>u</sub>, gamma, and a step at <i>t</i><sub>bc</sub>.</p>
         </section>
         <section class="panel sfhbox o-sfh" aria-labelledby="hs">
           <div class="phead"><h2 id="hs" title="How many stars formed at each lookback time, relative to the mean">Star formation history</h2>
-            <div class="legend"><span><i class="sw young"></i><i>t</i><sub>bc</sub></span></div></div>
+            <div class="legend"><span><i class="sw young"></i>clouds</span></div></div>
           <svg id="fs" class="plot short" role="img" aria-label="Star formation rate against lookback time"></svg>
           <div id="fid-sfh"></div>
         </section>
@@ -90,7 +86,7 @@
             <div><dt><i>S</i> = <i>A</i><sub>1500</sub>/<i>A</i><sub>V</sub> <span class="plain">UV slope</span></dt><dd id="ro-S"></dd></div>
             <div><dt>2175 Å bump <span class="plain">over 1900 to 2500 Å</span></dt><dd id="ro-bump"></dd></div>
             <div><dt>E(B−V)<sub>neb</sub>/E(B−V)<sub>star</sub></dt><dd id="ro-ebv"></dd></div>
-            <div><dt>Light from stars &lt; <i>t</i><sub>bc</sub> at 1500 Å</dt><dd id="ro-young1500"></dd></div>
+            <div title="The share of the light still inside birth clouds"><dt>Light inside birth clouds, at 1500 Å</dt><dd id="ro-young1500"></dd></div>
             <div><dt>at V</dt><dd id="ro-youngV"></dd></div>
             <div id="ro-worked" class="worked" hidden><dt>Worked example, <i>κ̂</i><sub>FUV</sub> = 3</dt><dd id="ro-worked-val"></dd></div>
           </dl>
@@ -101,7 +97,7 @@
         </div>
       </div>
       <section class="panel buildbox o-params" aria-labelledby="hp">
-        <h2 id="hp" class="section-caption" title="The eight parameters of the fiducial model">Model parameters</h2>
+        <h2 id="hp" class="section-caption" title="The grains, the two dust layers and how the light escapes the clouds">Model parameters</h2>
         <div class="paramgrid">
           <fieldset class="group"><legend>Grains</legend>
             <div class="control seg" role="radiogroup" aria-label="Grain model" title="The Weingartner &amp; Draine (2001) grain mixture">
@@ -115,14 +111,30 @@
             <div data-param="f_C"></div>
           </fieldset>
           <fieldset class="group"><legend>Diffuse dust</legend>
-            <div data-param="tau_d"></div>
-            <div data-param="theta_d"></div>
-            <div data-param="f_u"></div>
+            <div class="control" title="The distribution of the diffuse columns; every star sees this layer">
+              <label class="clabel" for="d-family">column distribution</label>
+              <select id="d-family"></select>
+            </div>
+            <div id="d-params" class="layerparams"></div>
+            <button type="button" class="linkbtn" id="d-addsub" title="Make this layer a product of two independent sub-layers, e.g. clumps behind a screen">+ add a second sub-layer</button>
+            <div id="d-sub" class="subbox" hidden></div>
           </fieldset>
-          <fieldset class="group"><legend>Birth clouds</legend>
-            <div data-param="tau_bc"></div>
-            <div data-param="theta_bc"></div>
-            <div data-param="t_bc"></div>
+          <fieldset class="group" id="group-bc"><legend>Birth clouds</legend>
+            <div class="control" title="The distribution of the birth-cloud columns, seen by the light that has not escaped">
+              <label class="clabel" for="bc-family">column distribution</label>
+              <select id="bc-family"></select>
+            </div>
+            <div id="bc-params" class="layerparams"></div>
+            <button type="button" class="linkbtn" id="bc-addsub" title="Make this layer a product of two independent sub-layers, e.g. clumps behind a screen">+ add a second sub-layer</button>
+            <div id="bc-sub" class="subbox" hidden></div>
+          </fieldset>
+          <fieldset class="group"><legend>Age dependence</legend>
+            <div class="control" title="How the light leaves the birth clouds with age; nebular lines see both layers (only the diffuse dust with none)">
+              <label class="clabel" for="age-mode">escape from the clouds</label>
+              <select id="age-mode"></select>
+            </div>
+            <div data-age="t_bc"></div>
+            <div data-age="t_esc"></div>
           </fieldset>
         </div>
       </section>
@@ -135,7 +147,7 @@
             in the UV; <i>f</i><sub>C</sub> sets the 2175 Å bump.</p>
         </section>
         <section class="panel" aria-labelledby="hb">
-          <div class="phead"><h2 id="hb" title="How the light of the stars is spread over V-band columns, in each dust layer"><span class="tag">b</span> <i>P</i>(<i>τ</i><sub>V</sub>)</h2>
+          <div class="phead"><h2 id="hb" title="How the light of the stars is spread over V-band columns, in each dust layer; arrows are point masses with heights equal to their probabilities"><span class="tag">b</span> <i>P</i>(<i>τ</i><sub>V</sub>)</h2>
             <div class="legend"><span><i class="sw layer-d"></i>diffuse</span><span><i class="sw layer-bc"></i>birth clouds</span></div></div>
           <svg id="fb" class="plot square" role="img" aria-label="Distribution of V-band optical depths"></svg>
           <p class="caption">Each layer spreads the light over a range of columns. With a wavelength under the cursor, the
@@ -143,21 +155,21 @@
         </section>
         <section class="panel" aria-labelledby="hc">
           <div class="phead"><h2 id="hc" title="The fraction of light that escapes, as attenuation, for any opacity"><span class="tag">c</span> Transform <i>T</i>(<i>κ̂</i>)</h2>
-            <div class="legend"><span><i class="sw old"></i>older</span><span><i class="sw young"></i>younger</span><span><i class="sw cap"></i>cap</span></div></div>
+            <div class="legend" id="leg-c"></div></div>
           <svg id="fc" class="plot square" role="img" aria-label="Attenuation against opacity"></svg>
           <p class="caption">Attenuation grows ever more slowly with opacity once the columns are spread out; the
-            diffuse layer never passes the cap −2.5 log<sub>10</sub> <i>f</i><sub>u</sub>.</p>
+            diffuse layer never passes −2.5 log<sub>10</sub> <i>f</i><sub>u</sub>.</p>
         </section>
         <section class="panel" aria-labelledby="hd">
           <div class="phead"><h2 id="hd" title="The attenuation that stars of each age see, at each wavelength"><span class="tag">d</span> <i>A</i><sub>λ</sub> per age</h2>
-            <div class="legend"><span><i class="sw young"></i>&lt; <i>t</i><sub>bc</sub></span><span><i class="sw old"></i>older</span></div></div>
+            <div class="legend" id="leg-d"></div></div>
           <svg id="fd" class="plot square hoverable" role="img" aria-label="Attenuation of young and old stars against inverse wavelength"></svg>
-          <p class="caption">Stars younger than <i>t</i><sub>bc</sub> see both layers, older stars only the diffuse dust,
-            so the young stars are both dimmer and redder.</p>
+          <p class="caption">Light still inside its birth clouds sees both layers, light that has escaped only the
+            diffuse dust, so the young stars are both dimmer and redder.</p>
         </section>
         <section class="panel" aria-labelledby="he">
           <div class="phead"><h2 id="he" title="Attenuation curves relative to V: the two age groups and the whole galaxy"><span class="tag">e</span> Attenuation curves</h2>
-            <div class="legend"><span><i class="sw ink thick"></i>galaxy</span><span><i class="sw young dashed"></i>young</span><span><i class="sw old dashed"></i>old</span><span><i class="sw ext"></i>extinction</span><span><i class="sw calz"></i>Calzetti</span></div></div>
+            <div class="legend" id="leg-e"></div></div>
           <svg id="fe" class="plot square hoverable" role="img" aria-label="Normalized galaxy attenuation curve against inverse wavelength"></svg>
           <p class="caption">The galaxy is the light-weighted mean over ages: flatter than the effective extinction
             curve, with a weaker bump, whenever the columns are spread out.</p>
@@ -196,6 +208,9 @@
             <div><dt>of the extinction curve</dt><dd id="gro-ext"></dd></div>
             <div><dt>at <span id="gro-age1-label" class="c-young"></span></dt><dd id="gro-age1"></dd></div>
             <div><dt>at <span id="gro-age2-label" class="c-old"></span></dt><dd id="gro-age2"></dd></div>
+            <div title="V-light weighted, from 20,000 particles"><dt>Old-star V light at <i>τ</i><sub>V</sub> &lt; 0.1</dt><dd id="gd-oldclear"></dd></div>
+            <div title="V-light weighted, from 20,000 particles"><dt>Mean <i>τ</i><sub>V</sub>, stars &lt; 10 Myr</dt><dd id="gd-young"></dd></div>
+            <div title="V-light weighted, from 20,000 particles"><dt>Mean <i>τ</i><sub>V</sub>, stars &gt; 1 Gyr</dt><dd id="gd-old"></dd></div>
           </dl>
           <p class="source" id="gal-source"></p>
           <div class="buttons">
@@ -206,18 +221,11 @@
       </div>
       <section class="panel buildbox o-params" aria-labelledby="ghb2">
         <h2 id="ghb2" class="section-caption" title="The parameters that generate the synthetic galaxy's dust and stars">How the galaxy is built</h2>
-        <div class="paramgrid four">
+        <div class="paramgrid">
           <fieldset class="group"><legend>Grains</legend><div id="g-eta"></div><div id="g-fC"></div></fieldset>
-          <fieldset class="group"><legend>Diffuse dust</legend><div id="gb-column"></div><div id="gb-s"></div><div id="gb-height"></div></fieldset>
+          <fieldset class="group"><legend>Dust</legend><div id="gb-column"></div><div id="gb-s"></div></fieldset>
           <fieldset class="group"><legend>Birth clouds</legend><div id="gb-cloud_scale"></div><div id="gb-t_clear"></div><div id="gb-f_break"></div></fieldset>
-          <fieldset class="group"><legend>What the stars see</legend>
-            <dl class="readout derived">
-              <div><dt>Old-star V light at <i>τ</i><sub>V</sub> &lt; 0.1</dt><dd id="gd-oldclear"></dd></div>
-              <div><dt>Mean <i>τ</i><sub>V</sub>, stars &lt; 10 Myr</dt><dd id="gd-young"></dd></div>
-              <div><dt>Mean <i>τ</i><sub>V</sub>, stars &gt; 1 Gyr</dt><dd id="gd-old"></dd></div>
-              <div class="note-small">V-light weighted, from 20,000 particles</div>
-            </dl>
-          </fieldset>
+          <fieldset class="group"><legend>Stars</legend><div id="gb-height"></div></fieldset>
         </div>
       </section>
       <div class="panels five o-panels">
