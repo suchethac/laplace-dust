@@ -3,7 +3,8 @@
 import * as m from './model.js';
 import { drawPlot, niceMax } from './plot.js';
 import { fmtParam, sfhControls, slider } from './controls.js';
-import { DEFAULT_BURSTY, T_MAX_YR, sfhCurve, sspWeights } from './sfh.js';
+import { DEFAULT_BURSTY, T_MAX_YR, sspWeights } from './sfh.js';
+import { drawSfhPanel } from './sfh_panel.js';
 
 const LAM_LABEL = '1/*λ* [μm^{−1}]'; // inverse wavelength axis, shared by panels (a), (d) and (f)
 const INV_LAM_LIM = [0.8, 8.2]; // 12500 A to 1220 A, with a little room
@@ -12,8 +13,6 @@ const CURVE_RANGE = [1, 8]; // the part of the 0.3 to 8 per micron grid that is 
 const K_MAX = 8; // opacity range of panel (c)
 const TAU_MAX = 6; // column range of panel (b)
 const HALF_COLUMNS = { tau: [0.1, 3.0], weights: [0.5, 0.5] }; // the worked example of Section 2: equal light at two columns
-const TIME_TICKS = [[6, '1 Myr'], [7, '10 Myr'], [8, '100 Myr'], [9, '1 Gyr'], [10, '10 Gyr']].map(([v, label]) => ({ v, label }));
-const RATE_TICKS = [-2, -1, 0, 1, 2].map((v) => ({ v, label: String(10 ** v) }));
 
 // The sliders: the paper's symbol, a plain name, the range, and how to show the value.
 const PARAMS = {
@@ -192,23 +191,9 @@ export function createFiducialTab(data) {
   }
 
   function panelE(c) { // the star formation history
-    const curve = sfhCurve(state.sfh);
-    const tbc = Math.log10(state.t_bc);
-    const spec = {
-      xlim: [6, Math.log10(T_MAX_YR)], ylim: [-2, 2], xticks: TIME_TICKS, yticks: RATE_TICKS,
-      xlabel: 'lookback time *t*', ylabel: 'SFR / mean SFR', hlines: [{ y: 0, cls: 'v-mark' }],
-      vlines: [{ x: tbc, cls: 'v-tbc' }],
-      notes: [{ x: tbc, py: 0.08, text: ' *t*_{bc}', cls: 'cloud' }],
-    };
-    if (curve.burst) {
-      spec.stems = [{ x: curve.burst, height: 1.6, base: -2, cls: 'l-ink' }];
-      spec.notes.push({ x: curve.burst, py: 0.08, anchor: 'end', text: 'all stars 5 Gyr old ' });
-    } else {
-      spec.series = [{ x: curve.logT, y: curve.y, cls: 'l-ink thin' }];
-    }
     $('#ro-young1500').textContent = fmt(c.ro.young1500);
     $('#ro-youngV').textContent = fmt(c.ro.youngV);
-    return drawPlot($('#fe'), spec);
+    return drawSfhPanel($('#fe'), state.sfh, { xlim: [6, Math.log10(T_MAX_YR)], tbc: Math.log10(state.t_bc) });
   }
 
   function render() {

@@ -245,7 +245,7 @@ export function readouts(inv, A, kLand, p, ageYr, L, weights) {
   };
 }
 
-// ---------------------------------------------------------------- toy_galaxy.py: the synthetic galaxy of Figure 2
+// ---------------------------------------------------------------- toy_galaxy.py: the synthetic galaxy of the paper's Figures 1 and 2
 
 // SSP light at the synthetic galaxy's age bins: each wavelength interpolated in log age (ssp_luminosity).
 export function sspAtLogAges(logAges, ageYr, L) {

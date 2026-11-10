@@ -1,5 +1,5 @@
 // sfh.js: the star formation histories of the page, as SSP weights (fiducial tab), as weights of the synthetic
-// galaxy's log-age bins (Figure 2 tab), and as the line drawn in the SFH panel.
+// galaxy's log-age bins (Synthetic galaxy tab), and as the line drawn in the SFH panel.
 // An SFH is {choice, seed, sigma, tbreak}: seed, sigma [dex] and tbreak [Myr] matter only for the bursty choice.
 import { sfhConstant, sfhDelayed, sfhWeights } from './model.js';
 import { STEP_MYR, WINDOW_YR, unitOffset } from './stochastic.js';
@@ -98,5 +98,5 @@ export function sfhCurve(s) {
     if (rate > 0) start = t + 0.5e6;
   }
   const mean = mass / start; // the mean SFR since star formation began
-  return { logT, y: logT.map((lt) => Math.log10(psi(10 ** lt) / mean)) }; // -Infinity where nothing forms: a gap
+  return { logT, mean, psi, y: logT.map((lt) => Math.log10(psi(10 ** lt) / mean)) }; // -Infinity where nothing forms: a gap
 }

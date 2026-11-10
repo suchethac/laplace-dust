@@ -3,10 +3,10 @@
 The page ports the package's equations to JavaScript (web/model.js), so it needs the same inputs:
 - the 300-point 1/lambda grid of the smoothed SSP spectra (0.3 to 8 per micron) and those spectra (R ~ 50, 107 ages),
 - the raw WD01 grain tables (the page does the same log-log interpolation),
-- the fiducial parameters and their prior supports,
-- the synthetic galaxy of Figures 1 and 2 (figures/toy_galaxy.py): its age bins, P(tau_V | t), the transform T(k, t)
-  from its particle columns, its SFH, and the three maps of Figure 1.
-The "reference" block holds numbers computed here by the Python package, which web/test_model.mjs compares with model.js.
+- the fiducial parameters and their prior supports.
+It also writes web/galaxy.json, the synthetic galaxy of the paper's Figures 1 and 2 (see export_galaxy.py), which the
+page loads when its tab opens.  The "reference" blocks hold numbers computed here by the Python package, which
+web/test_model.mjs compares with model.js.
 
 Run from the repository root:  python3 web/export_data.py   (needs scipy for the maps of Figure 1)
 """
@@ -15,15 +15,14 @@ import os
 import sys
 
 import numpy as np
-from scipy.ndimage import gaussian_filter
 
 HERE = os.path.dirname(os.path.abspath(__file__))  # the web/ folder
 ROOT = os.path.dirname(HERE)  # the repository root
-for path in (ROOT, os.path.join(ROOT, "figures")):
+for path in (ROOT, os.path.join(ROOT, "figures"), HERE):
     if path not in sys.path:
-        sys.path.insert(0, path)  # this checkout of the package, and figures/toy_galaxy.py
+        sys.path.insert(0, path)  # this checkout of the package, figures/toy_galaxy.py and export_galaxy.py
 
-import toy_galaxy  # noqa: E402
+import export_galaxy  # noqa: E402
 from laplace_dust import (  # noqa: E402
     FIDUCIAL, PRIOR_SUPPORT, attenuation, effective_opacity, galaxy_attenuation, laplace_numeric, load_ssp, load_wd01,
     sfh_constant, sfh_delayed, sfh_weights, transmission_birthcloud, transmission_diffuse, transmission_lines,
@@ -31,16 +30,12 @@ from laplace_dust import (  # noqa: E402
 from laplace_dust.grains import COMPONENTS  # noqa: E402
 
 OUT = os.path.join(HERE, "data.json")  # where the page reads its data
-DIGITS = 5  # significant digits kept in the spectra, the wavelength grid and the synthetic galaxy's tables
+OUT_GALAXY = os.path.join(HERE, "galaxy.json")  # the synthetic galaxy, loaded when its tab opens
+DIGITS = 5  # significant digits kept in the spectra and the wavelength grid
 GRAIN_DIGITS = 6  # one more for the grain tables: 1 - albedo amplifies their rounding near albedo 1 (by about 20x)
-MAP_DIGITS = 3  # the maps of Figure 1 are only pictures
 GRAIN_MODELS = {"MW": "MW", "SMC_bar": "SMC_bar"}  # name in the page -> name of the shipped table
 LANDMARKS_A = {"V": 5500.0, "B": 4400.0, "Hbeta": 4861.0, "Halpha": 6563.0, "1500": 1500.0, "2175": 2175.0}
 ONE_GYR = 1.0e9  # duration of the reference constant star formation history [yr]
-K_MAX, N_K = 10.0, 401  # the synthetic galaxy's transform is evaluated on linspace(0, 10, 401) (the paper's 0.025 step)
-MAP_BLOCK = 3  # the 360 x 360 maps are averaged over 3 x 3 pixels to 120 x 120
-V_UM, FUV_UM = 0.551, 0.1528  # the V and GALEX FUV wavelengths of Figure 2 (prep_02_laplace.py)
-SLICE_BINS = (4, 34)  # the age bins of the paper's 3 Myr and 3 Gyr slices
 
 
 def rounded(values, digits=DIGITS):
@@ -84,45 +79,6 @@ def fiducial_readouts(inv, A, k_land, p, ssp, weights):
             "young_1500": at(1500, frac), "young_V": at(5500, frac)}
 
 
-def galaxy_block(ssp):
-    """The synthetic galaxy of Figures 1 and 2, and the numbers its Figure 2 quotes."""
-    g = toy_galaxy.build()  # seeded; the same realization as the paper
-    n_bins = g["lt_c"].size
-    kgrid = np.linspace(0, K_MAX, N_K)
-    Tk = np.array([[np.exp(-k * g["tau_p"][g["bin_p"] == b]).mean() for k in kgrid] for b in range(n_bins)])  # exact sum
-    maps = {}
-    for name, selected, blur in (("young", g["lt_p"] < 8.0, 1.2), ("old", g["lt_p"] > 9.0, 2.0)):  # as prep_01_schematic.py
-        image, _, _ = np.histogram2d(g["y_p"][selected], g["x_p"][selected], bins=g["n"], range=[[-1, 1], [-1, 1]],
-                                     weights=g["mass_p"][selected])
-        maps[name] = gaussian_filter(image, blur)
-    maps["tau_d"] = g["tau_d"]
-    small = {name: img.reshape(g["n"] // MAP_BLOCK, MAP_BLOCK, -1, MAP_BLOCK).mean(axis=(1, 3)) for name, img in maps.items()}
-    small["young"] /= small["young"].max()  # pictures: scaled to their maximum
-    small["old"] /= small["old"].max()
-    block = {
-        "lt_edges": full(g["lt_edges"]), "lt_c": full(g["lt_c"]), "tau_edges": full(g["tau_edges"]),
-        "P2": table(g["P2"]), "k_max": K_MAX, "n_k": N_K, "Tk": table(Tk), "mass_per_dex": full(g["mass_per_dex"]),
-        "maps": {name: table(img, MAP_DIGITS) for name, img in small.items()},
-        "tau_d_vmax": float(np.quantile(g["tau_d"], 0.995)),
-    }
-    # the reference: Figure 2 with eta = 0, f_C = 1 and the galaxy's own SFH, as prep_02_laplace.py computes it
-    xg = ssp.smooth_inv_lam_um
-    kh = toy_galaxy.extinction_curve(xg)
-    Tl = np.array([np.interp(kh, kgrid, Tk[b]) for b in range(n_bins)])  # T_lambda(t) = T(k_lambda, t)
-    W = g["mass_per_dex"][:, None] * toy_galaxy.ssp_luminosity(xg, g["lt_c"])  # light of each age bin
-    A = -2.5 * np.log10((W * Tl).sum(0) / W.sum(0))
-    a_v = np.interp(1 / V_UM, xg, A)
-
-    def ratio_of_age(b):
-        av_b = -2.5 * np.log10(np.interp(1.0, kgrid, Tk[b]))  # A_V of this age, at k = 1
-        return float(np.interp(1 / FUV_UM, xg, -2.5 * np.log10(Tl[b]) / av_b))
-
-    reference = {"A_galaxy": full(A), "ratio_galaxy": float(np.interp(1 / FUV_UM, xg, A) / a_v),
-                 "ratio_extinction": float(np.interp(1 / FUV_UM, xg, kh)),
-                 "ratio_3Myr": ratio_of_age(SLICE_BINS[0]), "ratio_3Gyr": ratio_of_age(SLICE_BINS[1])}
-    return block, reference
-
-
 def reference_block(ssp, inv):
     """Numbers computed by the Python package on the 300-point grid with the smoothed spectra, for web/test_model.mjs."""
     mw, smc = load_wd01("MW"), load_wd01("SMC_bar")
@@ -150,14 +106,7 @@ def reference_block(ssp, inv):
 def main():
     ssp = load_ssp()
     inv = ssp.smooth_inv_lam_um  # linspace(0.3, 8, 300) per micron
-    galaxy, galaxy_reference = galaxy_block(ssp)
     reference = reference_block(ssp, inv)
-    with open(os.path.join(ROOT, "laplace_dust", "data", "figdata", "02_laplace.json")) as f:
-        paper = json.load(f)["numbers"]  # the numbers the paper quotes from Figure 2
-    reference["figure2"] = {**galaxy_reference, "paper": {"ratio_galaxy": paper["ratio_galaxy"],
-                                                         "ratio_extinction": paper["ratio_extinction"],
-                                                         "ratio_3Myr": paper["ratio_slices"]["3 Myr"],
-                                                         "ratio_3Gyr": paper["ratio_slices"]["3 Gyr"]}}
     data = {
         "inv_lam_um": rounded(inv),  # the wavelength grid of every panel, 1/lambda in 1/um, increasing
         "landmarks_A": LANDMARKS_A,  # wavelengths read exactly by interpolation for the readout
@@ -165,14 +114,25 @@ def main():
         "ssp": {"age_yr": full(ssp.age_yr), "L_smooth": table(ssp.L_lambda_smooth)},  # Lsun/A per Msun, R ~ 50
         "fiducial": {f: float(getattr(FIDUCIAL, f)) for f in FIDUCIAL.__dataclass_fields__},
         "prior_support": {name: list(bounds) for name, bounds in PRIOR_SUPPORT.items()},
-        "galaxy": galaxy,
         "reference": reference,
     }
     with open(OUT, "w") as f:
         json.dump(data, f, separators=(",", ":"))
     print(f"wrote {OUT} ({os.path.getsize(OUT) / 1024:.0f} KB)")
-    print("fiducial readout (constant SFH, 1 Gyr):", {k: round(v, 3) for k, v in reference["readout_const1Gyr"].items()})
-    print("Figure 2:", {k: round(v, 4) for k, v in galaxy_reference.items() if k != "A_galaxy"})
+    print("fiducial readout (constant SFH, 1 Gyr):", {k: round(float(v), 3) for k, v in reference["readout_const1Gyr"].items()})
+
+    with open(os.path.join(ROOT, "laplace_dust", "data", "figdata", "02_laplace.json")) as f:
+        paper = json.load(f)["numbers"]  # the numbers the paper quotes from Figure 2
+    paper = {"ratio_galaxy": paper["ratio_galaxy"], "ratio_extinction": paper["ratio_extinction"],
+             "ratio_3Myr": paper["ratio_slices"]["3 Myr"], "ratio_3Gyr": paper["ratio_slices"]["3 Gyr"]}
+    galaxy = export_galaxy.galaxy_json(ssp, paper)
+    with open(OUT_GALAXY, "w") as f:
+        json.dump(galaxy, f, separators=(",", ":"))
+    print(f"wrote {OUT_GALAXY} ({os.path.getsize(OUT_GALAXY) / 1024:.0f} KB)")
+    r = galaxy["reference"]
+    show = lambda d: {k: round(v, 4) for k, v in d.items() if k.startswith("ratio")}  # noqa: E731
+    print("Figure 2, all particles:", show(r), "| subsample at the defaults:", show(r["default_subsample"]),
+          "| subsample, tweaked:", show(r["tweaked"]))
 
 
 if __name__ == "__main__":

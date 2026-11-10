@@ -17,7 +17,7 @@
     <div class="tabbar">
       <div role="tablist" aria-label="Figures">
         <button type="button" role="tab" id="t-fid" data-tab="fid" aria-controls="tab-fid">Fiducial model</button>
-        <button type="button" role="tab" id="t-gal" data-tab="gal" aria-controls="tab-gal">Synthetic galaxy (Figure 2)</button>
+        <button type="button" role="tab" id="t-gal" data-tab="gal" aria-controls="tab-gal">Synthetic galaxy</button>
       </div>
       <button type="button" id="help" class="help" aria-expanded="false" aria-controls="idea" title="The idea">?</button>
     </div>
@@ -137,6 +137,7 @@
 
     <!-- ======================================================== the synthetic galaxy -->
     <section id="tab-gal" role="tabpanel" aria-labelledby="t-gal" hidden>
+      <p id="gal-loading" class="loading">Loading the synthetic galaxy...</p>
       <div class="galtop">
         <figure class="maps panel">
           <div class="mapgrid">
@@ -144,16 +145,16 @@
             <div><img id="map-young" alt="Stars younger than 100 Myr"><span class="c-young">Stars &lt; 100 Myr</span></div>
             <div><img id="map-old" alt="Stars older than 1 Gyr"><span class="c-old">Stars &gt; 1 Gyr</span></div>
           </div>
-          <figcaption class="caption">The synthetic galaxy of Figure 1: 160,000 star particles, each behind its own
-            column. Panels (b) to (e) use these columns directly, with no parametric model.</figcaption>
+          <figcaption class="caption">The synthetic galaxy of the paper's Figures 1 and 2: these maps are Figure 1,
+            panels (a) to (e) below are Figure 2. Its 160,000 star particles each sit behind their own column, used
+            directly, with no parametric model.</figcaption>
         </figure>
-        <div class="panel galcontrols">
-          <div class="controls">
-            <div id="g-eta"></div>
-            <div id="g-fC"></div>
-            <div id="gal-sfh"></div>
-          </div>
-        </div>
+        <section class="panel sfhbox" aria-labelledby="ghs">
+          <div class="phead"><h2 id="ghs">Star formation history</h2>
+            <div class="legend"><span><i class="dot"></i>its 40 age bins</span></div></div>
+          <svg id="gs" class="plot short hoverable" role="img" aria-label="Star formation rate against lookback time, with the two ages"></svg>
+          <div id="gal-sfh"></div>
+        </section>
         <div class="panel galreadout">
           <dl class="readout" aria-live="polite">
             <div><dt>Galaxy <i>A</i><sub>V</sub></dt><dd id="gro-AV"></dd></div>
@@ -162,12 +163,28 @@
             <div><dt>at <span id="gro-age1-label" class="c-young"></span></dt><dd id="gro-age1"></dd></div>
             <div><dt>at <span id="gro-age2-label" class="c-old"></span></dt><dd id="gro-age2"></dd></div>
           </dl>
+          <p class="source" id="gal-source"></p>
           <div class="buttons">
-            <button type="button" id="gal-paper">Paper's Figure 2</button>
+            <button type="button" id="gal-paper">Paper's values</button>
             <button type="button" id="gal-pin" class="pinbtn">Pin</button>
           </div>
         </div>
       </div>
+      <section class="panel buildbox" aria-labelledby="ghb2">
+        <h2 id="ghb2">How the galaxy is built</h2>
+        <div class="buildgrid">
+          <div class="controls"><div id="g-eta"></div><div id="g-fC"></div></div>
+          <div class="controls"><div id="gb-column"></div><div id="gb-s"></div></div>
+          <div class="controls"><div id="gb-cloud_scale"></div><div id="gb-t_clear"></div></div>
+          <div class="controls"><div id="gb-f_break"></div><div id="gb-height"></div></div>
+          <dl class="readout derived">
+            <div><dt>Old-star V light (&gt; 1 Gyr) at <i>τ</i><sub>V</sub> &lt; 0.1</dt><dd id="gd-oldclear"></dd></div>
+            <div><dt>Mean <i>τ</i><sub>V</sub>, stars &lt; 10 Myr</dt><dd id="gd-young"></dd></div>
+            <div><dt>Mean <i>τ</i><sub>V</sub>, stars &gt; 1 Gyr</dt><dd id="gd-old"></dd></div>
+            <div class="note-small">V-light weighted, from 20,000 particles</div>
+          </dl>
+        </div>
+      </section>
       <div class="panels five">
         <section class="panel" aria-labelledby="gha">
           <div class="phead"><h2 id="gha"><span class="tag">a</span> Extinction curve</h2></div>
@@ -179,7 +196,7 @@
           <div class="phead"><h2 id="ghb"><span class="tag">b</span> <i>P</i>(<i>τ</i><sub>V</sub> | <i>t</i>)</h2></div>
           <svg id="gb" class="plot square hoverable" role="img" aria-label="Distribution of optical depths at each age"></svg>
           <p class="caption">Columns of the star particles at each age, each row scaled to its peak. Fixed when <i>η</i>
-            or <i>f</i><sub>C</sub> change: the geometry is separate from the grains.</p>
+            or <i>f</i><sub>C</sub> change (the geometry is separate from the grains); the build controls change it.</p>
         </section>
         <section class="panel" aria-labelledby="ghc">
           <div class="phead"><h2 id="ghc"><span class="tag">c</span> Transform <i>T</i>(<i>κ̂</i>, <i>t</i>)</h2></div>

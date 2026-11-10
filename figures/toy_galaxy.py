@@ -101,6 +101,8 @@ def build():
              * np.exp(-((radius / 0.95) ** 4)))  # the V-band column through the disk
     light_disk = np.exp(-radius / 0.24) * np.exp(-((radius / 1.05) ** 6))  # the smooth light distribution of the disk
     tau_d *= FULL_COLUMN / (light_disk * tau_d).sum() * light_disk.sum()  # light-weighted full column = 1.6
+    smooth = np.exp(-radius / 0.33) * (0.35 + 2.4 * arms(0.45, 0.12)) * np.exp(-((radius / 0.95) ** 4))  # tau_d without
+    # the small-scale term and the normalization: the ingredients the web explorer rebuilds the columns from (no draws)
 
     # --- star particles, one age bin at a time ---
     log_age_edges = np.linspace(*LOG_AGE_RANGE, N_AGE_BINS + 1)
@@ -109,7 +111,7 @@ def build():
     drifts = np.linspace(0, 1.6, 33)  # the arm phases that clusters have drifted to, by age
     patterns = [(arms(-0.35 - drift, 0.10) * np.exp(-radius / 0.35) * (radius < 0.85)).ravel() for drift in drifts]
     patterns = [pattern / pattern.sum() for pattern in patterns]  # normalized to probabilities
-    log_ages, columns, xs, ys = [], [], [], []
+    log_ages, columns, xs, ys, ingredients = [], [], [], [], []
     for b in range(log_age_centers.size):
         log_age = rng.uniform(log_age_edges[b], log_age_edges[b + 1], N_PER_BIN)  # the log ages of the particles
         age = 10**log_age  # their ages in years
@@ -138,8 +140,10 @@ def build():
         cluster_x = cluster_column / (n - 1) * 2 - 1  # cluster centers in sky coordinates
         cluster_y = cluster_row / (n - 1) * 2 - 1
         # birth-cloud column at birth: none for the clusters that have already broken out
-        broken_out = rng.random(n_clusters) < F_BREAK
-        cloud_column = np.where(broken_out, 0.0, rng.gamma(1.5, 2.0, n_clusters))
+        breakout_draw = rng.random(n_clusters)  # the uniform that decides each cluster's breakout
+        broken_out = breakout_draw < F_BREAK
+        cloud_draw = rng.gamma(1.5, 2.0, n_clusters)  # the birth-cloud column of each cluster before breakout
+        cloud_column = np.where(broken_out, 0.0, cloud_draw)
         spread = 0.004 * np.sqrt(1 + age_clustered / 2e7)  # clusters spread with age
         if n_clustered:
             x[clustered] = cluster_x[member_of] + rng.normal(0, 1, n_clustered) * spread
@@ -151,6 +155,14 @@ def build():
         column_in_front = tau_d[row, column] * front_fraction(z)  # the diffuse column in front of each star
         if n_clustered:
             column_in_front[clustered] += cloud_column[member_of] * np.exp(-age_clustered / T_CLEAR_YR)  # plus the birth cloud
+        scale = np.where(clustered, 0.3, star_height)  # the scale of each particle's Laplace height draw
+        cluster_breakout = np.full(N_PER_BIN, np.nan)  # per particle: its cluster's breakout uniform and cloud draw
+        cluster_cloud = np.full(N_PER_BIN, np.nan)
+        if n_clustered:
+            cluster_breakout[clustered] = breakout_draw[member_of]
+            cluster_cloud[clustered] = cloud_draw[member_of]
+        ingredients.append(dict(smooth=smooth[row, column], g=small_scale[row, column], unit_z=z / scale,
+                                clustered=clustered, breakout=cluster_breakout, cloud=cluster_cloud))
         log_ages.append(log_age)
         columns.append(column_in_front)
         xs.append(x)
@@ -177,4 +189,6 @@ def build():
     Agal = -2.5 * np.log10((Wl * Tl).sum(0) / Wl.sum(0))  # the galaxy attenuation curve (eq:Agal)
     return dict(n=n, tau_d=tau_d, lt_p=lt_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=log_age_centers, lt_edges=log_age_edges,
                 tau_edges=tau_edges, P2=P2, kgrid=kgrid, Tk=Tk, xg=xg, kh=kh, Tl=Tl, Agal=Agal, Wl=Wl,
-                tau_p=tau_p, bin_p=bin_p, mass_per_dex=mass_per_dex)  # the particle columns and age bins, for re-evaluation
+                tau_p=tau_p, bin_p=bin_p, mass_per_dex=mass_per_dex,  # the particle columns and age bins, for re-evaluation
+                smooth=smooth, small_scale=small_scale, light_disk=light_disk,  # and the ingredients of the columns
+                ingredients={key: np.concatenate([part[key] for part in ingredients]) for key in ingredients[0]})

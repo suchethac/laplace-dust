@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import * as m from './model.js';
 import { unitOffset } from './stochastic.js';
+import { decode, normalization, particleColumns, transformOfBins, unpackParticles } from './toy_galaxy.js';
 
 const TOLERANCE = 1e-4; // max relative difference; the shipped tables are rounded to 5 significant digits
 const data = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
@@ -34,27 +35,50 @@ const ro = m.readouts(inv, aConst, kLand, fid, ssp.age_yr, ssp.L_smooth, wConst)
 const rr = ref.readout_const1Gyr;
 const worked = m.attenuation(m.laplaceNumeric([1, 3], [0.1, 3.0], [0.5, 0.5])); // Section 2 worked example
 
-// The synthetic galaxy of Figure 2: eta = 0, f_C = 1, its own SFH.
-const g = data.galaxy;
-const kgrid = Array.from({ length: g.n_k }, (_, i) => (i * g.k_max) / (g.n_k - 1));
+// The synthetic galaxy of the paper's Figures 1 and 2 (galaxy.json): eta = 0, f_C = 1, its own SFH.
+const G = JSON.parse(readFileSync(new URL('./galaxy.json', import.meta.url), 'utf8'));
+const nBins = G.lt_c.length;
+const rows = (flat, n) => Array.from({ length: flat.length / n }, (_, b) => Array.from(flat.slice(b * n, (b + 1) * n)));
 const kh = m.effectiveOpacity(MW, lam, 0, 1); // the extinction curve
-const Tl = m.transmissionFromTransform(kh, kgrid, g.Tk);
-const Lb = m.sspAtLogAges(g.lt_c, ssp.age_yr, ssp.L_smooth);
-const W = Lb.map((row, b) => row.map((l) => g.mass_per_dex[b] * l));
-const aGal = m.attenuationFromBins(Tl, W);
+const Lb = m.sspAtLogAges(G.lt_c, ssp.age_yr, ssp.L_smooth);
+const W = Lb.map((row, b) => row.map((l) => G.mass_per_dex[b] * l));
 const vInv = 1 / 0.551; // V of Figure 2
 const fuvInv = 1 / 0.1528; // GALEX FUV
-const ratioOfAge = (b) => {
-  const av = -2.5 * Math.log10(m.interp(1, kgrid, g.Tk[b])); // A_V of this age, at k = 1
-  return m.interp(fuvInv, inv, Tl[b].map((t) => -2.5 * Math.log10(t) / av));
+
+// A_FUV/A_V of the galaxy, the extinction curve and the paper's two ages, from T(k, t) on kgrid.
+function figure2(Tk, kgrid) {
+  const Tl = m.transmissionFromTransform(kh, kgrid, Tk);
+  const A = m.attenuationFromBins(Tl, W);
+  const ratioOfAge = (b) => {
+    const av = -2.5 * Math.log10(m.interp(1, kgrid, Tk[b])); // A_V of this age, at k = 1
+    return m.interp(fuvInv, inv, Tl[b].map((t) => -2.5 * Math.log10(t) / av));
+  };
+  return {
+    A,
+    ratios: {
+      ratio_galaxy: m.interp(fuvInv, inv, A) / m.interp(vInv, inv, A),
+      ratio_extinction: m.interp(fuvInv, inv, kh),
+      ratio_3Myr: ratioOfAge(4),
+      ratio_3Gyr: ratioOfAge(34),
+    },
+  };
+}
+const kExact = Array.from({ length: G.n_k }, (_, i) => (i * G.k_max) / (G.n_k - 1));
+const exact = figure2(rows(decode(G.Tk), G.n_k), kExact); // all 160,000 particles
+const fig2 = exact.ratios;
+const f2 = G.reference;
+// the tweakable path: columns rebuilt from the subsample's ingredients
+const P = unpackParticles(G.sub);
+const dk = G.k_max / (G.n_k_sub - 1);
+const kSub = Array.from({ length: G.n_k_sub }, (_, i) => i * dk);
+const subsample = (p) => {
+  const tau = particleColumns(P, p, normalization(p.s, G.s_grid, G.lnZ));
+  return { tau, ...figure2(transformOfBins(tau, P.bin, nBins, G.n_k_sub, dk), kSub) };
 };
-const fig2 = {
-  ratio_galaxy: m.interp(fuvInv, inv, aGal) / m.interp(vInv, inv, aGal),
-  ratio_extinction: m.interp(fuvInv, inv, kh),
-  ratio_3Myr: ratioOfAge(4),
-  ratio_3Gyr: ratioOfAge(34),
-};
-const f2 = ref.figure2;
+const dflt = subsample(G.defaults);
+const tw = subsample(G.reference.tweaked.params);
+const twTau = decode(G.reference.tweaked.tau);
+const maxAbs = (a, b) => Math.max(...Array.from(a, (x, i) => Math.abs(x - b[i])));
 
 const checks = [
   ['k_fiducial_MW', kFid, ref.k_fiducial_MW],
@@ -71,18 +95,20 @@ const checks = [
   ['readout young light V', ro.youngV, rr.young_V],
   ['worked_example.A_V', worked[0], ref.worked_example.A_V],
   ['worked_example.ratio', worked[1] / worked[0], ref.worked_example.ratio],
-  ['figure2 A_galaxy', aGal, f2.A_galaxy],
+  ['figure2 A_galaxy', exact.A, f2.A_galaxy],
   ['figure2 ratio_galaxy', fig2.ratio_galaxy, f2.ratio_galaxy],
   ['figure2 ratio_extinction', fig2.ratio_extinction, f2.ratio_extinction],
   ['figure2 ratio_3Myr', fig2.ratio_3Myr, f2.ratio_3Myr],
   ['figure2 ratio_3Gyr', fig2.ratio_3Gyr, f2.ratio_3Gyr],
   ['figure2 vs paper (02_laplace.json)', Object.values(fig2), Object.keys(fig2).map((k) => f2.paper[k])],
+  ['subsample, defaults, vs Python', Object.values(dflt.ratios), Object.keys(fig2).map((k) => f2.default_subsample[k])],
+  ['subsample, tweaked, vs Python', Object.values(tw.ratios), Object.keys(fig2).map((k) => f2.tweaked[k]), 1e-3],
 ];
 
 let failed = 0;
-for (const [name, js, py] of checks) {
+for (const [name, js, py, tol = TOLERANCE] of checks) {
   const d = maxRel(js, py);
-  const ok = d < TOLERANCE;
+  const ok = d < tol;
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(36)} max relative difference ${d.toExponential(2)}`);
 }
@@ -95,7 +121,12 @@ const sd = Math.sqrt(a1.reduce((s, x) => s + x * x, 0) / a1.length);
 const sameSeed = a1.every((x, i) => x === a2[i]);
 const otherSeed = a1.some((x, i) => x !== a3[i]);
 const unitSd = Math.abs(sd - 1) < 1e-9;
-for (const [name, ok] of [['bursty: same seed, same history', sameSeed], ['bursty: new seed, new history', otherSeed],
+const colDiff = maxAbs(tw.tau, twTau);
+console.log(`${colDiff < 1e-4 ? 'ok  ' : 'FAIL'} ${'subsample, tweaked: particle columns'.padEnd(36)} max absolute difference ${colDiff.toExponential(2)}`);
+if (!(colDiff < 1e-4)) failed += 1;
+const near = Math.abs(dflt.ratios.ratio_galaxy - fig2.ratio_galaxy) < 0.03
+  && Math.abs(dflt.ratios.ratio_3Myr - fig2.ratio_3Myr) < 0.05 && Math.abs(dflt.ratios.ratio_3Gyr - fig2.ratio_3Gyr) < 0.05;
+for (const [name, ok] of [['subsample at the defaults near all particles', near], ['bursty: same seed, same history', sameSeed], ['bursty: new seed, new history', otherSeed],
   ['bursty: unit standard deviation', unitSd]]) {
   if (!ok) failed += 1;
   console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
@@ -106,6 +137,8 @@ console.log(`fiducial, constant SFH over 1 Gyr: A_V = ${ro.A_V.toFixed(3)}, S = 
   + `worked example: A_V = ${worked[0].toFixed(2)}, A_FUV/A_V = ${(worked[1] / worked[0]).toFixed(2)}`);
 console.log(`Figure 2: A_FUV/A_V galaxy ${fig2.ratio_galaxy.toFixed(3)}, extinction ${fig2.ratio_extinction.toFixed(3)}, `
   + `3 Myr ${fig2.ratio_3Myr.toFixed(3)}, 3 Gyr ${fig2.ratio_3Gyr.toFixed(3)}`);
-const total = checks.length + 3;
+console.log(`subsample (20,000 particles) at the defaults: galaxy ${dflt.ratios.ratio_galaxy.toFixed(3)}, `
+  + `3 Myr ${dflt.ratios.ratio_3Myr.toFixed(3)}, 3 Gyr ${dflt.ratios.ratio_3Gyr.toFixed(3)}; tweaked: galaxy ${tw.ratios.ratio_galaxy.toFixed(3)}`);
+const total = checks.length + 5;
 console.log(failed ? `${failed} of ${total} checks failed` : `all ${total} checks passed`);
 process.exit(failed ? 1 : 0);

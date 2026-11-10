@@ -132,6 +132,9 @@ export function drawPlot(svg, spec) {
     el('line', { class: `stem ${s.cls}`, x1: X(s.x), x2: X(s.x), y1: base, y2: tip }, data);
     el('path', { class: `stemhead ${s.cls}`, d: `M${X(s.x) - 3.5},${tip + 6}L${X(s.x)},${tip}L${X(s.x) + 3.5},${tip + 6}Z` }, data);
   }
+  for (const d of spec.dots || []) { // points
+    if (Number.isFinite(d.y)) el('circle', { class: d.cls, cx: X(d.x), cy: Y(d.y), r: d.r || 2.3 }, data);
+  }
   const labels = el('g', {}, svg); // text on top of everything, outside the clip
   for (const t of spec.notes || []) {
     const anchor = t.anchor || 'start';
