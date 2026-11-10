@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>Dust attenuation as a Laplace transform</title>
+  <meta name="description" content="An interactive version of the chain from the extinction curve and the geometry to the galaxy attenuation curve.">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="titles">
+      <h1>Dust attenuation as a Laplace transform</h1>
+      <p class="subtitle">The light that escapes at each wavelength is the Laplace transform of the distribution of
+        V-band optical depths, evaluated at the opacity of the grains; follow it from the grains to the galaxy.</p>
+    </div>
+    <nav class="toolbar" aria-label="Presets">
+      <span class="toolbar-label">Presets</span>
+      <button type="button" data-preset="fiducial">Fiducial model</button>
+      <button type="button" data-preset="screen">Uniform screen</button>
+      <button type="button" data-preset="cf">Charlot &amp; Fall</button>
+      <button type="button" data-preset="clumpy">Clumpy</button>
+      <button type="button" data-preset="half">Half thin, half thick</button>
+      <span class="toolbar-gap"></span>
+      <button type="button" id="reset">Reset</button>
+      <button type="button" id="help" class="help" aria-expanded="false" aria-controls="idea" title="The idea">?</button>
+    </nav>
+  </header>
+
+  <aside id="idea" class="idea" hidden>
+    <h2>The idea</h2>
+    <ol>
+      <li>Stars of age <i>t</i> are seen through a distribution of V-band optical depths <i>P</i>(<i>τ</i><sub>V</sub> | <i>t</i>).</li>
+      <li>The fraction of their light that escapes at wavelength <i>λ</i> is the Laplace transform of that distribution,
+        evaluated at the opacity normalized at V: <i>T</i><sub>λ</sub>(<i>t</i>) = ⟨e<sup>−<i>κ̂</i><sub>λ</sub><i>τ</i><sub>V</sub></sup>⟩.
+        A gamma distribution of columns gives the closed form (1 + <i>θκ̂</i>)<sup>−⟨<i>τ</i><sub>V</sub>⟩/<i>θ</i></sup>.</li>
+      <li>Independent dust layers multiply (birth cloud × diffuse dust); an unobscured fraction <i>f</i><sub>u</sub> is a spike at <i>τ</i><sub>V</sub> = 0.</li>
+      <li>The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
+        and <i>A</i><sub>V</sub> is an outcome of the geometry rather than a parameter.</li>
+      <li>Scattering enters through an effective opacity <i>κ</i><sub>λ</sub>(1 − <i>ω</i><sub>λ</sub>)<sup><i>η</i></sup>, with <i>η</i> = 1 for orientation-averaged light.</li>
+    </ol>
+  </aside>
+
+  <main class="panels">
+    <section class="panel" id="panel-a" aria-labelledby="ha">
+      <h2 id="ha"><span class="tag">a</span> Grains</h2>
+      <svg id="plot-a" class="plot hoverable" role="img" aria-label="Effective extinction curve against inverse wavelength"></svg>
+      <div class="legend">
+        <span><i class="sw ink"></i>effective, <i>κ̂</i><sub>λ</sub></span>
+        <span><i class="sw ref"></i>extinction curve (<i>η</i> = 0)</span>
+      </div>
+      <p class="caption">Raising <i>η</i> returns scattered light to the beam, so the effective extinction curve steepens
+        in the UV; <i>f</i><sub>C</sub> sets the 2175 Å bump.</p>
+      <div class="controls">
+        <div class="control seg" role="radiogroup" aria-label="Grain model">
+          <span class="clabel">Grain model</span>
+          <span class="segs">
+            <label><input type="radio" name="grain" value="MW" checked> MW</label>
+            <label><input type="radio" name="grain" value="SMC_bar"> SMC bar</label>
+          </span>
+        </div>
+        <div class="control" data-param="eta"></div>
+        <div class="control" data-param="f_C"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-b" aria-labelledby="hb">
+      <h2 id="hb"><span class="tag">b</span> Geometry</h2>
+      <svg id="plot-b" class="plot" role="img" aria-label="Distribution of V-band optical depths"></svg>
+      <div class="legend">
+        <span><i class="sw diffuse"></i>diffuse dust</span>
+        <span><i class="sw cloud"></i>birth clouds</span>
+      </div>
+      <p class="caption">Each layer spreads the light over a range of columns. With a wavelength under the cursor, the
+        shaded columns <i>τ</i><sub>V</sub> &lt; 1/<i>κ̂</i><sub>λ</sub> are the sightlines that wavelength sees.</p>
+      <div class="controls">
+        <div class="control" data-param="tau_d"></div>
+        <div class="control" data-param="theta_d"></div>
+        <div class="control" data-param="f_u"></div>
+        <div class="control" data-param="tau_bc"></div>
+        <div class="control" data-param="theta_bc"></div>
+        <div class="control" data-param="t_bc"></div>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-c" aria-labelledby="hc">
+      <h2 id="hc"><span class="tag">c</span> Laplace transform</h2>
+      <svg id="plot-c" class="plot" role="img" aria-label="Attenuation against opacity"></svg>
+      <div class="legend">
+        <span><i class="sw diffuse"></i>diffuse, <i>T</i><sub>d</sub></span>
+        <span><i class="sw cloud"></i>diffuse × birth cloud</span>
+        <span><i class="sw cap"></i>−2.5 log <i>f</i><sub>u</sub></span>
+      </div>
+      <p class="caption">Attenuation grows ever more slowly with opacity once the columns are spread out: the thin
+        sightlines keep letting light through, and the diffuse layer never passes −2.5 log<sub>10</sub> <i>f</i><sub>u</sub>.</p>
+    </section>
+
+    <section class="panel" id="panel-d" aria-labelledby="hd">
+      <h2 id="hd"><span class="tag">d</span> Per age</h2>
+      <svg id="plot-d" class="plot hoverable" role="img" aria-label="Attenuation of young and old stars against inverse wavelength"></svg>
+      <div class="legend">
+        <span><i class="sw cloud"></i>younger than <i>t</i><sub>bc</sub></span>
+        <span><i class="sw diffuse"></i>older stars</span>
+      </div>
+      <p class="caption">Stars younger than <i>t</i><sub>bc</sub> see both layers, older stars only the diffuse dust,
+        so the young stars are both dimmer and redder.</p>
+    </section>
+
+    <section class="panel" id="panel-e" aria-labelledby="he">
+      <h2 id="he"><span class="tag">e</span> Galaxy</h2>
+      <svg id="plot-e" class="plot hoverable" role="img" aria-label="Normalized galaxy attenuation curve against inverse wavelength"></svg>
+      <div class="legend">
+        <span><i class="sw ink thick"></i>galaxy</span>
+        <span><i class="sw ref"></i>effective extinction</span>
+        <span><i class="sw calz"></i>Calzetti et al. (2000)</span>
+      </div>
+      <p class="caption">The light-weighted mean over ages: flatter than the effective extinction curve, with a weaker
+        bump, whenever the columns are spread out.</p>
+      <div class="controls">
+        <div class="control">
+          <label class="clabel" for="sfh">Star formation history</label>
+          <select id="sfh">
+            <option value="c30">constant over the last 30 Myr</option>
+            <option value="c100">constant over the last 100 Myr</option>
+            <option value="c1000" selected>constant over the last 1 Gyr</option>
+            <option value="c10000">constant over the last 10 Gyr</option>
+            <option value="delayed">delayed, τ = 1 Gyr, age 5 Gyr</option>
+            <option value="burst">old burst 5 Gyr ago (one SSP age)</option>
+          </select>
+        </div>
+        <dl class="readout" aria-live="polite">
+          <div><dt><i>A</i><sub>V</sub> <span class="plain">attenuation at V</span></dt><dd id="ro-AV"></dd></div>
+          <div><dt><i>S</i> = <i>A</i><sub>1500</sub>/<i>A</i><sub>V</sub> <span class="plain">UV slope</span></dt><dd id="ro-S"></dd></div>
+          <div><dt>2175 Å bump <span class="plain">excess over 1900 to 2500 Å</span></dt><dd id="ro-bump"></dd></div>
+          <div><dt>E(B−V)<sub>neb</sub>/E(B−V)<sub>star</sub> <span class="plain">gas over stars</span></dt><dd id="ro-ebv"></dd></div>
+          <div id="ro-worked" class="worked" hidden><dt>Worked example, <i>κ̂</i><sub>FUV</sub> = 3</dt><dd id="ro-worked-val"></dd></div>
+        </dl>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    Companion to 'A Laplace-Transform Formulation of Galaxy Dust Attenuation' (S. Cooray). Grain model: Weingartner &amp;
+    Draine (2001). Stellar spectra: FSPS with MIST and C3K.
+  </footer>
+</body>
+</html>
