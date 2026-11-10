@@ -14,7 +14,7 @@ bins that sample it and the two chosen ages), and Figure 2: (a) the extinction c
 transform T(k, t) as attenuation, (d) A_lambda(t), which is (c) read at k = k_lambda, and (e) the attenuation curves of
 two ages and of the galaxy. eta and f_C change only k_lambda, so (b) and (c) stay fixed. Hovering a heat map or the
 SFH sets the age cursor (and, in (d), the wavelength); the two dashed age lines can be dragged in the heat maps and
-in the SFH. "Paper's values" restores the paper's build parameters, eta = 0, f_C = 1, the galaxy's own SFH
+in the SFH. "Reset to the paper's values" restores the paper's build parameters, eta = 0, f_C = 1, the galaxy's own SFH
 exp(-t / 6 Gyr) and the 3 Myr and 3 Gyr ages, and the readout then gives the paper's numbers (A_FUV/A_V = 2.91 for
 the galaxy, 2.72 for the extinction curve, 1.65 and 1.73 at the two ages).
 
@@ -37,14 +37,39 @@ curves and the dust map follow. At the paper's values the subsample gives A_FUV/
 older than 1 Gyr at tau_V < 0.1, and the mean column of stars younger than 10 Myr and older than 1 Gyr, V-light
 weighted) always come from the subsample.
 
+The star maps above the panels can be shown "intrinsic" (Figure 1) or "as observed at the cursor wavelength" (V
+without a cursor): the subsample's young (< 100 Myr) and old (> 1 Gyr) stars, each weighted by its mass times
+exp(-k_lambda tau) for its current column, on the 120 x 120 grid with a light Gaussian blur and scaled to the peak of
+the same map without dust, so the dimming shows. They follow the build sliders, the grains, the SFH and the cursor.
+
+## Using the page
+
+- Every slider shows its value in a number field (type a value and press Enter; it is clamped to the range). A double
+  click on the slider, or its ↺, returns that parameter to its default; a changed value is drawn in the accent color.
+  Arrow keys move a focused slider. Each control has a one-line hint (tooltip, and shown while it has focus) saying
+  what raising it does; each panel title has a tooltip saying what the panel shows.
+- The star formation history has its natural parameters in both tabs: constant (duration), delayed (tau and age),
+  exponential (e-folding time, and whether it rises or declines toward today), single burst (age), bursty (scatter,
+  break timescale, seed). The exponential exp(-t/tau) in lookback time t, the synthetic galaxy's own SFH, rises
+  toward today; the checkbox turns it into exp(+t/tau), declining toward today.
+- Reset returns a tab to the paper's values (in the Synthetic galaxy tab: build, grains, SFH, ages, cursor and pin).
+- The view is kept in the URL hash (the tab and every parameter that differs from its default), so copying the
+  address (or "Copy link") shares it and a reload keeps it. Unknown or out-of-range values fall back to the defaults.
+- Auto / Light / Dark switches the color theme (Auto follows the system). The choice is remembered in this browser
+  (localStorage), not in the URL. In the dark theme the maps and heat maps run from the dark background (nothing) to
+  light (more).
+
 The page is static: no build step, no framework, no network requests other than its own files.
 
 ```
 index.html, style.css   the page
-app.js                  loads data.json, starts the two tabs, switches between them (galaxy.json loads with its tab)
+app.js                  loads data.json, starts the two tabs, switches between them (galaxy.json loads with its
+                        tab), keeps the view in the URL hash, Copy link
+theme.js                the Auto / Light / Dark switch
 fiducial.js             the fiducial tab: state, presets, panels (a) to (f), the linked cursor, Pin
 synthetic.js            the Synthetic galaxy tab: maps, SFH, heat maps, build controls, cursors, draggable ages, Pin
-toy_galaxy.js           the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t) and histogram
+toy_galaxy.js           the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t), histogram
+                        and observed star maps
 sfh_panel.js            the star formation history panel of both tabs
 controls.js             sliders and the SFH controls shared by both tabs
 sfh.js                  the star formation histories as SSP weights, as log-age bin weights, and for panel (e)
@@ -108,7 +133,7 @@ python3 web/export_data.py
 It reads the package and `figures/toy_galaxy.py` in this checkout (scipy is needed for the maps of Figure 1) and
 writes both files. In data.json the spectra and the grid are rounded to 5 significant digits and the grain tables to
 6 (one more, because 1 - albedo amplifies their rounding near albedo 1); it is about 410 KB. galaxy.json (about
-980 KB, loaded when its tab first opens) stores its large arrays as base64 float32 (8-bit for the star maps): the
+1030 KB, loaded when its tab first opens) stores its large arrays as base64 float32 (8-bit for the star maps): the
 exact T(k, t) from all particle columns on k = linspace(0, 10, 401), the paper's 0.025 step, so that the paper's
 Figure 2 numbers come out exactly; P(tau_V | t); the particles' ingredients; and the 120 x 120 maps (averaged from
 360 x 360).

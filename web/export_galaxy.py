@@ -47,6 +47,13 @@ def block_mean(img):
     return img.reshape(n, MAP_BLOCK, n, MAP_BLOCK).mean(axis=(1, 3))
 
 
+def map_pixel(x, y, n):
+    """The pixel (row * n + column) of an n x n map over [-1, 1]^2 under each sky position, as numpy's histogram2d."""
+    row = np.clip(np.floor((y + 1) / 2 * n).astype(int), 0, n - 1)  # rows follow y, as histogram2d(y, x)
+    column = np.clip(np.floor((x + 1) / 2 * n).astype(int), 0, n - 1)
+    return row * n + column
+
+
 def columns(sub, lnZ, p):
     """The columns of the subsample for generation parameters p, from the float32 ingredients (written here from the
     formulas of toy_galaxy.build(), independently of web/model.js)."""
@@ -116,6 +123,7 @@ def galaxy_json(ssp, paper_numbers):
         "sub": {"n": int(take.sum()), "bin": b64(bins, "<u1"), "log_age": b64(sub["log_age"]),
                 "smooth": b64(sub["smooth"]), "g": b64(sub["g"]), "unit_z": b64(sub["unit_z"]),
                 "clustered": b64(clustered, "<u1"),
+                "pixel": b64(map_pixel(g["x_p"][take], g["y_p"][take], g["n"] // MAP_BLOCK), "<u2"),  # for the observed maps
                 "breakout": b64(sub["breakout"][clustered]), "cloud": b64(sub["cloud"][clustered])},  # clustered only
         "s_grid": S_GRID.tolist(), "lnZ": lnZ.tolist(), "defaults": DEFAULTS,
         "maps": {"young": pictures["young"], "old": pictures["old"], "size": g["n"] // MAP_BLOCK,

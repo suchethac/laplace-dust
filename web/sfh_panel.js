@@ -16,7 +16,7 @@ export function drawSfhPanel(svg, sfh, opts) {
   };
   if (opts.tbc != null) {
     spec.vlines.push({ x: opts.tbc, cls: 'v-tbc' });
-    spec.notes.push({ x: opts.tbc, py: 0.08, text: ' *t*_{bc}', cls: 'cloud' });
+    spec.notes.push({ x: opts.tbc, py: 0.08, text: ' *t*_{bc}', cls: 'young' });
   }
   for (const mk of opts.markers || []) spec.vlines.push({ x: mk.logAge, cls: mk.cls });
   if (opts.cursor != null) spec.vlines.push({ x: opts.cursor, cls: 'v-cursor' });

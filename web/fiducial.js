@@ -3,7 +3,7 @@
 import * as m from './model.js';
 import { drawPlot, niceMax } from './plot.js';
 import { fmtParam, sfhControls, slider } from './controls.js';
-import { DEFAULT_BURSTY, T_MAX_YR, sspWeights } from './sfh.js';
+import { T_MAX_YR, defaultSfh, sfhFromUrl, sfhToUrl, sspWeights } from './sfh.js';
 import { drawSfhPanel } from './sfh_panel.js';
 
 const LAM_LABEL = '1/*λ* [μm^{−1}]'; // inverse wavelength axis, shared by panels (a), (d) and (f)
@@ -14,16 +14,24 @@ const K_MAX = 8; // opacity range of panel (c)
 const TAU_MAX = 6; // column range of panel (b)
 const HALF_COLUMNS = { tau: [0.1, 3.0], weights: [0.5, 0.5] }; // the worked example of Section 2: equal light at two columns
 
-// The sliders: the paper's symbol, a plain name, the range, and how to show the value.
+// The sliders: the paper's symbol, a plain name, the range, and what raising it does (defaults come from data.json).
 const PARAMS = {
-  eta: { sym: '<i>η</i>', plain: 'scattering index', min: 0, max: 2, step: 0.01 },
-  f_C: { sym: '<i>f</i><sub>C</sub>', plain: 'small carbonaceous grains', min: 0, max: 1.5, step: 0.01 },
-  tau_d: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>d</sub>', plain: 'mean diffuse column', min: 0.01, max: 3, step: 0.01, gamma: true },
-  theta_d: { sym: '<i>θ</i><sub>d</sub>', plain: 'diffuse clumpiness', min: 0.01, max: 10, log: true, gamma: true },
-  f_u: { sym: '<i>f</i><sub>u</sub>', plain: 'unobscured fraction', min: 0, max: 1, step: 0.01, gamma: true },
-  tau_bc: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>bc</sub>', plain: 'mean cloud column', min: 0, max: 5, step: 0.01 },
-  theta_bc: { sym: '<i>θ</i><sub>bc</sub>', plain: 'cloud clumpiness', min: 0.01, max: 10, log: true },
-  t_bc: { sym: '<i>t</i><sub>bc</sub>', plain: 'cloud dispersal time', min: 1, max: 30, step: 0.5, unit: 'Myr', scale: 1e6 },
+  eta: { sym: '<i>η</i>', plain: 'scattering index', min: 0, max: 2, step: 0.01,
+    hint: 'Higher: more scattered light returns to the beam; the effective extinction curve steepens in the UV.' },
+  f_C: { sym: '<i>f</i><sub>C</sub>', plain: 'small carbonaceous grains', min: 0, max: 1.5, step: 0.01,
+    hint: 'Higher: more small carbonaceous grains, a stronger 2175 Å bump.' },
+  tau_d: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>d</sub>', plain: 'mean diffuse column', min: 0.01, max: 3, step: 0.01, gamma: true,
+    hint: 'Higher: more diffuse dust in front of every star.' },
+  theta_d: { sym: '<i>θ</i><sub>d</sub>', plain: 'diffuse clumpiness', min: 0.01, max: 10, log: true, gamma: true,
+    hint: 'Higher: the diffuse columns spread out, with more thin and more thick sightlines at the same mean.' },
+  f_u: { sym: '<i>f</i><sub>u</sub>', plain: 'unobscured fraction', min: 0, max: 1, step: 0.01, gamma: true,
+    hint: 'Higher: more light leaves with no diffuse dust in front of it.' },
+  tau_bc: { sym: '⟨<i>τ</i><sub>V</sub>⟩<sub>bc</sub>', plain: 'mean cloud column', min: 0, max: 5, step: 0.01,
+    hint: 'Higher: thicker birth clouds around the young stars.' },
+  theta_bc: { sym: '<i>θ</i><sub>bc</sub>', plain: 'cloud clumpiness', min: 0.01, max: 10, log: true,
+    hint: 'Higher: the birth-cloud columns spread out, so some young stars are nearly clear.' },
+  t_bc: { sym: '<i>t</i><sub>bc</sub>', plain: 'cloud dispersal time', min: 1, max: 30, step: 0.5, unit: 'Myr', scale: 1e6,
+    hint: 'Longer: stars stay inside their birth clouds for longer.' },
 };
 
 const $ = (sel) => document.querySelector(sel);
@@ -48,7 +56,7 @@ function gammaDensity(x, tau, theta, weight) {
     : weight * Math.exp((shape - 1) * Math.log(t) - t / theta - logGamma(shape) - shape * Math.log(theta))));
 }
 
-export function createFiducialTab(data) {
+export function createFiducialTab(data, notify = () => {}) {
   const inv = data.inv_lam_um; // 0.3 to 8 per micron, increasing
   const lam = inv.map((x) => 1e4 / x);
   const drawn = inv.map((x) => x >= CURVE_RANGE[0] - 1e-9 && x <= CURVE_RANGE[1] + 1e-9); // points inside the plot range
@@ -59,7 +67,7 @@ export function createFiducialTab(data) {
   const f = data.fiducial;
   const geometry = () => ({ tau_d: f.tau_d, theta_d: f.theta_d, f_u: f.f_u, tau_bc: f.tau_bc, theta_bc: f.theta_bc, t_bc: f.t_bc });
   const initial = () => ({ grain: 'MW', eta: f.eta, f_C: f.f_C, ...geometry(), columns: null, preset: 'fiducial',
-    sfh: { choice: 'c1000', ...DEFAULT_BURSTY }, cursor: null, pinned: null });
+    sfh: defaultSfh('constant'), cursor: null, pinned: null });
   const PRESETS = { // each returns the new state from the current one
     fiducial: (s) => ({ ...s, grain: 'MW', eta: f.eta, f_C: f.f_C, ...geometry(), columns: null }),
     screen: (s) => ({ ...s, ...geometry(), theta_d: 0.01, f_u: 0, tau_bc: 0, columns: null }),
@@ -67,16 +75,18 @@ export function createFiducialTab(data) {
     clumpy: (s) => ({ ...s, ...geometry(), theta_d: 3, columns: null }),
     half: (s) => ({ ...s, ...geometry(), f_u: 0, tau_bc: 0, columns: HALF_COLUMNS }),
   };
+  for (const [k, p] of Object.entries(PARAMS)) p.def = f[k] / (p.scale || 1); // the paper's fiducial values
   let state = initial();
   let geom = {};
   let pending = false;
-  let visible = true;
+  let visible = false; // the app shows the tab
   const sliders = {};
 
   function setState(changes) {
     state = { ...state, ...changes };
     sync();
     schedule();
+    notify(); // the URL follows the state
   }
 
   // ------------------------------------------------------------ controls
@@ -87,14 +97,14 @@ export function createFiducialTab(data) {
   for (const radio of document.querySelectorAll('input[name="grain"]')) {
     radio.addEventListener('change', (e) => setState({ grain: e.target.value, preset: state.columns ? 'half' : null }));
   }
-  const sfhUI = sfhControls($('#fid-sfh'), 'fid', (c) => setState({ sfh: { ...state.sfh, ...c } }));
+  const sfhUI = sfhControls($('#fid-sfh'), 'fid', (c) => setState({ sfh: { ...state.sfh, ...c } }), 'constant');
   for (const b of document.querySelectorAll('#tab-fid [data-preset]')) {
     b.addEventListener('click', () => {
       state = PRESETS[b.dataset.preset](state);
       setState({ preset: b.dataset.preset });
     });
   }
-  $('#reset').addEventListener('click', () => { state = { ...initial(), pinned: state.pinned }; setState({}); });
+  $('#reset').addEventListener('click', () => { state = initial(); setState({}); }); // everything, including the pin
   $('#fid-pin').addEventListener('click', () => setState({ pinned: state.pinned ? null : lastPin }));
 
   function sync() {
@@ -153,30 +163,30 @@ export function createFiducialTab(data) {
     let stemLabel = null; // height of the unobscured stem, if any
     if (c.p.columns) { // the custom distribution: point masses
       c.p.columns.tau.forEach((t, i) => {
-        stems.push({ x: t, height: c.p.columns.weights[i], cls: 'l-diffuse' });
-        notes.push({ x: t + 0.12, y: c.p.columns.weights[i] * 0.92, text: `${c.p.columns.weights[i]} of the light`, cls: 'diffuse' });
+        stems.push({ x: t, height: c.p.columns.weights[i], cls: 'l-layer-d' });
+        notes.push({ x: t + 0.12, y: c.p.columns.weights[i] * 0.92, text: `${c.p.columns.weights[i]} of the light`, cls: 'layer-d' });
       });
       peak = 1;
     } else {
       const d = gammaDensity(x, s.tau_d, s.theta_d, 1 - s.f_u); // the obscured light, (1 - f_u) of the total
-      series.push({ x, y: d, cls: 'l-diffuse' });
+      series.push({ x, y: d, cls: 'l-layer-d' });
       peak = Math.max(peak, ...d.filter((v, i) => x[i] > 0.06 && Number.isFinite(v)));
       if (s.f_u > 0) {
-        stems.push({ x: 0, height: s.f_u, cls: 'l-diffuse' });
+        stems.push({ x: 0, height: s.f_u, cls: 'l-layer-d' });
         stemLabel = s.f_u;
         peak = Math.max(peak, s.f_u);
       }
     }
     if (s.tau_bc > 0) {
       const d = gammaDensity(x, s.tau_bc, s.theta_bc, 1);
-      series.push({ x, y: d, cls: 'l-cloud' });
+      series.push({ x, y: d, cls: 'l-layer-bc' });
       peak = Math.max(peak, ...d.filter((v, i) => x[i] > 0.06 && Number.isFinite(v)));
     } else {
-      notes.push({ px: 0.97, py: 0.1, text: 'no birth clouds', cls: 'cloud', anchor: 'end' });
+      notes.push({ px: 0.97, py: 0.1, text: 'no birth clouds', cls: 'layer-bc', anchor: 'end' });
     }
     const yMax = Math.min(niceMax(peak * 1.08, 1), 8); // very narrow distributions run off the top
     if (stemLabel !== null) { // the label sits just above the arrow head, clear of the distributions
-      notes.push({ x: -0.1, y: Math.min(stemLabel, yMax * 0.86) + yMax * 0.06, text: `*f*_{u} = ${fmtParam(stemLabel)}`, cls: 'diffuse' });
+      notes.push({ x: -0.1, y: Math.min(stemLabel, yMax * 0.86) + yMax * 0.06, text: `*f*_{u} = ${fmtParam(stemLabel)}`, cls: 'layer-d' });
     }
     const bands = [];
     if (kCur) {
@@ -208,7 +218,7 @@ export function createFiducialTab(data) {
     geom.a = drawPlot($('#fa'), { // (a) grains
       xlim: INV_LAM_LIM, ylim: [0, yTop], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*κ̂*_{λ} = *κ*_{λ}/*κ*_{V}',
       vlines: cursorLines,
-      series: [{ x: invDrawn, y: clip(c.kExt), cls: 'l-ref' }, { x: invDrawn, y: clip(c.k), cls: 'l-ink' }],
+      series: [{ x: invDrawn, y: clip(c.kExt), cls: 'l-ext' }, { x: invDrawn, y: clip(c.k), cls: 'l-ink' }],
       notes: state.cursor ? [...lamNote, { px: 0.97, py: 0.17, anchor: 'end', cls: 'cursor', text: `*κ̂*_{λ} = ${fmt(kCur)}` }] : [],
     });
 
@@ -233,7 +243,7 @@ export function createFiducialTab(data) {
       xlim: [0, K_MAX], ylim: [0, aMaxC], xlabel: 'opacity *κ̂*', ylabel: '−2.5 log_{10} *T*(*κ̂*) [mag]',
       vlines: [...marks.map(([, kk]) => ({ x: kk, cls: 'v-mark' })), ...(kCur ? [{ x: Math.min(kCur, K_MAX), cls: 'v-cursor' }] : [])],
       hlines: hl,
-      series: [{ x: c.kGrid, y: c.aKlines, cls: 'l-cloud' }, { x: c.kGrid, y: c.aKd, cls: 'l-diffuse' }], // blue on top where they coincide
+      series: [{ x: c.kGrid, y: c.aKlines, cls: 'l-young-solid' }, { x: c.kGrid, y: c.aKd, cls: 'l-old-solid' }], // what young and old stars see
       notes: notesC,
     });
 
@@ -241,7 +251,7 @@ export function createFiducialTab(data) {
     geom.d = drawPlot($('#fd'), {
       xlim: INV_LAM_LIM, ylim: [0, aMaxD], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ} [mag]',
       vlines: cursorLines,
-      series: [{ x: invDrawn, y: clip(c.aYoung), cls: 'l-cloud' }, { x: invDrawn, y: clip(c.aOld), cls: 'l-diffuse' }],
+      series: [{ x: invDrawn, y: clip(c.aYoung), cls: 'l-young-solid' }, { x: invDrawn, y: clip(c.aOld), cls: 'l-old-solid' }],
       notes: lamNote,
     });
 
@@ -255,7 +265,7 @@ export function createFiducialTab(data) {
       xlim: INV_LAM_LIM, ylim: [0, yTop], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ}/*A*_{V}',
       vlines: cursorLines,
       series: [
-        { x: invDrawn, y: clip(c.k), cls: 'l-ref' },
+        { x: invDrawn, y: clip(c.k), cls: 'l-ext' },
         { x: invDrawn, y: clip(c.calz), cls: 'l-calz' },
         ...(pin ? [{ x: invDrawn, y: pin.y, cls: 'l-pin' }] : []),
         ...(noDust ? [] : [{ x: invDrawn, y: clip(c.curve), cls: 'l-galaxy' }]),
@@ -302,9 +312,36 @@ export function createFiducialTab(data) {
     });
   }
 
+  // ------------------------------------------------------------ the state in the URL
+  function urlState() { // what differs from the defaults, in the units shown
+    const out = {};
+    for (const [k, p] of Object.entries(PARAMS)) {
+      const shown = state[k] / (p.scale || 1);
+      if (Math.abs(shown - p.def) > 1e-9 * Math.max(1, Math.abs(p.def))) out[k] = Number(shown.toPrecision(4));
+    }
+    if (state.grain !== 'MW') out.grain = state.grain;
+    if (state.columns) out.half = 1;
+    return { ...out, ...sfhToUrl(state.sfh, 'constant') };
+  }
+
+  function applyUrl(q) { // unknown or out-of-range values keep their defaults
+    const next = initial();
+    for (const [k, p] of Object.entries(PARAMS)) {
+      const v = Number(q[k]);
+      if (q[k] !== undefined && Number.isFinite(v) && v >= p.min && v <= p.max) next[k] = v * (p.scale || 1);
+    }
+    if (data.grains[q.grain]) next.grain = q.grain;
+    if (q.half === '1') Object.assign(next, { f_u: 0, tau_bc: 0, columns: HALF_COLUMNS });
+    next.sfh = sfhFromUrl(q, 'constant');
+    next.preset = Object.keys(q).length ? (next.columns ? 'half' : null) : 'fiducial';
+    state = next;
+    sync();
+    schedule();
+  }
+
   sync();
   return {
-    schedule,
+    schedule, urlState, applyUrl,
     show(on) { visible = on; if (on) schedule(); },
   };
 }

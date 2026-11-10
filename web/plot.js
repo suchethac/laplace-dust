@@ -2,7 +2,7 @@
 // Each call redraws one panel from a plain description; the page redraws every panel on every change.
 
 const NS = 'http://www.w3.org/2000/svg';
-const MARGIN = { left: 44, right: 10, top: 12, bottom: 36 }; // room for tick labels and axis titles
+const MARGIN = { left: 50, right: 10, top: 12, bottom: 36 }; // room for tick labels and axis titles
 
 // Round numbers for the axis ticks between lo and hi (about n of them).
 export function niceTicks(lo, hi, n = 5) {
@@ -101,7 +101,7 @@ export function drawPlot(svg, spec) {
   el('rect', { class: 'frame', x: left, y: top, width: pw, height: ph }, axes);
   richText(el('text', { class: 'axislabel', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, axes), spec.xlabel);
   richText(el('text', {
-    class: 'axislabel', 'text-anchor': 'middle', transform: `translate(11 ${top + ph / 2}) rotate(-90)`,
+    class: 'axislabel', 'text-anchor': 'middle', transform: `translate(12 ${top + ph / 2}) rotate(-90)`,
   }, axes), spec.ylabel);
 
   const data = el('g', { 'clip-path': `url(#${clipId})` }, svg);
@@ -149,11 +149,27 @@ export function drawPlot(svg, spec) {
   };
 }
 
-// Color maps of the heat maps: matplotlib's Oranges and Greys, white for zero.
-export const COLORMAPS = {
-  oranges: ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#f16913', '#d94801', '#a63603', '#7f2704'],
-  greys: ['#ffffff', '#f0f0f0', '#d9d9d9', '#bdbdbd', '#969696', '#737373', '#525252', '#252525', '#000000'],
+// Color maps of the pictures.  Light theme: the paper's white-to-dark maps (matplotlib's Oranges and Greys, and white
+// to the star color to black).  Dark theme: from the dark panel background, light meaning "more".
+const COLORMAPS = {
+  light: {
+    oranges: ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#f16913', '#d94801', '#a63603', '#7f2704'],
+    greys: ['#ffffff', '#f0f0f0', '#d9d9d9', '#bdbdbd', '#969696', '#737373', '#525252', '#252525', '#000000'],
+    young: ['#ffffff', '#2563eb', '#0b0b0b'],
+    old: ['#ffffff', '#c62828', '#0b0b0b'],
+  },
+  dark: {
+    oranges: ['#1a1e24', '#33261c', '#5a3416', '#8a4511', '#bb5a0d', '#e07a10', '#f59e0b', '#fbbf24', '#fde68a'],
+    greys: ['#1a1e24', '#2a2f37', '#3f454f', '#59606b', '#767d88', '#959ba5', '#b6bbc3', '#d8dbe0', '#f5f6f8'],
+    young: ['#1a1e24', '#2f62d9', '#c7d8ff'],
+    old: ['#1a1e24', '#d03a3a', '#ffd0d0'],
+  },
 };
+
+// The stops of a named color map in a theme ('light' or 'dark').
+export function colormap(name, theme) {
+  return COLORMAPS[theme === 'dark' ? 'dark' : 'light'][name];
+}
 
 // Interpolate a list of hex colors at u in [0, 1]; returns [r, g, b].
 export function colorAt(stops, u) {

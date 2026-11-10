@@ -34,6 +34,7 @@ export function unpackParticles(sub) {
   return {
     n: sub.n, bin: decode(sub.bin, Uint8Array), logAge: decode(sub.log_age), smooth: decode(sub.smooth), g: decode(sub.g),
     unitZ: decode(sub.unit_z), clustered, breakout, cloud,
+    pixel: sub.pixel ? new Uint16Array(decode(sub.pixel, Uint8Array).buffer) : null, // map pixel under each particle
   };
 }
 
@@ -83,4 +84,46 @@ export function columnHistogram(tau, bins, nBins, edges) {
     else if (tau[i] === edges[n]) rows[bins[i]][n - 1] += 1; // the last edge belongs to the last bin, as numpy
   }
   return rows;
+}
+
+// A light Gaussian blur of an n x n map (separable, sigma in pixels), returning a new map.
+function blur(map, n, sigma) {
+  const r = Math.ceil(3 * sigma);
+  const kernel = Array.from({ length: 2 * r + 1 }, (_, i) => Math.exp(-((i - r) ** 2) / (2 * sigma * sigma)));
+  const norm = kernel.reduce((a, b) => a + b, 0);
+  const pass = (src, horizontal) => {
+    const out = new Float64Array(n * n);
+    for (let i = 0; i < n; i++) {
+      for (let j = 0; j < n; j++) {
+        let sum = 0;
+        for (let q = -r; q <= r; q++) {
+          const a = horizontal ? i : Math.min(Math.max(i + q, 0), n - 1); // edges repeat
+          const b = horizontal ? Math.min(Math.max(j + q, 0), n - 1) : j;
+          sum += kernel[q + r] * src[a * n + b];
+        }
+        out[i * n + j] = sum / norm;
+      }
+    }
+    return out;
+  };
+  return pass(pass(map, true), false);
+}
+
+// Star maps of the subsample, young (age < 100 Myr) and old (> 1 Gyr), as observed at opacity k: each particle carries
+// its mass (weights per age bin) times exp(-k tau).  Returned with the intrinsic peak, so that dimming shows.
+export function observedStarMaps(P, tau, weights, k, n, sigma = 1.2) {
+  const maps = { young: [new Float64Array(n * n), new Float64Array(n * n)], old: [new Float64Array(n * n), new Float64Array(n * n)] };
+  for (let i = 0; i < P.n; i++) { // one pass over the particles
+    const group = P.logAge[i] < 8 ? maps.young : P.logAge[i] > 9 ? maps.old : null;
+    if (!group) continue;
+    const mass = weights[P.bin[i]];
+    group[0][P.pixel[i]] += mass; // intrinsic
+    group[1][P.pixel[i]] += mass * Math.exp(-k * tau[i]); // seen through its column
+  }
+  const out = {};
+  for (const [name, [intrinsic, observed]] of Object.entries(maps)) {
+    const peak = Math.max(...blur(intrinsic, n, sigma));
+    out[name] = { map: blur(observed, n, sigma), peak };
+  }
+  return out;
 }
