@@ -1,4 +1,4 @@
-// plot.js: a few lines of SVG plotting for the explorer (axes, ticks, lines, stems, shaded bands, markers).
+// plot.js: a few lines of SVG plotting for the explorer (axes, ticks, lines, stems, shaded bands, heat maps, markers).
 // Each call redraws one panel from a plain description; the page redraws every panel on every change.
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -51,52 +51,68 @@ export function richText(node, text) {
 
 // Format a tick value without trailing zeros.
 const fmt = (v) => (Math.abs(v) >= 100 ? v.toFixed(0) : String(Number(v.toPrecision(3))));
+// A tick is a number or {v, label}.
+const tickValue = (t) => (typeof t === 'number' ? t : t.v);
+const tickLabel = (t) => (typeof t === 'number' ? fmt(t) : t.label);
 
-// Draw one panel.  spec: {xlim, ylim, xlabel, ylabel, xticks?, bands, series, stems, vlines, hlines, notes}.
-// Returns the mapping between data and pixels, used by the page to read the cursor.
+// Draw one panel.  spec: {xlim, ylim, xlabel, ylabel, xticks?, yticks?, marginLeft?, images, bands, series, stems,
+// vlines, hlines, notes}.  Returns the mapping between data and pixels, used by the page to read the cursor.
 export function drawPlot(svg, spec) {
   const box = svg.getBoundingClientRect();
   const W = Math.max(box.width, 120); // drawing size in CSS pixels
   const H = Math.max(box.height, 100);
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   svg.replaceChildren();
+  const left = spec.marginLeft || MARGIN.left;
+  const top = MARGIN.top;
   const [x0, x1] = spec.xlim;
   const [y0, y1] = spec.ylim;
-  const pw = W - MARGIN.left - MARGIN.right; // plotting area
-  const ph = H - MARGIN.top - MARGIN.bottom;
-  const X = (x) => MARGIN.left + ((x - x0) / (x1 - x0)) * pw; // data -> pixel
-  const Y = (y) => MARGIN.top + (1 - (y - y0) / (y1 - y0)) * ph;
+  const pw = W - left - MARGIN.right; // plotting area
+  const ph = H - top - MARGIN.bottom;
+  const X = (x) => left + ((x - x0) / (x1 - x0)) * pw; // data -> pixel
+  const Y = (y) => top + (1 - (y - y0) / (y1 - y0)) * ph;
   const clipId = `clip-${svg.id}`;
   const clip = el('clipPath', { id: clipId }, el('defs', {}, svg));
-  el('rect', { x: MARGIN.left, y: MARGIN.top, width: pw, height: ph }, clip);
+  el('rect', { x: left, y: top, width: pw, height: ph }, clip);
+
+  const images = el('g', { 'clip-path': `url(#${clipId})` }, svg);
+  for (const im of spec.images || []) { // heat maps: an image stretched over a data rectangle
+    el('image', {
+      href: im.href, x: X(im.x0), y: Y(im.y1), width: X(im.x1) - X(im.x0), height: Y(im.y0) - Y(im.y1),
+      preserveAspectRatio: 'none',
+    }, images);
+  }
+  const grid = !(spec.images && spec.images.length); // no grid lines over a heat map
 
   // ticks and grid lines
   const axes = el('g', { class: 'axes' }, svg);
   for (const t of spec.xticks || niceTicks(x0, x1, Math.max(3, Math.round(pw / 55)))) {
-    el('line', { class: 'grid', x1: X(t), x2: X(t), y1: MARGIN.top, y2: MARGIN.top + ph }, axes);
-    el('line', { class: 'tick', x1: X(t), x2: X(t), y1: MARGIN.top + ph, y2: MARGIN.top + ph + 4 }, axes);
-    el('text', { class: 'ticklabel', x: X(t), y: MARGIN.top + ph + 15, 'text-anchor': 'middle' }, axes).textContent = fmt(t);
+    const v = tickValue(t);
+    if (grid) el('line', { class: 'grid', x1: X(v), x2: X(v), y1: top, y2: top + ph }, axes);
+    el('line', { class: 'tick', x1: X(v), x2: X(v), y1: top + ph, y2: top + ph + 4 }, axes);
+    el('text', { class: 'ticklabel', x: X(v), y: top + ph + 15, 'text-anchor': 'middle' }, axes).textContent = tickLabel(t);
   }
-  for (const t of niceTicks(y0, y1, Math.max(3, Math.round(ph / 34)))) {
-    el('line', { class: 'grid', x1: MARGIN.left, x2: MARGIN.left + pw, y1: Y(t), y2: Y(t) }, axes);
-    el('line', { class: 'tick', x1: MARGIN.left - 4, x2: MARGIN.left, y1: Y(t), y2: Y(t) }, axes);
-    el('text', { class: 'ticklabel', x: MARGIN.left - 6, y: Y(t) + 3.5, 'text-anchor': 'end' }, axes).textContent = fmt(t);
+  for (const t of spec.yticks || niceTicks(y0, y1, Math.max(3, Math.round(ph / 34)))) {
+    const v = tickValue(t);
+    if (grid) el('line', { class: 'grid', x1: left, x2: left + pw, y1: Y(v), y2: Y(v) }, axes);
+    el('line', { class: 'tick', x1: left - 4, x2: left, y1: Y(v), y2: Y(v) }, axes);
+    el('text', { class: 'ticklabel', x: left - 6, y: Y(v) + 3.5, 'text-anchor': 'end' }, axes).textContent = tickLabel(t);
   }
-  el('rect', { class: 'frame', x: MARGIN.left, y: MARGIN.top, width: pw, height: ph }, axes);
-  richText(el('text', { class: 'axislabel', x: MARGIN.left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, axes), spec.xlabel);
+  el('rect', { class: 'frame', x: left, y: top, width: pw, height: ph }, axes);
+  richText(el('text', { class: 'axislabel', x: left + pw / 2, y: H - 4, 'text-anchor': 'middle' }, axes), spec.xlabel);
   richText(el('text', {
-    class: 'axislabel', 'text-anchor': 'middle', transform: `translate(11 ${MARGIN.top + ph / 2}) rotate(-90)`,
+    class: 'axislabel', 'text-anchor': 'middle', transform: `translate(11 ${top + ph / 2}) rotate(-90)`,
   }, axes), spec.ylabel);
 
   const data = el('g', { 'clip-path': `url(#${clipId})` }, svg);
   for (const b of spec.bands || []) { // shaded intervals of x
-    el('rect', { class: b.cls, x: X(b.from), y: MARGIN.top, width: Math.max(0, X(b.to) - X(b.from)), height: ph }, data);
+    el('rect', { class: b.cls, x: X(b.from), y: top, width: Math.max(0, X(b.to) - X(b.from)), height: ph }, data);
   }
   for (const h of spec.hlines || []) {
-    el('line', { class: h.cls, x1: MARGIN.left, x2: MARGIN.left + pw, y1: Y(h.y), y2: Y(h.y) }, data);
+    el('line', { class: h.cls, x1: left, x2: left + pw, y1: Y(h.y), y2: Y(h.y) }, data);
   }
   for (const v of spec.vlines || []) {
-    el('line', { class: v.cls, x1: X(v.x), x2: X(v.x), y1: MARGIN.top, y2: MARGIN.top + ph }, data);
+    el('line', { class: v.cls, x1: X(v.x), x2: X(v.x), y1: top, y2: top + ph }, data);
   }
   for (const s of spec.series || []) { // lines; points with non-finite y break the line
     let d = '';
@@ -110,17 +126,61 @@ export function drawPlot(svg, spec) {
     });
     el('path', { class: s.cls, d }, data);
   }
-  for (const s of spec.stems || []) { // point masses: a line from zero with an arrow head
-    const top = Math.max(Y(Math.min(s.height, y1)), MARGIN.top + 1);
-    el('line', { class: `stem ${s.cls}`, x1: X(s.x), x2: X(s.x), y1: Y(0), y2: top }, data);
-    el('path', { class: `stemhead ${s.cls}`, d: `M${X(s.x) - 3.5},${top + 6}L${X(s.x)},${top}L${X(s.x) + 3.5},${top + 6}Z` }, data);
+  for (const s of spec.stems || []) { // point masses: a line from the bottom with an arrow head
+    const tip = Math.max(Y(Math.min(s.height, y1)), top + 1);
+    const base = s.base != null ? Y(s.base) : Y(0);
+    el('line', { class: `stem ${s.cls}`, x1: X(s.x), x2: X(s.x), y1: base, y2: tip }, data);
+    el('path', { class: `stemhead ${s.cls}`, d: `M${X(s.x) - 3.5},${tip + 6}L${X(s.x)},${tip}L${X(s.x) + 3.5},${tip + 6}Z` }, data);
   }
   const labels = el('g', {}, svg); // text on top of everything, outside the clip
   for (const t of spec.notes || []) {
     const anchor = t.anchor || 'start';
-    const px = t.px != null ? MARGIN.left + t.px * pw : X(t.x); // position in data or as a fraction of the frame
-    const py = t.py != null ? MARGIN.top + t.py * ph : Y(t.y);
+    const px = t.px != null ? left + t.px * pw : X(t.x); // position in data or as a fraction of the frame
+    const py = t.py != null ? top + t.py * ph : Y(t.y);
     richText(el('text', { class: `note ${t.cls || ''}`, x: px, y: py, 'text-anchor': anchor }, labels), t.text);
   }
-  return { X, Y, xFromPixel: (px) => x0 + ((px - MARGIN.left) / pw) * (x1 - x0), left: MARGIN.left, width: pw };
+  return {
+    X, Y, left, top, width: pw, height: ph,
+    xFromPixel: (px) => x0 + ((px - left) / pw) * (x1 - x0), // pixel -> data
+    yFromPixel: (py) => y0 + (1 - (py - top) / ph) * (y1 - y0),
+  };
+}
+
+// Color maps of the heat maps: matplotlib's Oranges and Greys, white for zero.
+export const COLORMAPS = {
+  oranges: ['#fff5eb', '#fee6ce', '#fdd0a2', '#fdae6b', '#fd8d3c', '#f16913', '#d94801', '#a63603', '#7f2704'],
+  greys: ['#ffffff', '#f0f0f0', '#d9d9d9', '#bdbdbd', '#969696', '#737373', '#525252', '#252525', '#000000'],
+};
+
+// Interpolate a list of hex colors at u in [0, 1]; returns [r, g, b].
+export function colorAt(stops, u) {
+  const x = Math.min(Math.max(Number.isFinite(u) ? u : 1, 0), 1) * (stops.length - 1);
+  const i = Math.min(Math.floor(x), stops.length - 2);
+  const f = x - i;
+  const rgb = (h) => [1, 3, 5].map((o) => parseInt(h.slice(o, o + 2), 16));
+  const [a, b] = [rgb(stops[i]), rgb(stops[i + 1])];
+  return a.map((c, j) => Math.round(c + f * (b[j] - c)));
+}
+
+// A picture as a PNG data URL: rows[i][j] (row 0 at the bottom) mapped through value -> [0, 1] -> color.
+export function heatmapURL(rows, toUnit, stops) {
+  const h = rows.length;
+  const w = rows[0].length;
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(w, h);
+  for (let i = 0; i < h; i++) {
+    for (let j = 0; j < w; j++) {
+      const [r, g, b] = colorAt(stops, toUnit(rows[i][j]));
+      const o = ((h - 1 - i) * w + j) * 4; // row 0 drawn at the bottom
+      img.data[o] = r;
+      img.data[o + 1] = g;
+      img.data[o + 2] = b;
+      img.data[o + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
 }

@@ -2,14 +2,16 @@
 // Run from the repository root:  node web/test_model.mjs   (exits non-zero if any difference exceeds the tolerance)
 import { readFileSync } from 'node:fs';
 import * as m from './model.js';
+import { unitOffset } from './stochastic.js';
 
 const TOLERANCE = 1e-4; // max relative difference; the shipped tables are rounded to 5 significant digits
 const data = JSON.parse(readFileSync(new URL('./data.json', import.meta.url), 'utf8'));
 const ref = data.reference;
-const lam = data.wavelength_A; // the 146-point paper grid
-const grid = { index: data.index, n_curve: data.n_curve };
+const inv = data.inv_lam_um; // the 300-point 1/lambda grid
+const lam = inv.map((x) => 1e4 / x); // in Angstrom
 const ssp = data.ssp;
 const fid = data.fiducial;
+const MW = data.grains.MW;
 
 // The largest relative difference between two arrays (or numbers).
 function maxRel(js, py) {
@@ -19,25 +21,62 @@ function maxRel(js, py) {
   return Math.max(...a.map((x, i) => Math.abs(x - b[i]) / Math.max(Math.abs(b[i]), 1e-12)));
 }
 
-const kFid = m.effectiveOpacity(data.grains.MW, lam, fid.eta, fid.f_C); // fiducial grains
+// The fiducial model on the smoothed spectra.
+const kFid = m.effectiveOpacity(MW, lam, fid.eta, fid.f_C);
+const names = Object.keys(data.landmarks_A);
+const kLandList = m.effectiveOpacity(MW, names.map((n) => data.landmarks_A[n]), fid.eta, fid.f_C);
+const kLand = Object.fromEntries(names.map((n, i) => [n, kLandList[i]]));
 const wConst = m.sfhWeights(ssp.age_yr, m.sfhConstant(ssp.age_yr, 1e9)); // constant SFH over the last 1 Gyr
 const wDelayed = m.sfhWeights(ssp.age_yr, m.sfhDelayed(ssp.age_yr, 5e9, 1e9)); // delayed tau = 1 Gyr at 5 Gyr
-const sConst = m.summarize(kFid, grid, ssp, wConst, fid);
-const sDelayed = m.summarize(kFid, grid, ssp, wDelayed, fid);
+const aConst = m.galaxyAttenuation(kFid, ssp.age_yr, ssp.L_smooth, wConst, fid);
+const aDelayed = m.galaxyAttenuation(kFid, ssp.age_yr, ssp.L_smooth, wDelayed, fid);
+const ro = m.readouts(inv, aConst, kLand, fid, ssp.age_yr, ssp.L_smooth, wConst);
+const rr = ref.readout_const1Gyr;
 const worked = m.attenuation(m.laplaceNumeric([1, 3], [0.1, 3.0], [0.5, 0.5])); // Section 2 worked example
+
+// The synthetic galaxy of Figure 2: eta = 0, f_C = 1, its own SFH.
+const g = data.galaxy;
+const kgrid = Array.from({ length: g.n_k }, (_, i) => (i * g.k_max) / (g.n_k - 1));
+const kh = m.effectiveOpacity(MW, lam, 0, 1); // the extinction curve
+const Tl = m.transmissionFromTransform(kh, kgrid, g.Tk);
+const Lb = m.sspAtLogAges(g.lt_c, ssp.age_yr, ssp.L_smooth);
+const W = Lb.map((row, b) => row.map((l) => g.mass_per_dex[b] * l));
+const aGal = m.attenuationFromBins(Tl, W);
+const vInv = 1 / 0.551; // V of Figure 2
+const fuvInv = 1 / 0.1528; // GALEX FUV
+const ratioOfAge = (b) => {
+  const av = -2.5 * Math.log10(m.interp(1, kgrid, g.Tk[b])); // A_V of this age, at k = 1
+  return m.interp(fuvInv, inv, Tl[b].map((t) => -2.5 * Math.log10(t) / av));
+};
+const fig2 = {
+  ratio_galaxy: m.interp(fuvInv, inv, aGal) / m.interp(vInv, inv, aGal),
+  ratio_extinction: m.interp(fuvInv, inv, kh),
+  ratio_3Myr: ratioOfAge(4),
+  ratio_3Gyr: ratioOfAge(34),
+};
+const f2 = ref.figure2;
 
 const checks = [
   ['k_fiducial_MW', kFid, ref.k_fiducial_MW],
   ['k_SMC_bar_eta0.5_fC1.2', m.effectiveOpacity(data.grains.SMC_bar, lam, 0.5, 1.2), ref['k_SMC_bar_eta0.5_fC1.2']],
   ['T_d_fiducial', m.transmissionDiffuse(kFid, fid), ref.T_d_fiducial],
   ['T_bc_fiducial', m.transmissionBirthcloud(kFid, fid), ref.T_bc_fiducial],
-  ['A_galaxy_fiducial_const1Gyr', sConst.A, ref.A_galaxy_fiducial_const1Gyr],
-  ['A_galaxy_fiducial_delayed', sDelayed.A, ref.A_galaxy_fiducial_delayed],
-  ['A_V', sConst.A_V, ref.A_V],
-  ['S', sConst.S, ref.S],
-  ['ebv_ratio', sConst.ebvRatio, ref.ebv_ratio],
+  ['A_galaxy_fiducial_const1Gyr', aConst, ref.A_galaxy_fiducial_const1Gyr],
+  ['A_galaxy_fiducial_delayed', aDelayed, ref.A_galaxy_fiducial_delayed],
+  ['readout A_V', ro.A_V, rr.A_V],
+  ['readout S', ro.S, rr.S],
+  ['readout E(B-V) ratio', ro.ebvRatio, rr.ebv_ratio],
+  ['readout bump', ro.bump, rr.bump],
+  ['readout young light 1500', ro.young1500, rr.young_1500],
+  ['readout young light V', ro.youngV, rr.young_V],
   ['worked_example.A_V', worked[0], ref.worked_example.A_V],
   ['worked_example.ratio', worked[1] / worked[0], ref.worked_example.ratio],
+  ['figure2 A_galaxy', aGal, f2.A_galaxy],
+  ['figure2 ratio_galaxy', fig2.ratio_galaxy, f2.ratio_galaxy],
+  ['figure2 ratio_extinction', fig2.ratio_extinction, f2.ratio_extinction],
+  ['figure2 ratio_3Myr', fig2.ratio_3Myr, f2.ratio_3Myr],
+  ['figure2 ratio_3Gyr', fig2.ratio_3Gyr, f2.ratio_3Gyr],
+  ['figure2 vs paper (02_laplace.json)', Object.values(fig2), Object.keys(fig2).map((k) => f2.paper[k])],
 ];
 
 let failed = 0;
@@ -45,9 +84,28 @@ for (const [name, js, py] of checks) {
   const d = maxRel(js, py);
   const ok = d < TOLERANCE;
   if (!ok) failed += 1;
-  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(30)} max relative difference ${d.toExponential(2)}`);
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name.padEnd(36)} max relative difference ${d.toExponential(2)}`);
 }
-console.log(`fiducial, constant SFH over 1 Gyr: A_V = ${sConst.A_V.toFixed(2)}, S = ${sConst.S.toFixed(2)}; ` +
-  `worked example: A_V = ${worked[0].toFixed(2)}, A_FUV/A_V = ${(worked[1] / worked[0]).toFixed(2)}`);
-console.log(failed ? `${failed} of ${checks.length} checks failed` : `all ${checks.length} checks passed`);
+
+// The bursty SFH: the same seed gives the same history, another seed another one, unit scatter.
+const a1 = unitOffset(42, 300);
+const a2 = unitOffset(42, 300);
+const a3 = unitOffset(43, 300);
+const sd = Math.sqrt(a1.reduce((s, x) => s + x * x, 0) / a1.length);
+const sameSeed = a1.every((x, i) => x === a2[i]);
+const otherSeed = a1.some((x, i) => x !== a3[i]);
+const unitSd = Math.abs(sd - 1) < 1e-9;
+for (const [name, ok] of [['bursty: same seed, same history', sameSeed], ['bursty: new seed, new history', otherSeed],
+  ['bursty: unit standard deviation', unitSd]]) {
+  if (!ok) failed += 1;
+  console.log(`${ok ? 'ok  ' : 'FAIL'} ${name}`);
+}
+
+console.log(`fiducial, constant SFH over 1 Gyr: A_V = ${ro.A_V.toFixed(3)}, S = ${ro.S.toFixed(3)}, `
+  + `E(B-V) ratio = ${ro.ebvRatio.toFixed(2)}, bump = ${ro.bump.toFixed(3)} mag; `
+  + `worked example: A_V = ${worked[0].toFixed(2)}, A_FUV/A_V = ${(worked[1] / worked[0]).toFixed(2)}`);
+console.log(`Figure 2: A_FUV/A_V galaxy ${fig2.ratio_galaxy.toFixed(3)}, extinction ${fig2.ratio_extinction.toFixed(3)}, `
+  + `3 Myr ${fig2.ratio_3Myr.toFixed(3)}, 3 Gyr ${fig2.ratio_3Gyr.toFixed(3)}`);
+const total = checks.length + 3;
+console.log(failed ? `${failed} of ${total} checks failed` : `all ${total} checks passed`);
 process.exit(failed ? 1 : 0);

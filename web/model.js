@@ -207,13 +207,66 @@ export function calzetti2000(wavelengthA) {
   return each(wavelengthA, (lam) => kRaw(lam) / kV); // A_lambda / A_V
 }
 
+// Read y(1/lambda) at a wavelength lamA [A] by linear interpolation in 1/lambda; inv [1/um] increases.
+export function atWavelength(lamA, inv, y) {
+  return interp(1e4 / lamA, inv, y);
+}
+
 // The 2175 A bump as an excess in magnitudes: A at 2175 A minus a straight line (in 1/lambda) between 1900 and 2500 A.
-// wavelengthA must increase; A is interpolated linearly in 1/lambda between grid points.
-export function bumpExcess(wavelengthA, A) {
-  const inv = wavelengthA.map((l) => 1e4 / l).reverse(); // 1/lambda [1/um], increasing
-  const aRev = A.slice().reverse(); // A on the same increasing order
-  const at = (lamA) => interp(1e4 / lamA, inv, aRev); // A at any wavelength inside the grid
-  const [x1, x2, xb] = [1e4 / 2500, 1e4 / 1900, 1e4 / 2175]; // the two anchors and the bump center
-  const line = at(2500) + ((at(1900) - at(2500)) * (xb - x1)) / (x2 - x1); // the straight line at the bump center
-  return at(2175) - line; // what the small carbonaceous grains add
+export function bumpExcess(inv, A) {
+  const [x1, x2, xb] = [1e4 / 2500, 1e4 / 1900, 1e4 / 2175]; // the two anchors and the bump center [1/um]
+  const a1 = atWavelength(2500, inv, A);
+  const a2 = atWavelength(1900, inv, A);
+  const line = a1 + ((a2 - a1) * (xb - x1)) / (x2 - x1); // the straight line at the bump center
+  return atWavelength(2175, inv, A) - line; // what the small carbonaceous grains add
+}
+
+// The readout of the fiducial model on a 1/lambda grid: A_V, S, the bump, the E(B-V) ratio and the light from young
+// stars, read at the exact landmark wavelengths.  kLand holds the effective opacity at V, B, Hbeta and Halpha.
+export function readouts(inv, A, kLand, p, ageYr, L, weights) {
+  const at = (lamA, y = A) => atWavelength(lamA, inv, y);
+  const [aHb, aHa] = attenuation(transmissionLines([kLand.Hbeta, kLand.Halpha], p)); // the gas sees both layers
+  const tauGas = (aHb - aHa) / (kLand.Hbeta - kLand.Halpha); // V-band optical depth of the gas, from the Balmer decrement
+  const ebvNeb = tauGas * (kLand.B - kLand.V); // its color excess
+  const ebvStar = at(4400) - at(5500); // the stellar color excess
+  const young = inv.map((_, j) => { // fraction of the intrinsic light from stars younger than t_bc
+    let y = 0;
+    let all = 0;
+    ageYr.forEach((age, a) => {
+      const light = weights[a] * L[a][j];
+      all += light;
+      if (age < p.t_bc) y += light;
+    });
+    return y / all;
+  });
+  return {
+    A_V: at(5500), S: at(1500) / at(5500), ebvRatio: ebvNeb / ebvStar, bump: bumpExcess(inv, A),
+    young1500: at(1500, young), youngV: at(5500, young),
+  };
+}
+
+// ---------------------------------------------------------------- toy_galaxy.py: the synthetic galaxy of Figure 2
+
+// SSP light at the synthetic galaxy's age bins: each wavelength interpolated in log age (ssp_luminosity).
+export function sspAtLogAges(logAges, ageYr, L) {
+  const logTable = ageYr.map(Math.log10); // tabulated log ages
+  return logAges.map((la) => L[0].map((_, j) => interp(la, logTable, L.map((row) => row[j])))); // [age][lambda]
+}
+
+// T_lambda(t) = T(k_lambda, t): the transform of each age bin read at the opacity of each wavelength.
+export function transmissionFromTransform(kLam, kgrid, Tk) {
+  return Tk.map((row) => kLam.map((k) => interp(k, kgrid, row))); // linear in k, clamped at the ends of kgrid
+}
+
+// The galaxy attenuation curve, A = -2.5 log10[sum_t W T / sum_t W] with W the light of each age bin (eq:Agal).
+export function attenuationFromBins(T, W) {
+  return T[0].map((_, j) => {
+    let observed = 0;
+    let intrinsic = 0;
+    for (let b = 0; b < T.length; b++) {
+      intrinsic += W[b][j];
+      observed += W[b][j] * T[b][j];
+    }
+    return -2.5 * Math.log10(observed / intrinsic);
+  });
 }
