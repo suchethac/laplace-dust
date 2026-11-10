@@ -2,11 +2,16 @@
 
 An interactive version of Figure 2 of the paper, in two tabs.
 
-**Fiducial model.** Six linked panels follow the chain of the fiducial model: (a) grains, (b) the distribution of
-V-band optical depths, (c) the Laplace transform in opacity space, (d) the attenuation of young and old stars, (e) the
-star formation history, (f) the galaxy attenuation curve. Every control updates all panels; hovering a wavelength in
-(a), (d) or (f) marks it everywhere, marks its opacity in (c), and shades in (b) the columns with tau_V < 1/k that this
-wavelength sees. Pin freezes the current galaxy attenuation curve for comparison.
+The two tabs share one layout: a top strip (the model and its presets, or the maps; the star formation history; the
+readout with Reset and Pin), a block of parameters, and five panels in the order of Figure 2 with the same axes where
+the same quantity appears (1/lambda from 1 to 8 per micron, tau_V from 0 to 8, the opacity range by one rule).
+
+**Fiducial model.** The chain of the fiducial model: (a) the effective extinction curve (with the eta = 0 extinction
+curve), (b) the distribution of V-band optical depths of the two layers, (c) the Laplace transform in opacity space
+for older and younger stars, (d) their attenuation per wavelength, (e) the attenuation curves of the galaxy and of the
+two age groups. Every control updates all panels; hovering a wavelength in (a), (d) or (e) marks it everywhere, marks
+its opacity in (c), and shades in (b) the columns with tau_V < 1/k that this wavelength sees. Pin freezes the current
+galaxy attenuation curve for comparison. The tab fits a 1440 x 900 screen.
 
 **Synthetic galaxy.** The synthetic galaxy of the paper's Figures 1 and 2 (`figures/toy_galaxy.py`), from its
 particle columns with no parametric model: the three maps of Figure 1, its star formation history (with the 40 age
@@ -37,10 +42,11 @@ curves and the dust map follow. At the paper's values the subsample gives A_FUV/
 older than 1 Gyr at tau_V < 0.1, and the mean column of stars younger than 10 Myr and older than 1 Gyr, V-light
 weighted) always come from the subsample.
 
-The star maps above the panels can be shown "intrinsic" (Figure 1) or "as observed at the cursor wavelength" (V
-without a cursor): the subsample's young (< 100 Myr) and old (> 1 Gyr) stars, each weighted by its mass times
-exp(-k_lambda tau) for its current column, on the 120 x 120 grid with a light Gaussian blur and scaled to the peak of
-the same map without dust, so the dimming shows. They follow the build sliders, the grains, the SFH and the cursor.
+The star maps show by default the stars "as observed through the dust" at the cursor wavelength (5500 A, V, without
+a cursor), so they follow every build slider, the grains, the SFH and the cursor; "stars without dust" shows Figure 1.
+An observed map is the full-resolution map of Figure 1 times a smooth transmission map from the particle subsample:
+the map of mass x exp(-k_lambda tau) over the map of mass, both blurred by 3 pixels on the 120 x 120 grid (1 where
+there are no stars). This reads as dimming; the raw subsample map, tried first, looked grainy.
 
 ## Using the page
 
@@ -55,9 +61,12 @@ the same map without dust, so the dimming shows. They follow the build sliders, 
 - Reset returns a tab to the paper's values (in the Synthetic galaxy tab: build, grains, SFH, ages, cursor and pin).
 - The view is kept in the URL hash (the tab and every parameter that differs from its default), so copying the
   address (or "Copy link") shares it and a reload keeps it. Unknown or out-of-range values fall back to the defaults.
-- Auto / Light / Dark switches the color theme (Auto follows the system). The choice is remembered in this browser
-  (localStorage), not in the URL. In the dark theme the maps and heat maps run from the dark background (nothing) to
-  light (more).
+- The round button next to "Copy link" cycles the color theme auto -> light -> dark (auto follows the system). The
+  choice is remembered in this browser (localStorage), not in the URL. In the dark theme the maps and heat maps run
+  from the dark background (nothing) to light (more).
+
+Styled after the Furo theme (the Sphinx documentation theme by Pradyun Gedam, MIT licence): its color tokens, font
+stacks, thin borders, small radii, sidebar-style sections and note boxes. No Furo file is copied here.
 
 The page is static: no build step, no framework, no network requests other than its own files.
 
@@ -65,8 +74,9 @@ The page is static: no build step, no framework, no network requests other than 
 index.html, style.css   the page
 app.js                  loads data.json, starts the two tabs, switches between them (galaxy.json loads with its
                         tab), keeps the view in the URL hash, Copy link
-theme.js                the Auto / Light / Dark switch
-fiducial.js             the fiducial tab: state, presets, panels (a) to (f), the linked cursor, Pin
+theme.js                the theme button (auto, light, dark)
+axes.js                 axis ranges, labels and wavelength marks shared by the two tabs
+fiducial.js             the fiducial tab: state, presets, the SFH, panels (a) to (e), the linked cursor, Pin
 synthetic.js            the Synthetic galaxy tab: maps, SFH, heat maps, build controls, cursors, draggable ages, Pin
 toy_galaxy.js           the synthetic galaxy's columns rebuilt from the particles' ingredients, its T(k, t), histogram
                         and observed star maps

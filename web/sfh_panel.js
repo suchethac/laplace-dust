@@ -3,7 +3,7 @@ import { drawPlot } from './plot.js';
 import { sfhCurve } from './sfh.js';
 
 const TIME_TICKS = [[6, '1 Myr'], [7, '10 Myr'], [8, '100 Myr'], [9, '1 Gyr'], [10, '10 Gyr']].map(([v, label]) => ({ v, label }));
-const RATE_TICKS = [-2, -1, 0, 1, 2].map((v) => ({ v, label: String(10 ** v) }));
+const RATE_TICKS = [-2, -1, 0, 1, 2].map((v) => ({ v, label: v % 2 === 0 ? String(10 ** v) : '' })); // every other label: the panel is short
 
 // Draw the panel.  opts: {xlim, tbc (log yr), bins: {logAge, weights} (the age bins that sample the SFH, drawn as dots),
 // markers: [{logAge, cls}] (vertical lines, e.g. the two ages of the Synthetic galaxy tab), cursor (log yr)}.

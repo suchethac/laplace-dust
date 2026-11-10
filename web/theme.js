@@ -1,6 +1,9 @@
-// theme.js: the Auto / Light / Dark switch.  Auto follows prefers-color-scheme; Light and Dark set data-theme on <html>,
-// which overrides the media query in style.css.  The choice is remembered in localStorage (not in the URL).
+// theme.js: one button that cycles the color theme auto -> light -> dark (as the Furo documentation theme does).
+// Auto follows prefers-color-scheme; light and dark set data-theme on <html>, which overrides the media query in
+// style.css.  The choice is remembered in localStorage (not in the URL).
 const KEY = 'laplace-dust-theme';
+const ORDER = ['auto', 'light', 'dark'];
+const LABEL = { auto: 'auto (follows the system)', light: 'light', dark: 'dark' };
 const media = window.matchMedia('(prefers-color-scheme: dark)');
 const listeners = [];
 
@@ -20,10 +23,24 @@ function stored() {
   }
 }
 
+function remember(choice) {
+  try {
+    if (choice === 'auto') window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, choice);
+  } catch {
+    // storage blocked: the choice holds for this visit only
+  }
+}
+
 function apply(choice) {
   if (choice === 'auto') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = choice;
-  for (const b of document.querySelectorAll('[data-themechoice]')) b.setAttribute('aria-pressed', String(b.dataset.themechoice === choice));
+  const button = document.getElementById('themetoggle');
+  if (button) {
+    button.dataset.mode = choice; // which icon shows
+    button.setAttribute('aria-label', `Color theme: ${LABEL[choice]}. Click for ${LABEL[ORDER[(ORDER.indexOf(choice) + 1) % 3]]}.`);
+    button.title = `Color theme: ${LABEL[choice]}`;
+  }
   for (const f of listeners) f(activeTheme());
 }
 
@@ -32,23 +49,14 @@ export function onThemeChange(f) {
   listeners.push(f);
 }
 
-// Wire the three buttons and apply the remembered choice.
+// Wire the button and apply the remembered choice.
 export function setupThemeSwitch() {
-  for (const b of document.querySelectorAll('[data-themechoice]')) {
-    b.addEventListener('click', () => {
-      try {
-        if (b.dataset.themechoice === 'auto') window.localStorage.removeItem(KEY);
-        else window.localStorage.setItem(KEY, b.dataset.themechoice);
-      } catch {
-        // storage blocked: the choice holds for this visit only
-      }
-      apply(b.dataset.themechoice);
-    });
-  }
+  const button = document.getElementById('themetoggle');
+  button.addEventListener('click', () => {
+    const next = ORDER[(ORDER.indexOf(button.dataset.mode || 'auto') + 1) % ORDER.length];
+    remember(next);
+    apply(next);
+  });
   media.addEventListener('change', () => { if (!document.documentElement.dataset.theme) apply('auto'); });
   apply(stored());
 }
-
-// Apply the remembered choice before the first paint (called from the module's top level).
-const early = stored();
-if (early !== 'auto') document.documentElement.dataset.theme = early;

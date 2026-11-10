@@ -109,21 +109,23 @@ function blur(map, n, sigma) {
   return pass(pass(map, true), false);
 }
 
-// Star maps of the subsample, young (age < 100 Myr) and old (> 1 Gyr), as observed at opacity k: each particle carries
-// its mass (weights per age bin) times exp(-k tau).  Returned with the intrinsic peak, so that dimming shows.
-export function observedStarMaps(P, tau, weights, k, n, sigma = 1.2) {
-  const maps = { young: [new Float64Array(n * n), new Float64Array(n * n)], old: [new Float64Array(n * n), new Float64Array(n * n)] };
-  for (let i = 0; i < P.n; i++) { // one pass over the particles
-    const group = P.logAge[i] < 8 ? maps.young : P.logAge[i] > 9 ? maps.old : null;
+// Smooth transmission maps of the young (< 100 Myr) and old (> 1 Gyr) stars at opacity k: the blurred map of
+// mass x exp(-k tau) over the blurred map of mass (1 where there are no stars), one pass over the particles.
+export function transmissionMaps(P, tau, weights, k, n, sigma = 3) {
+  const sums = { young: [new Float64Array(n * n), new Float64Array(n * n)], old: [new Float64Array(n * n), new Float64Array(n * n)] };
+  for (let i = 0; i < P.n; i++) {
+    const group = P.logAge[i] < 8 ? sums.young : P.logAge[i] > 9 ? sums.old : null;
     if (!group) continue;
     const mass = weights[P.bin[i]];
-    group[0][P.pixel[i]] += mass; // intrinsic
-    group[1][P.pixel[i]] += mass * Math.exp(-k * tau[i]); // seen through its column
+    group[0][P.pixel[i]] += mass;
+    group[1][P.pixel[i]] += mass * Math.exp(-k * tau[i]);
   }
   const out = {};
-  for (const [name, [intrinsic, observed]] of Object.entries(maps)) {
-    const peak = Math.max(...blur(intrinsic, n, sigma));
-    out[name] = { map: blur(observed, n, sigma), peak };
+  for (const [name, [all, seen]] of Object.entries(sums)) {
+    const a = blur(all, n, sigma);
+    const b = blur(seen, n, sigma);
+    const floor = 1e-6 * Math.max(...a);
+    out[name] = a.map((v, q) => (v > floor ? b[q] / v : 1));
   }
   return out;
 }

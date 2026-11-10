@@ -9,16 +9,12 @@ import { sfhControls, slider } from './controls.js';
 import { binWeights, defaultSfh, sfhFromUrl, sfhToUrl } from './sfh.js';
 import { drawSfhPanel } from './sfh_panel.js';
 import * as tg from './toy_galaxy.js';
+import {
+  AGE_TICKS, FUV_INV, INV_LIM, INV_TICKS, LAM_LABEL, MARKS, TAU_LIM, V_INV, Y_CURVES, kShow, markLines, markNotes,
+} from './axes.js';
 
 const A_MAX = 3; // top of the color range of the attenuation maps [mag], as the paper
-const Y_MAX = 5; // height of the extinction and attenuation-curve panels, as the paper
-const INV_LIM = [0.3, 8]; // the paper's 1/lambda range
-const LAM_LABEL = '1/*λ* [μm^{−1}]';
 const AGE_LABEL = 'age *t*';
-const AGE_TICKS = [[6, '1 Myr'], [7, '10 Myr'], [8, '100 Myr'], [9, '1 Gyr'], [10, '10 Gyr']].map(([v, label]) => ({ v, label }));
-const V_INV = 1 / 0.551; // V of Figure 2 [1/um]
-const FUV_INV = 1 / 0.1528; // GALEX FUV
-const MARKS = [['V', V_INV, 'mark-v'], ['UV bump', 1 / 0.2175, 'mark-bump'], ['FUV', FUV_INV, 'mark-fuv']]; // name, 1/lambda, class
 const PAPER_MARKERS = [4, 34]; // the age bins of the paper's 3 Myr and 3 Gyr slices
 const MARGIN_LEFT = 68; // room for the age labels
 const N_BINS = 40; // age bins of the synthetic galaxy
@@ -61,7 +57,7 @@ export function createSyntheticTab(data, notify = () => {}) {
   const MW = data.grains.MW;
   const kPaper = m.effectiveOpacity(MW, lam, 0, 1); // the extinction curve of the paper (eta = 0, f_C = 1)
   const paperState = () => ({ eta: 0, f_C: 1, sfh: defaultSfh('exp'), markers: [...PAPER_MARKERS], build: defaultBuild(),
-    mapMode: 'intrinsic', cursorInv: null, cursorBin: null, pinned: null }); // everything the reset restores
+    mapMode: 'observed', cursorInv: null, cursorBin: null, pinned: null }); // everything the reset restores
   let state = paperState();
   let geom = {};
   let pending = false;
@@ -221,11 +217,9 @@ export function createSyntheticTab(data, notify = () => {}) {
     drawStarMaps(c);
     const kCur = state.cursorInv !== null ? m.interp(state.cursorInv, inv, c.kh) : null;
     const lamLines = state.cursorInv !== null ? [{ x: state.cursorInv, cls: 'v-cursor' }] : [];
-    const markLines = MARKS.map(([, x, cls]) => ({ x, cls: `v-mark ${cls}` }));
-    const markNotes = MARKS.map(([name, x, cls], i) => ({ x, py: 0.06 + 0.075 * i, anchor: i === 1 ? 'end' : 'start', text: i === 1 ? `${name} ` : ` ${name}`, cls }));
-    const kShow = Math.min(Math.max(Math.ceil(Math.max(...c.kh.filter((_, j) => inv[j] <= 8)) + 0.2), 4), G.k_max); // opacity range of (c)
+    const kTop = kShow(c.kh, inv, G.k_max); // opacity range of (c), by the same rule as the other tab
     const lamNote = state.cursorInv !== null ? [{ px: 0.97, py: 0.94, anchor: 'end', cls: 'cursor', text: `*λ* = ${Math.round(1e4 / state.cursorInv)} Å` }] : [];
-    const yTop = Math.max(Y_MAX, niceMax(Math.max(...c.kh) * 1.04));
+    const yTop = Math.max(Y_CURVES, niceMax(Math.max(...c.kh.filter((_, j) => inv[j] >= INV_LIM[0])) * 1.04));
 
     // the star formation history, with the two ages and the age bins that sample it
     geom.s = drawSfhPanel($('#gs'), state.sfh, {
@@ -237,16 +231,16 @@ export function createSyntheticTab(data, notify = () => {}) {
     // (a) the extinction curve (or the effective opacity when eta or f_C differ from the paper's)
     const changed = state.eta !== 0 || state.f_C !== 1;
     geom.a = drawPlot($('#ga'), {
-      xlim: INV_LIM, ylim: [0, yTop], xticks: [1, 2, 3, 4, 5, 6, 7, 8],
-      xlabel: LAM_LABEL, ylabel: '*κ̂*_{λ} = *κ*_{λ}/*κ*_{V}', vlines: [...markLines, ...lamLines],
+      xlim: INV_LIM, ylim: [0, yTop], xticks: INV_TICKS,
+      xlabel: LAM_LABEL, ylabel: '*κ̂*_{λ} = *κ*_{λ}/*κ*_{V}', vlines: [...markLines(), ...lamLines],
       series: [...(changed ? [{ x: inv, y: kPaper, cls: 'l-ref' }] : []), { x: inv, y: c.kh, cls: 'l-ink' }],
-      notes: [...markNotes, ...lamNote],
+      notes: [...markNotes(), ...lamNote],
     });
 
     // (b) P(tau_V | t), each row scaled to its peak
     const bands = kCur ? [{ from: 0, to: Math.min(1 / kCur, tauHi), cls: 'band-cursor-strong' }] : [];
     geom.b = drawPlot($('#gb'), {
-      xlim: [tauLo, tauHi], ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT, xticks: [0, 2, 4, 6, 8],
+      xlim: TAU_LIM, ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT, xticks: [0, 2, 4, 6, 8],
       xlabel: 'V-band optical depth *τ*_{V}', ylabel: AGE_LABEL,
       images: [{ href: c.pics.p, x0: tauLo, x1: tauHi, y0: ltLo, y1: ltHi }], bands, hlines: ageLines(),
       notes: kCur ? [{ x: Math.min(1 / kCur, tauHi), py: 0.06, cls: 'cursor', anchor: 1 / kCur > tauHi * 0.6 ? 'end' : 'start', text: `  *τ*_{V} < 1/*κ̂*_{λ}  ` }] : [],
@@ -254,7 +248,7 @@ export function createSyntheticTab(data, notify = () => {}) {
 
     // (c) the transform T(k, t) as attenuation, with the opacities of the marked wavelengths
     geom.c = drawPlot($('#gc'), {
-      xlim: [0, kShow], ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT,
+      xlim: [0, kTop], ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT,
       xlabel: 'opacity *κ̂*', ylabel: AGE_LABEL,
       images: [{ href: c.pics.ak, x0: 0, x1: G.k_max, y0: ltLo, y1: ltHi }], hlines: ageLines(),
       vlines: [...MARKS.map(([, x, cls]) => ({ x: m.interp(x, inv, c.kh), cls: `v-mark ${cls}` })),
@@ -263,18 +257,18 @@ export function createSyntheticTab(data, notify = () => {}) {
 
     // (d) A_lambda(t) = (c) read at k = k_lambda
     geom.d = drawPlot($('#gd'), {
-      xlim: INV_LIM, ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT, xticks: [1, 2, 3, 4, 5, 6, 7, 8],
+      xlim: INV_LIM, ylim: [ltLo, ltHi], yticks: AGE_TICKS, marginLeft: MARGIN_LEFT, xticks: INV_TICKS,
       xlabel: LAM_LABEL, ylabel: AGE_LABEL,
       images: [{ href: c.image, x0: inv[0], x1: inv[inv.length - 1], y0: ltLo, y1: ltHi }],
-      hlines: ageLines(), vlines: [...markLines, ...lamLines],
+      hlines: ageLines(), vlines: [...markLines(), ...lamLines],
     });
 
     // (e) attenuation curves: two single ages, the galaxy, the extinction curve
     lastPin = { y: c.galaxy, ratio: c.ratioGalaxy };
     const pin = state.pinned;
     geom.e = drawPlot($('#ge'), {
-      xlim: INV_LIM, ylim: [0, yTop], xticks: [1, 2, 3, 4, 5, 6, 7, 8],
-      xlabel: LAM_LABEL, ylabel: '*A*_{λ}/*A*_{V}', vlines: [...markLines, ...lamLines],
+      xlim: INV_LIM, ylim: [0, yTop], xticks: INV_TICKS,
+      xlabel: LAM_LABEL, ylabel: '*A*_{λ}/*A*_{V}', vlines: [...markLines(), ...lamLines],
       series: [
         { x: inv, y: c.kh, cls: 'l-ext' },
         ...state.markers.map((b, i) => ({ x: inv, y: c.ageCurve(b), cls: i === 0 ? 'l-young' : 'l-old' })),
@@ -333,8 +327,8 @@ export function createSyntheticTab(data, notify = () => {}) {
         }
         changes.cursorBin = bin;
       }
-      if (!heat && !sfhPanel && p.x >= INV_LIM[0] && p.x <= 8) changes.cursorInv = p.x; // a wavelength
-      if (name === 'd' && p.x >= INV_LIM[0] && p.x <= 8) changes.cursorInv = p.x;
+      if (!heat && !sfhPanel && p.x >= INV_LIM[0] && p.x <= INV_LIM[1]) changes.cursorInv = p.x; // a wavelength
+      if (name === 'd' && p.x >= INV_LIM[0] && p.x <= INV_LIM[1]) changes.cursorInv = p.x;
       state = { ...state, ...changes };
       schedule();
     };
@@ -357,17 +351,19 @@ export function createSyntheticTab(data, notify = () => {}) {
   }
 
   let starKey = null;
-  function drawStarMaps(c) { // intrinsic (Figure 1), or the subsample as observed at the cursor wavelength (V without one)
+  function drawStarMaps(c) { // as observed at the cursor wavelength (V without one), or without dust (Figure 1)
     const observed = state.mapMode === 'observed';
-    const lamA = state.cursorInv !== null ? 1e4 / state.cursorInv : 1e4 * 0.551;
+    const lamA = state.cursorInv !== null ? 1e4 / state.cursorInv : 5500;
     const k = m.effectiveOpacity(MW, lamA, state.eta, state.f_C);
     const theme = activeTheme();
     const key = observed ? JSON.stringify([state.build, state.sfh, k, theme]) : `intrinsic|${theme}`;
     $('#map-mode-note').textContent = observed
-      ? `As observed at λ = ${Math.round(lamA)} Å${state.cursorInv === null ? ' (V)' : ''}, from 20,000 particles`
-      : 'Intrinsic: all stars, no dust (Figure 1)';
+      ? `Stars as observed at ${Math.round(lamA)} Å${state.cursorInv === null ? ' (V)' : ''}: each map dimmed by the transmission of its stars`
+      : 'Stars without dust: these two maps do not depend on the dust settings (Figure 1).';
     if (key === starKey) return;
     starKey = key;
+    const n = ctx.size;
+    const rows = (flat) => Array.from({ length: n }, (_, i) => Array.from(flat.slice(i * n, (i + 1) * n)));
     if (!observed) {
       for (const name of ['young', 'old']) {
         ctx.intrinsicURL[theme] ??= {};
@@ -376,13 +372,15 @@ export function createSyntheticTab(data, notify = () => {}) {
       }
       return;
     }
-    const maps = tg.observedStarMaps(ctx.particles, subsample(state.build).tau, c.w, k, ctx.size);
-    const n = ctx.size;
+    // the full-resolution picture of Figure 1 times a smooth transmission map from the particle subsample
+    const T = tg.transmissionMaps(ctx.particles, subsample(state.build).tau, c.w, k, n);
     for (const [name, strength] of [['young', 30], ['old', 15]]) { // the stretches of Figure 1
-      const { map, peak } = maps[name];
-      const rows = Array.from({ length: n }, (_, i) => Array.from(map.slice(i * n, (i + 1) * n)));
-      const unit = (v) => Math.asinh((strength * v) / peak) / Math.asinh(strength) / 1.05;
-      $(`#map-${name}`).src = heatmapURL(rows, unit, colormap(name, theme));
+      const stretch = Math.asinh(strength) * 1.05;
+      const flat = ctx.intrinsic[name].flat().map((byte, q) => { // undo the stretch, dim, stretch again
+        const light = Math.sinh((byte / 255) * stretch) / strength; // relative to the peak without dust
+        return Math.asinh(strength * light * T[name][q]) / stretch;
+      });
+      $(`#map-${name}`).src = heatmapURL(rows(flat), (v) => v, colormap(name, theme));
     }
   }
 
@@ -393,7 +391,7 @@ export function createSyntheticTab(data, notify = () => {}) {
     for (const [k, p] of Object.entries(BUILD)) if (Math.abs(state.build[k] - p.def) > 1e-9) out[k] = Number(state.build[k].toPrecision(4));
     if (state.markers[0] !== PAPER_MARKERS[0]) out.m1 = state.markers[0];
     if (state.markers[1] !== PAPER_MARKERS[1]) out.m2 = state.markers[1];
-    if (state.mapMode !== 'intrinsic') out.maps = 'observed';
+    if (state.mapMode !== 'observed') out.maps = 'intrinsic';
     return { ...out, ...sfhToUrl(state.sfh, 'exp') };
   }
 
@@ -406,7 +404,7 @@ export function createSyntheticTab(data, notify = () => {}) {
       const b = Number(q[k]);
       if (Number.isInteger(b) && b >= 0 && b < N_BINS) next.markers[i] = b;
     });
-    if (q.maps === 'observed') next.mapMode = 'observed';
+    if (q.maps === 'intrinsic') next.mapMode = 'intrinsic';
     next.sfh = sfhFromUrl(q, 'exp');
     state = next;
     sync();

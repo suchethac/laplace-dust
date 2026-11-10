@@ -1,17 +1,15 @@
-// fiducial.js: the "Fiducial model" tab.  Holds its parameters, recomputes the chain with model.js on the 300-point
-// grid of the smoothed spectra, and redraws its six panels.
+// fiducial.js: the "Fiducial model" tab, laid out like the Synthetic galaxy tab.  Holds its parameters, recomputes the
+// chain with model.js on the 300-point grid of the smoothed spectra, and redraws the SFH and the five panels of the
+// Figure 2 chain: (a) effective extinction curve, (b) P(tau_V) of the two layers, (c) the transform, (d) A_lambda of
+// younger and older stars, (e) attenuation curves.
 import * as m from './model.js';
 import { drawPlot, niceMax } from './plot.js';
 import { fmtParam, sfhControls, slider } from './controls.js';
 import { T_MAX_YR, defaultSfh, sfhFromUrl, sfhToUrl, sspWeights } from './sfh.js';
 import { drawSfhPanel } from './sfh_panel.js';
+import { INV_LIM, INV_TICKS, LAM_LABEL, TAU_LIM, Y_CURVES, kShow, markLines, markNotes } from './axes.js';
 
-const LAM_LABEL = '1/*λ* [μm^{−1}]'; // inverse wavelength axis, shared by panels (a), (d) and (f)
-const INV_LAM_LIM = [0.8, 8.2]; // 12500 A to 1220 A, with a little room
-const INV_LAM_TICKS = [1, 2, 3, 4, 5, 6, 7, 8];
-const CURVE_RANGE = [1, 8]; // the part of the 0.3 to 8 per micron grid that is drawn
-const K_MAX = 8; // opacity range of panel (c)
-const TAU_MAX = 6; // column range of panel (b)
+const K_GRID_MAX = 10; // the transform is evaluated to k = 10, as in the Synthetic galaxy tab
 const HALF_COLUMNS = { tau: [0.1, 3.0], weights: [0.5, 0.5] }; // the worked example of Section 2: equal light at two columns
 
 // The sliders: the paper's symbol, a plain name, the range, and what raising it does (defaults come from data.json).
@@ -59,7 +57,7 @@ function gammaDensity(x, tau, theta, weight) {
 export function createFiducialTab(data, notify = () => {}) {
   const inv = data.inv_lam_um; // 0.3 to 8 per micron, increasing
   const lam = inv.map((x) => 1e4 / x);
-  const drawn = inv.map((x) => x >= CURVE_RANGE[0] - 1e-9 && x <= CURVE_RANGE[1] + 1e-9); // points inside the plot range
+  const drawn = inv.map((x) => x >= INV_LIM[0] - 1e-9 && x <= INV_LIM[1] + 1e-9); // points inside the plot range
   const invDrawn = inv.filter((_, j) => drawn[j]);
   const clip = (y) => y.filter((_, j) => drawn[j]);
   const landmarkNames = Object.keys(data.landmarks_A);
@@ -138,12 +136,15 @@ export function createFiducialTab(data, notify = () => {}) {
     const ro = m.readouts(inv, A, kLand, p, data.ssp.age_yr, data.ssp.L_smooth, w);
     const td = m.transmissionDiffuse(k, p);
     const lines = m.transmissionLines(k, p);
-    const kGrid = Array.from({ length: 161 }, (_, i) => (i * K_MAX) / 160); // opacity axis of panel (c)
+    const kGrid = Array.from({ length: 201 }, (_, i) => (i * K_GRID_MAX) / 200); // opacity axis of panel (c)
+    const [aYoungV, aOldV] = [m.attenuation(m.transmissionLines([1], p))[0], m.attenuation(m.transmissionDiffuse([1], p))[0]];
     return {
       p, k, kExt, kLand, grains, ro, A,
       curve: A.map((a) => a / ro.A_V), // A_lambda / A_V
       aYoung: m.attenuation(lines), // stars younger than t_bc
       aOld: m.attenuation(td), // older stars
+      youngCurve: m.attenuation(lines).map((a) => a / aYoungV), // A_lambda / A_V of the stars younger than t_bc
+      oldCurve: m.attenuation(td).map((a) => a / aOldV), // and of the older stars
       kGrid,
       aKd: m.attenuation(m.transmissionDiffuse(kGrid, p)), // panel (c), diffuse layer
       aKlines: m.attenuation(m.transmissionLines(kGrid, p)), // panel (c), both layers
@@ -155,7 +156,8 @@ export function createFiducialTab(data, notify = () => {}) {
   // ------------------------------------------------------------ panels
   function panelB(c, kCur) {
     const s = state;
-    const x = Array.from({ length: 721 }, (_, i) => (i * TAU_MAX) / 720);
+    const TAU_MAX = TAU_LIM[1];
+    const x = Array.from({ length: 961 }, (_, i) => (i * TAU_MAX) / 960);
     const series = [];
     const stems = [];
     const notes = [];
@@ -186,7 +188,7 @@ export function createFiducialTab(data, notify = () => {}) {
     }
     const yMax = Math.min(niceMax(peak * 1.08, 1), 8); // very narrow distributions run off the top
     if (stemLabel !== null) { // the label sits just above the arrow head, clear of the distributions
-      notes.push({ x: -0.1, y: Math.min(stemLabel, yMax * 0.86) + yMax * 0.06, text: `*f*_{u} = ${fmtParam(stemLabel)}`, cls: 'layer-d' });
+      notes.push({ x: -0.15, y: Math.min(stemLabel, yMax * 0.86) + yMax * 0.06, text: `*f*_{u} = ${fmtParam(stemLabel)}`, cls: 'layer-d' });
     }
     const bands = [];
     if (kCur) {
@@ -195,15 +197,15 @@ export function createFiducialTab(data, notify = () => {}) {
       notes.push({ x: Math.min(edge, TAU_MAX), y: yMax * 0.9, text: `  *τ*_{V} < 1/*κ̂*_{λ} = ${fmt(edge)}  `, cls: 'cursor', anchor: edge > TAU_MAX * 0.55 ? 'end' : 'start' });
     }
     return drawPlot($('#fb'), {
-      xlim: [-0.15, TAU_MAX], ylim: [0, yMax], xticks: [0, 1, 2, 3, 4, 5, 6],
+      xlim: [-0.2, TAU_MAX], ylim: [0, yMax], xticks: [0, 2, 4, 6, 8],
       xlabel: 'V-band optical depth *τ*_{V}', ylabel: '*P*(*τ*_{V})', bands, series, stems, notes,
     });
   }
 
-  function panelE(c) { // the star formation history
+  function panelS(c) { // the star formation history, with t_bc
     $('#ro-young1500').textContent = fmt(c.ro.young1500);
     $('#ro-youngV').textContent = fmt(c.ro.youngV);
-    return drawSfhPanel($('#fe'), state.sfh, { xlim: [6, Math.log10(T_MAX_YR)], tbc: Math.log10(state.t_bc) });
+    return drawSfhPanel($('#fs'), state.sfh, { xlim: [6, Math.log10(T_MAX_YR)], tbc: Math.log10(state.t_bc) });
   }
 
   function render() {
@@ -211,62 +213,54 @@ export function createFiducialTab(data, notify = () => {}) {
     if (!visible) return;
     const c = compute(state);
     const kCur = state.cursor ? m.effectiveOpacity(c.grains, state.cursor, state.eta, state.f_C) : null;
-    const cursorLines = state.cursor ? [{ x: 1e4 / state.cursor, cls: 'v-cursor' }] : [];
-    const yTop = niceMax(Math.max(...clip(c.k), ...clip(c.kExt), ...clip(c.curve).filter(Number.isFinite)) * 1.04, 5);
-    const lamNote = state.cursor ? [{ px: 0.97, py: 0.08, anchor: 'end', cls: 'cursor', text: `*λ* = ${Math.round(state.cursor)} Å` }] : [];
+    const lamLines = state.cursor ? [{ x: 1e4 / state.cursor, cls: 'v-cursor' }] : [];
+    const yTop = Math.max(Y_CURVES, niceMax(Math.max(...clip(c.k), ...clip(c.kExt)) * 1.04)); // as the other tab
+    const lamNote = state.cursor ? [{ px: 0.97, py: 0.94, anchor: 'end', cls: 'cursor', text: `*λ* = ${Math.round(state.cursor)} Å` }] : [];
+    const kTop = kShow(c.k, inv); // opacity range of (c), by the same rule as the other tab
 
-    geom.a = drawPlot($('#fa'), { // (a) grains
-      xlim: INV_LAM_LIM, ylim: [0, yTop], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*κ̂*_{λ} = *κ*_{λ}/*κ*_{V}',
-      vlines: cursorLines,
+    geom.s = panelS(c);
+
+    geom.a = drawPlot($('#fa'), { // (a) the effective extinction curve, with the extinction curve (eta = 0)
+      xlim: INV_LIM, ylim: [0, yTop], xticks: INV_TICKS, xlabel: LAM_LABEL, ylabel: '*κ̂*_{λ} = *κ*_{λ}/*κ*_{V}',
+      vlines: [...markLines(), ...lamLines],
       series: [{ x: invDrawn, y: clip(c.kExt), cls: 'l-ext' }, { x: invDrawn, y: clip(c.k), cls: 'l-ink' }],
-      notes: state.cursor ? [...lamNote, { px: 0.97, py: 0.17, anchor: 'end', cls: 'cursor', text: `*κ̂*_{λ} = ${fmt(kCur)}` }] : [],
+      notes: [...markNotes(), ...lamNote],
     });
 
-    geom.b = panelB(c, kCur); // (b) geometry
+    geom.b = panelB(c, kCur); // (b) the columns of the two layers
 
-    // (c) the transform in opacity space, with the opacities of V, 2175 A and 1500 A
-    const aMaxC = niceMax(Math.max(...c.aKlines.filter(Number.isFinite)) * 1.05, 1);
-    const marks = [['V', 1], ['2175 Å', m.effectiveOpacity(c.grains, 2175, state.eta, state.f_C)],
-      ['1500 Å', m.effectiveOpacity(c.grains, 1500, state.eta, state.f_C)]].sort((u, v) => u[1] - v[1]);
-    const notesC = [];
-    let lastX = -1;
-    let row = 0;
-    for (const [name, kk] of marks) { // label the landmark opacities, staggered when they crowd
-      row = (kk - lastX) / K_MAX < 0.2 ? row + 1 : 0; // closer than a label width: next row down
-      lastX = kk;
-      notesC.push({ x: kk, py: 0.07 + 0.08 * row, anchor: 'middle', text: name });
-    }
+    // (c) the transform as attenuation for older and younger stars, with the opacities of the marked wavelengths
+    const inRange = c.kGrid.map((k) => k <= kTop);
+    const aMaxC = niceMax(Math.max(...c.aKlines.filter((v, i) => inRange[i] && Number.isFinite(v))) * 1.05, 1);
     const hl = [];
     if (!c.p.columns && state.f_u > 0 && state.f_u < 1) hl.push({ y: -2.5 * Math.log10(state.f_u), cls: 'l-cap' });
-    if (kCur) notesC.push({ x: Math.min(kCur, K_MAX), py: 0.3, anchor: kCur > K_MAX * 0.6 ? 'end' : 'start', cls: 'cursor', text: `  *λ* = ${Math.round(state.cursor)} Å  ` });
     geom.c = drawPlot($('#fc'), {
-      xlim: [0, K_MAX], ylim: [0, aMaxC], xlabel: 'opacity *κ̂*', ylabel: '−2.5 log_{10} *T*(*κ̂*) [mag]',
-      vlines: [...marks.map(([, kk]) => ({ x: kk, cls: 'v-mark' })), ...(kCur ? [{ x: Math.min(kCur, K_MAX), cls: 'v-cursor' }] : [])],
+      xlim: [0, kTop], ylim: [0, aMaxC], xlabel: 'opacity *κ̂*', ylabel: '−2.5 log_{10} *T*(*κ̂*) [mag]',
+      vlines: [...markLines().map((v) => ({ ...v, x: m.interp(v.x, inv, c.k) })), ...(kCur ? [{ x: Math.min(kCur, kTop), cls: 'v-cursor' }] : [])],
       hlines: hl,
       series: [{ x: c.kGrid, y: c.aKlines, cls: 'l-young-solid' }, { x: c.kGrid, y: c.aKd, cls: 'l-old-solid' }], // what young and old stars see
-      notes: notesC,
     });
 
-    const aMaxD = niceMax(Math.max(...clip(c.aYoung).filter(Number.isFinite)) * 1.04, 1); // (d) per age
+    const aMaxD = niceMax(Math.max(...clip(c.aYoung).filter(Number.isFinite)) * 1.04, 1); // (d) per age group
     geom.d = drawPlot($('#fd'), {
-      xlim: INV_LAM_LIM, ylim: [0, aMaxD], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ} [mag]',
-      vlines: cursorLines,
+      xlim: INV_LIM, ylim: [0, aMaxD], xticks: INV_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ} [mag]',
+      vlines: [...markLines(), ...lamLines],
       series: [{ x: invDrawn, y: clip(c.aYoung), cls: 'l-young-solid' }, { x: invDrawn, y: clip(c.aOld), cls: 'l-old-solid' }],
       notes: lamNote,
     });
 
-    geom.e = panelE(c); // (e) star formation history
-
-    // (f) the galaxy
+    // (e) attenuation curves: the galaxy, the two age groups, the effective extinction curve, Calzetti, the pin
     const noDust = !(c.ro.A_V > 1e-6);
     lastPin = noDust ? null : { y: clip(c.curve), A_V: c.ro.A_V, S: c.ro.S };
     const pin = state.pinned;
-    geom.f = drawPlot($('#ff'), {
-      xlim: INV_LAM_LIM, ylim: [0, yTop], xticks: INV_LAM_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ}/*A*_{V}',
-      vlines: cursorLines,
+    geom.e = drawPlot($('#fe'), {
+      xlim: INV_LIM, ylim: [0, yTop], xticks: INV_TICKS, xlabel: LAM_LABEL, ylabel: '*A*_{λ}/*A*_{V}',
+      vlines: [...markLines(), ...lamLines],
       series: [
         { x: invDrawn, y: clip(c.k), cls: 'l-ext' },
         { x: invDrawn, y: clip(c.calz), cls: 'l-calz' },
+        ...(state.tau_bc > 0 ? [{ x: invDrawn, y: clip(c.youngCurve), cls: 'l-young' }] : []),
+        { x: invDrawn, y: clip(c.oldCurve), cls: 'l-old' },
         ...(pin ? [{ x: invDrawn, y: pin.y, cls: 'l-pin' }] : []),
         ...(noDust ? [] : [{ x: invDrawn, y: clip(c.curve), cls: 'l-galaxy' }]),
       ],
@@ -294,15 +288,15 @@ export function createFiducialTab(data, notify = () => {}) {
   }
 
   // ------------------------------------------------------------ the linked cursor
-  for (const name of ['a', 'd', 'f']) {
+  for (const name of ['a', 'd', 'e']) {
     const svg = $(`#f${name}`);
     const move = (e) => {
       const g = geom[name];
       if (!g) return;
       const box = svg.getBoundingClientRect();
       const x = g.xFromPixel(e.clientX - box.left); // 1/lambda under the pointer
-      if (x < 0.95 || x > 8.05) return; // outside the drawn grid
-      state = { ...state, cursor: 1e4 / Math.min(Math.max(x, 1), 8) };
+      if (x < INV_LIM[0] - 0.05 || x > INV_LIM[1] + 0.05) return; // outside the drawn grid
+      state = { ...state, cursor: 1e4 / Math.min(Math.max(x, INV_LIM[0]), INV_LIM[1]) };
       schedule();
     };
     svg.addEventListener('pointermove', move);
