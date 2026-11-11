@@ -4,8 +4,9 @@ The prediction uses the young stars (younger than 10 Myr) with the full MAPPINGS
 stars, for the TNG50-SKIRT galaxies with gas. Two figures are written. 06_tng50_skirt.pdf shows the best scattering index eta of
 every view against its inclination: circles are star-forming and squares are quiescent, blue is disk and green is spheroid, gray
 marks views with A_V below the dusty limit, open symbols mark a dust-map correlation below 0.95, filled diamonds are the medians
-of all constrained views and open diamonds the medians of the dusty views; the red line and band are the fitted eta against
-cos i with its 68% galaxy-bootstrap range.
+of all constrained views and open diamonds the medians of the dusty views; the red line is the fitted eta = a + b cos i, with
+the darker band the 68% range of the line (galaxy bootstrap) and the lighter band the 68% range of the views, which includes the
+intrinsic scatter and is the sampling prior of the model.
 06_residuals.pdf shows the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent, whiskers
 2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta and extra column x (both fitted to all 16 bands) and
 at eta = 1 with x refitted.
@@ -39,6 +40,8 @@ ETA_MAX = 2.5  # top of the inclination panel
 YLIM = (-0.34, 0.20)  # range of the residual panel
 RESID_NAME = "06_residuals"  # file name of the residual figure
 MS = 4.4  # marker size
+ALPHA_LINE = 0.30  # opacity of the 68 percent band of the line (darker)
+ALPHA_VIEWS = 0.12  # opacity of the 68 percent band of the views (lighter)
 
 
 def draw_boxes(ax, resid, bands, key, offset, color, face):
@@ -90,10 +93,12 @@ def draw_residuals(ax, d, bands):
 
 
 def draw_fit_line(ax, eta_fit):
-    """Draw the fitted eta against inclination with its 68 percent band."""
+    """Draw the fitted eta against inclination with the 68 percent band of the line and the 68 percent band of the views."""
     inc = np.degrees(np.arccos(np.array(eta_fit["band"]["cos_i"])))  # inclination of each point of the fitted line
-    ax.fill_between(inc, eta_fit["band"]["p16"], eta_fit["band"]["p84"], color=FIT_COLOR, alpha=0.18, lw=0,
-                    zorder=1)  # 68 percent band
+    ax.fill_between(inc, eta_fit["predictive"]["p16"], eta_fit["predictive"]["p84"], color=FIT_COLOR, alpha=ALPHA_VIEWS,
+                    lw=0, zorder=1)  # 68 percent of the views, which includes the scatter
+    ax.fill_between(inc, eta_fit["band"]["p16"], eta_fit["band"]["p84"], color=FIT_COLOR, alpha=ALPHA_LINE, lw=0,
+                    zorder=1)  # 68 percent of the line
     ax.plot(inc, eta_fit["band"]["p50"], color=FIT_COLOR, lw=1.4, zorder=4)  # median of the fit
 
 
@@ -130,7 +135,7 @@ def draw_views(ax, d):
     ax.axhspan(*BAND_MIXED, color=COL["aqua"], alpha=0.15, lw=0, zorder=0)  # eta expected for a mixed slab
     ax.axhspan(*BAND_FOREGROUND, color=COL["dust"], alpha=0.2, lw=0, zorder=0)  # eta expected for a foreground layer
     box = dict(fc="white", ec="none", alpha=0.75, pad=0.6)  # white box behind the labels
-    ax.text(1.5, BAND_MIXED[1] + 0.03, "mixed slab", ha="left", va="bottom", fontsize=8, color="#127a54", bbox=box,
+    ax.text(88.5, BAND_MIXED[1] + 0.03, "mixed slab", ha="right", va="bottom", fontsize=8, color="#127a54", bbox=box,
             zorder=6)  # name of the upper band
     ax.text(1.5, BAND_FOREGROUND[0] - 0.03, "foreground layer", ha="left", va="top", fontsize=8, color="#6b5236",
             bbox=box, zorder=6)  # name of the lower band
@@ -148,7 +153,7 @@ def draw_views(ax, d):
 
 
 def views_legend_handles(dusty_av):
-    """Legend entries of the inclination figure: the classes, the gray views, the medians, the fitted line and the fit status."""
+    """Legend entries of the inclination figure: the classes, the gray views, the medians, the fitted line with its two bands and the fit status."""
     dark = COL["ink"]
     disk, spheroid = MORPH_COLORS["disk"], MORPH_COLORS["spheroid"]
     return [
@@ -161,7 +166,9 @@ def views_legend_handles(dusty_av):
         Line2D([], [], marker="D", ls="-", color=dark, ms=5, lw=0.9, label="median, all"),
         Line2D([], [], marker="D", ls="-", color=dark, mfc="white", ms=5, lw=0.9,
                label=rf"median, $A_V\geq{dusty_av:g}$"),
-        Line2D([], [], color=FIT_COLOR, lw=1.4, label=r"$a+b\cos i$, 68%"),
+        Line2D([], [], color=FIT_COLOR, lw=1.4, label=r"$a+b\cos i$"),
+        Patch(fc=FIT_COLOR, alpha=ALPHA_LINE, lw=0, label="68%: line"),
+        Patch(fc=FIT_COLOR, alpha=ALPHA_VIEWS, lw=0, label="68%: views (prior)"),
         Line2D([], [], marker="v", ls="", color=dark, ms=4.6, mew=0, label=r"$\eta$ at 0"),
         Line2D([], [], marker="x", ls="", color=GRAY_POINT, ms=4.2, mew=0.9, label="unconstrained"),
     ]
