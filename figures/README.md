@@ -13,15 +13,15 @@ to better than 1e-7, except the effective extinction curves of Figure 3, which a
 | 2 | from the extinction curve and the geometry to the galaxy attenuation curve | `prep_02_laplace.py` (`toy_galaxy.py`) | none |
 | 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves of WD01 MW grains for scattering indices eta = 0, 0.5, 1 and 1.6, the eta = 0.4 to 1.6 prior band, and the diffusion limit) | `prep_03_grains.py` | none |
 | 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
-| 5 | five views of one galaxy of the TNG50-SKIRT images with the fiducial model inferred per view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
-| 6 | `06_tng50_skirt.pdf`: best scattering index against inclination; `06_residuals.pdf`: residuals in all bands, over the TNG50-SKIRT views | shipped data | the TNG50-SKIRT images |
-| 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6 | shipped data | N18 median attenuation curves and their Figure 9 bands |
+| 5 | five views of one TNG50-SKIRT galaxy (599865): V-band thumbnails and the measured attenuation in all 16 bands with the fiducial model fitted to all 16 bands of each view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
+| 6 | `06_tng50_skirt.pdf`: best scattering index against inclination for 120 views of 24 TNG50-SKIRT galaxies with gas (circles star-forming, squares quiescent, blue disk, green spheroid, gray for A_V below 0.10, open for dust-map correlation below 0.95; medians of all constrained and of the dusty views; the fitted eta against cos i with its 68% band); `06_residuals.pdf`: residuals in all 16 bands at the best eta and extra young-star column and at eta = 1 | shipped data | the TNG50-SKIRT images |
+| 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6, with assumed and with fitted widths | shipped data | N18 median attenuation curves and their Figure 9 bands |
 | 8 | eight literature attenuation curves with fits of three geometries | shipped data | the published parameterizations |
 | 9 | bump strength against slope for the fiducial grains, with KC13 and N18 | shipped data | UniverseMachine SFHs |
 | 10 | one grain model, a diversity of attenuation curves (SFH shapes, stochastic, UniverseMachine, TNG300) | shipped data | SFH libraries |
-| 11 | slope against A_V at z = 0 against Salim et al. (2018) | shipped data | S18 and Trayford et al. (2020) Figure 5 values |
+| 11 | slope against A_V at z = 0 for model populations against Salim et al. (2018), Trayford et al. (2020) and Chevallard et al. (2013) | shipped data | S18 and Trayford et al. (2020) Figure 5 values |
 | 12 | examples of P(tau_V) and the attenuation curves they give | `prep_12_ptau.py` | none |
-| 13 | the V-weighted column distribution of one galaxy at two inclinations | shipped data | TNG50-SKIRT particle data |
+| 13 | attenuation of one TNG50-SKIRT view (galaxy 599865, view O4, i = 84 deg) predicted from its V-weighted dust column distribution at the eta fitted to all 16 bands, with the measured attenuation, the column histogram and a moment-matched gamma distribution | shipped data | TNG50-SKIRT particle data |
 | 14 | Monte Carlo slabs against the effective absorption; best eta against inclination | `prep_14_scatter.py` (`montecarlo_slab.py`) | none |
 
 File numbers follow the order of the manuscript when the figures were ported; the published paper may number its figures differently, so refer to the content column.

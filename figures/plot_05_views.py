@@ -1,7 +1,7 @@
 """Figure 5 (fig:views): the measured attenuation of five views of one TNG50-SKIRT galaxy with the fiducial-model fit.
 
 Galaxy 599865 is shown from five viewing directions, ordered by inclination. The lower panel shows A_lambda against wavelength:
-dots are the measured band attenuation (A_corr) in the bands used for the fit, lines are the fitted fiducial-model attenuation
+dots are the measured band attenuation (A_corr) in all 16 bands, which are all fitted; lines are the fitted fiducial-model attenuation
 curves. When the file 05_views_thumbnails.npz is present next to the data, a row of V-band thumbnails of the views is drawn
 above the panel.
 Reads laplace_dust/data/figdata/05_views.json (and, optionally, 05_views_thumbnails.npz).
@@ -78,7 +78,7 @@ def main(show: bool = False) -> str:
         for band in v["bands"]:
             if band["fitted"]:
                 ax.plot(band["pivot_A"] / 1e4, band["A"], "o", ms=3.0, color=colors[k], mfc=colors[k], mew=0.7,
-                        zorder=3)  # measured attenuation in a band used for the fit
+                        zorder=3)  # measured attenuation in a fitted band
     ax.set_xscale("log")  # wavelength on a log axis
     ax.set_xlim(0.13, 2.5)
     ax.set_ylim(YMIN, YMAX)

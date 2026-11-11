@@ -1,16 +1,19 @@
 """Figure 6 (fig:tng50_skirt): the dust column prediction compared with the TNG50-SKIRT images.
 
-The prediction uses the young stars with the full MAPPINGS template ratio, for 23 galaxies with gas (115 views).
-Two figures are written. 06_tng50_skirt.pdf shows the best eta of every view against its inclination.
-06_residuals.pdf shows the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent,
-whiskers 2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta (fitted to V r I J H Ks B R)
-and at eta = 1; bands outside the eta fit are shaded.
+The prediction uses the young stars (younger than 10 Myr) with the full MAPPINGS template ratio and an extra column on those
+stars, for the TNG50-SKIRT galaxies with gas. Two figures are written. 06_tng50_skirt.pdf shows the best scattering index eta of
+every view against its inclination: circles are star-forming and squares are quiescent, blue is disk and green is spheroid, gray
+marks views with A_V below the dusty limit, open symbols mark a dust-map correlation below 0.95, filled diamonds are the medians
+of all constrained views and open diamonds the medians of the dusty views; the red line and band are the fitted eta against
+cos i with its 68% galaxy-bootstrap range.
+06_residuals.pdf shows the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent, whiskers
+2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta and extra column x (both fitted to all 16 bands) and
+at eta = 1 with x refitted.
 Reads laplace_dust/data/figdata/06_tng50_skirt.json.
 """
 import os
 import sys
 
-import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.lines import Line2D
@@ -22,32 +25,20 @@ if HERE not in sys.path:
 from common import COL, grid, load_data, save_fig, style  # noqa: E402
 
 NAME = "06_tng50_skirt"  # figure and data file name
-CLASS_ORDER = ["SF disk", "SF spheroid", "Q disk", "Q spheroid"]  # galaxy classes
-CLASS_COLORS = dict(zip(CLASS_ORDER, [COL["blue"], COL["aqua"], COL["orange"], COL["red"]]))  # one color per class
-BEST_COLOR = COL["ink"]  # color of the best-eta boxes
+MORPH_COLORS = dict(disk=COL["blue"], spheroid=COL["aqua"])  # color by morphology
+SHAPES = dict(SF="o", Q="s")  # marker by star formation activity
+FIT_COLOR = COL["red"]  # fitted eta against cos i
+GRAY_POINT = "#b4b8c0"  # views with A_V below the dusty limit and unconstrained views
+BEST_COLOR = COL["ink"]  # color of the best-fit boxes
 ETA1_COLOR = "#c4c7cc"  # fill of the eta = 1 boxes
 ETA1_EDGE = "#8d929c"  # edge of the eta = 1 boxes
 TOL = 0.02  # shaded band of +-0.02 mag
 BAND_MIXED = (1.06, 1.22)  # eta range of a mixed slab
 BAND_FOREGROUND = (0.64, 0.71)  # eta range of a foreground layer
-ETA_MAX = 3.3  # top of the inclination panel
+ETA_MAX = 2.5  # top of the inclination panel
 YLIM = (-0.34, 0.20)  # range of the residual panel
 RESID_NAME = "06_residuals"  # file name of the residual figure
-MARK = dict(con="o", up="^", down="v", unc="x")  # marker by fit status
-MS = dict(con=4.6, up=5.2, down=5.2, unc=5.0)  # marker sizes
-
-
-def lighten(color, f=0.45):
-    """Mix a color with white."""
-    rgb = np.array(matplotlib.colors.to_rgb(color))
-    return tuple(rgb + (1 - rgb) * f)
-
-
-def status(v):
-    """Fit status of a view: at a bound (up or down), unconstrained, or constrained."""
-    if v["at_bound"]:
-        return "up" if v["best_eta"] > 1 else "down"
-    return "unc" if v["unconstrained"] else "con"
+MS = 4.4  # marker size
 
 
 def draw_boxes(ax, resid, bands, key, offset, color, face):
@@ -68,17 +59,14 @@ def draw_boxes(ax, resid, bands, key, offset, color, face):
                                         shrinkB=0))  # arrow at the axis edge
 
 
-def draw_residuals(ax, d, bands, fit_bands):
-    """Residual figure: the residual of the prediction in every band, at the best eta and at eta = 1."""
+def draw_residuals(ax, d, bands):
+    """Residual figure: the residual of the prediction in every band, at the best eta and x and at eta = 1."""
     resid = d["resid"]
     grid(ax)
     ax.axhspan(-TOL, TOL, color=COL["aqua"], alpha=0.15, lw=0, zorder=0)  # +-0.02 mag band
-    for j, band in enumerate(bands):
-        if band not in fit_bands:
-            ax.axvspan(j - 0.5, j + 0.5, color="#000000", alpha=0.07, lw=0, zorder=0)  # bands outside the eta fit
     ax.axhline(0, color=COL["ink"], lw=0.8, zorder=1)  # zero residual
     draw_boxes(ax, resid, bands, "eta1", 0.19, ETA1_EDGE, ETA1_COLOR)  # residuals at eta = 1
-    draw_boxes(ax, resid, bands, "best", -0.19, BEST_COLOR, BEST_COLOR)  # residuals at the best eta
+    draw_boxes(ax, resid, bands, "best", -0.19, BEST_COLOR, BEST_COLOR)  # residuals at the best eta and x
     ax.set_xticks(range(len(bands)))  # one tick per band
     ax.set_xticklabels(bands, rotation=45, ha="right", rotation_mode="anchor")
     ax.tick_params(axis="x", which="minor", bottom=False, top=False)
@@ -86,70 +74,97 @@ def draw_residuals(ax, d, bands, fit_bands):
     ax.set_ylim(*YLIM)
     ax.set_xlabel("band (increasing wavelength)")
     ax.set_ylabel(r"$A_{\rm pred}-A_{\rm corr}$ [mag]")
-    rms_best = resid["best"]["rms_all_views"]
-    rms_eta1 = resid["eta1"]["rms_all_views"]
-    rms_text = f"rms over the $\\eta$-fit bands:\nbest $\\eta$ {rms_best:.3f} mag, $\\eta=1$ {rms_eta1:.3f} mag"
+    rms_best = resid["best"]["rms_all_bands"]
+    rms_eta1 = resid["eta1"]["rms_all_bands"]
+    rms_text = (f"rms over all 16 bands:\nbest $\\eta$ and $x$ {rms_best:.3f} mag, "
+                f"$\\eta=1$ {rms_eta1:.3f} mag")
     ax.text(0.985, 0.03, rms_text, transform=ax.transAxes, ha="right", va="bottom", fontsize=8,
             bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)  # rms of both fits in the corner
     handles = [  # what each box and shading is
-        Patch(fc=BEST_COLOR, ec=BEST_COLOR, label=r"best $\eta$"),
-        Patch(fc=ETA1_COLOR, ec=ETA1_EDGE, label=r"$\eta=1$"),
+        Patch(fc=BEST_COLOR, ec=BEST_COLOR, label=r"best $\eta$ and $x$"),
+        Patch(fc=ETA1_COLOR, ec=ETA1_EDGE, label=r"$\eta=1$, $x$ refitted"),
         Patch(fc=COL["aqua"], alpha=0.3, lw=0, label=r"$\pm0.02$ mag"),
-        Patch(fc="#000000", alpha=0.12, lw=0, label=r"not in the $\eta$ fit"),
     ]
-    ax.legend(handles=handles, loc="upper right", fontsize=8, ncol=4, columnspacing=0.8, handletextpad=0.4,
+    ax.legend(handles=handles, loc="upper right", fontsize=8, ncol=3, columnspacing=0.8, handletextpad=0.4,
               borderpad=0.3, frameon=True, framealpha=0.95, edgecolor="none")
 
 
+def draw_fit_line(ax, eta_fit):
+    """Draw the fitted eta against inclination with its 68 percent band."""
+    inc = np.degrees(np.arccos(np.array(eta_fit["band"]["cos_i"])))  # inclination of each point of the fitted line
+    ax.fill_between(inc, eta_fit["band"]["p16"], eta_fit["band"]["p84"], color=FIT_COLOR, alpha=0.18, lw=0,
+                    zorder=1)  # 68 percent band
+    ax.plot(inc, eta_fit["band"]["p50"], color=FIT_COLOR, lw=1.4, zorder=4)  # median of the fit
+
+
+def draw_view(ax, v):
+    """Draw one view: unconstrained views as gray crosses, others by class, with open symbols for low map correlation."""
+    activity, morphology = v["cls"].split()  # star formation activity and morphology
+    if v["unconstrained"]:
+        ax.plot(v["inc"], v["best_eta"], "x", ms=4.2, mew=0.9, color=GRAY_POINT, zorder=2)  # unconstrained: a cross
+        return
+    color = MORPH_COLORS[morphology] if v["dusty"] else GRAY_POINT  # gray when A_V is below the dusty limit
+    marker = "v" if v["at_bound"] else SHAPES[activity]  # a triangle at the lower bound
+    if v["low_corr"]:
+        kw = dict(mfc="none", mec=color, mew=0.9)  # open marker for low map correlation
+    else:
+        kw = dict(mfc=color, mec="none", mew=0, alpha=0.9)  # filled marker
+    ax.plot(v["inc"], v["best_eta"], marker, ms=MS, ls="", zorder=3 if v["dusty"] else 2, **kw)  # one view
+
+
+def draw_bin_medians(ax, eta_bins):
+    """Draw the median in each inclination bin: all constrained views (filled) and the dusty views (open)."""
+    for e in eta_bins.values():
+        x_center = 0.5 * (e["lo"] + e["hi"])  # center of the inclination bin
+        for key, shift, face in (("all_constrained", -2.0, COL["ink"]), ("dusty", 2.0, "white")):
+            s = e[key]
+            y_err = [[s["median"] - s["p16"]], [s["p84"] - s["median"]]]  # 16-84 percent range
+            x_err = [[x_center - e["lo"]], [e["hi"] - x_center]] if key == "all_constrained" else None  # bin width
+            ax.errorbar(x_center + shift, s["median"], yerr=y_err, xerr=x_err, fmt="D", color=COL["ink"], ms=6.5,
+                        mfc=face, mec=COL["ink"], mew=1.0, elinewidth=0.9, capsize=2, zorder=5)  # median of the bin
+
+
 def draw_views(ax, d):
-    """Inclination figure: the best eta of every view against its inclination, with the median in inclination bins."""
+    """Inclination figure: the best eta of every view against its inclination, with the medians in inclination bins."""
     grid(ax)
-    ax.axhspan(*BAND_MIXED, color=COL["aqua"], alpha=0.2, lw=0, zorder=0)  # eta expected for a mixed slab
+    ax.axhspan(*BAND_MIXED, color=COL["aqua"], alpha=0.15, lw=0, zorder=0)  # eta expected for a mixed slab
     ax.axhspan(*BAND_FOREGROUND, color=COL["dust"], alpha=0.2, lw=0, zorder=0)  # eta expected for a foreground layer
     box = dict(fc="white", ec="none", alpha=0.75, pad=0.6)  # white box behind the labels
-    ax.text(1.5, np.mean(BAND_MIXED) + 0.03, "mixed slab", ha="left", va="bottom", fontsize=8, color="#127a54",
-            bbox=box, zorder=6)  # name of the upper band
-    ax.text(1.5, np.mean(BAND_FOREGROUND) - 0.04, "foreground layer", ha="left", va="top", fontsize=8, color="#6b5236",
+    ax.text(1.5, BAND_MIXED[1] + 0.03, "mixed slab", ha="left", va="bottom", fontsize=8, color="#127a54", bbox=box,
+            zorder=6)  # name of the upper band
+    ax.text(1.5, BAND_FOREGROUND[0] - 0.03, "foreground layer", ha="left", va="top", fontsize=8, color="#6b5236",
             bbox=box, zorder=6)  # name of the lower band
+    draw_fit_line(ax, d["eta_fit"])  # fitted eta against inclination
     for v in d["views"]:
         if v["best_eta"] is None:
             continue  # views without a fit are not drawn
-        fit_status = status(v)  # constrained, at a bound, or unconstrained
-        color = CLASS_COLORS[v["cls"]]  # color of the galaxy class
-        if fit_status == "unc":
-            kw = dict(color=lighten(color, 0.55) if v["low_corr"] else color, mew=1.1)  # a cross; lighter for low map correlation
-        elif v["low_corr"]:
-            kw = dict(mfc="none", mec=color, mew=0.9)  # open marker for low map correlation
-        else:
-            kw = dict(mfc=color, mec="none", mew=0, alpha=0.9)  # filled marker
-        ax.plot(v["inc"], v["best_eta"], MARK[fit_status], ms=MS[fit_status], ls="", zorder=3, **kw)  # one view
-    for e in d["eta_bins"].values():
-        s = e["not_unconstrained"] if "not_unconstrained" in e else e["constrained"]  # views constrained in this bin
-        x_center = 0.5 * (e["lo"] + e["hi"])  # center of the inclination bin
-        y_err = [[s["median"] - s["p16"]], [s["p84"] - s["median"]]]  # 16-84 percent range
-        x_err = [[x_center - e["lo"]], [e["hi"] - x_center]]  # width of the bin
-        ax.errorbar(x_center, s["median"], yerr=y_err, xerr=x_err, fmt="D", color=COL["ink"], ms=7, mfc=COL["ink"],
-                    elinewidth=0.9, capsize=2, zorder=5)  # median of the bin
+        draw_view(ax, v)
+    draw_bin_medians(ax, d["eta_bins"])
     ax.set_xlim(0, 90)
     ax.set_ylim(-0.1, ETA_MAX)
-    ax.set_yticks([0, 1, 2, 3])
+    ax.set_yticks([0, 1, 2])
     ax.set_xlabel("inclination [deg] (0 = face-on)")
     ax.set_ylabel(r"best-fitting $\eta$")
 
 
-def views_legend_handles():
-    """Legend entries of the inclination figure: the galaxy classes, the bin median and the fit status."""
+def views_legend_handles(dusty_av):
+    """Legend entries of the inclination figure: the classes, the gray views, the medians, the fitted line and the fit status."""
     dark = COL["ink"]
-    handles = [Line2D([], [], marker="o", ls="", color=CLASS_COLORS[c], ms=4.6, mew=0, label=c) for c in CLASS_ORDER]
-    handles += [
-        Line2D([], [], marker="D", ls="-", color=dark, ms=5, lw=0.9, label="median, 16–84%"),
-        Line2D([], [], marker="o", ls="", color=dark, ms=4.6, mew=0, label="constrained"),
-        Line2D([], [], marker="^", ls="", color=dark, ms=5.2, mew=0, label=r"$\eta$ at 3"),
-        Line2D([], [], marker="v", ls="", color=dark, ms=5.2, mew=0, label=r"$\eta$ at 0"),
-        Line2D([], [], marker="x", ls="", color=dark, ms=5, mew=1.1, label="unconstrained"),
-        Line2D([], [], marker="o", ls="", mfc="none", mec=dark, ms=4.6, mew=0.9, label="low map corr. (open)"),
+    disk, spheroid = MORPH_COLORS["disk"], MORPH_COLORS["spheroid"]
+    return [
+        Line2D([], [], marker="o", ls="", color=disk, ms=MS, mew=0, label="SF disk"),
+        Line2D([], [], marker="o", ls="", color=spheroid, ms=MS, mew=0, label="SF spheroid"),
+        Line2D([], [], marker="s", ls="", color=disk, ms=MS, mew=0, label="Q disk"),
+        Line2D([], [], marker="s", ls="", color=spheroid, ms=MS, mew=0, label="Q spheroid"),
+        Line2D([], [], marker="o", ls="", color=GRAY_POINT, ms=MS, mew=0, label=rf"$A_V<{dusty_av:g}$"),
+        Line2D([], [], marker="o", ls="", mfc="none", mec=dark, ms=MS, mew=0.9, label="dust-map corr. $<0.95$"),
+        Line2D([], [], marker="D", ls="-", color=dark, ms=5, lw=0.9, label="median, all"),
+        Line2D([], [], marker="D", ls="-", color=dark, mfc="white", ms=5, lw=0.9,
+               label=rf"median, $A_V\geq{dusty_av:g}$"),
+        Line2D([], [], color=FIT_COLOR, lw=1.4, label=r"$a+b\cos i$, 68%"),
+        Line2D([], [], marker="v", ls="", color=dark, ms=4.6, mew=0, label=r"$\eta$ at 0"),
+        Line2D([], [], marker="x", ls="", color=GRAY_POINT, ms=4.2, mew=0.9, label="unconstrained"),
     ]
-    return handles
 
 
 def main(show: bool = False) -> str:
@@ -157,17 +172,17 @@ def main(show: bool = False) -> str:
     style(legend=8, lw=1.2, size=9, legend_boost=0)  # the paper's style
     d = load_data(NAME)  # residuals and per-view results
     bands = list(d["bands"])  # band names, ordered by wavelength
-    fit_bands = set(d["fit_bands"])  # bands used for the eta fit
     fig2, ax2 = plt.subplots(figsize=(7.1, 2.7))  # residuals in all bands, full width
-    draw_residuals(ax2, d, bands, fit_bands)
+    draw_residuals(ax2, d, bands)
     ax2.tick_params(labelsize=8)  # small tick numbers
     fig2.tight_layout()
     save_fig(fig2, RESID_NAME, show)  # second figure
-    fig, ax = plt.subplots(figsize=(3.4, 3.15))  # best eta against inclination, one column wide
+    fig, ax = plt.subplots(figsize=(3.4, 3.55))  # best eta against inclination, one column wide
     draw_views(ax, d)
     ax.tick_params(labelsize=8)  # small tick numbers
-    ax.legend(handles=views_legend_handles(), loc="lower center", bbox_to_anchor=(0.5, 1.01), fontsize=8, ncol=2,
-              columnspacing=0.7, handletextpad=0.2, labelspacing=0.25, borderpad=0.3, frameon=False)  # legend above
+    ax.legend(handles=views_legend_handles(d["dusty_AV"]), loc="lower center", bbox_to_anchor=(0.5, 1.01),
+              fontsize=7.5, ncol=2, columnspacing=0.7, handletextpad=0.2, labelspacing=0.2, borderpad=0.3,
+              frameon=False)  # legend above
     fig.tight_layout()
     return save_fig(fig, NAME, show)  # first figure
 
