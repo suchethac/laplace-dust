@@ -1,7 +1,7 @@
 """Figure 13 (fig:column_distribution): attenuation of one TNG50-SKIRT view predicted from the dust column distribution.
 
 Shows A_lambda of galaxy 599865, view O4 (inclination 84 deg), at the eta fitted to the measured attenuation A_corr in all 16 bands
-(the extra column on the young stars is zero for this view). Filled circles are the measured A_corr in all 16 bands. The solid line and open squares are the transform of
+(the PDR clearing time of the young stars is fitted per view; 2.5 Myr for this view). Filled circles are the measured A_corr in all 16 bands. The solid line and open squares are the transform of
 the light-weighted dust column histogram, monochromatic and band-integrated. The dashed line and open triangles are the same
 with a moment-matched gamma distribution of optical depth.
 Reads laplace_dust/data/figdata/13_column_distribution.json.

@@ -1,15 +1,15 @@
 """Figure 6 (fig:tng50_skirt): the dust column prediction compared with the TNG50-SKIRT images.
 
-The prediction uses the young stars (younger than 10 Myr) with the full MAPPINGS template ratio and an extra column on those
-stars, for the TNG50-SKIRT galaxies with gas. Two figures are written. 06_tng50_skirt.pdf shows the best scattering index eta of
+The prediction uses the young stars (younger than 10 Myr) with the MAPPINGS III template ratio at a fitted PDR clearing
+time tau_clear (f_PDR = exp(-t / tau_clear)), for the TNG50-SKIRT galaxies with gas. Two figures are written. 06_tng50_skirt.pdf shows the best scattering index eta of
 every view against its inclination: circles are star-forming and squares are quiescent, blue is disk and green is spheroid, gray
 marks views with A_V below the dusty limit, open symbols mark a dust-map correlation below 0.95, filled diamonds are the medians
 of all constrained views and open diamonds the medians of the dusty views; the red line is the fitted eta = a + b cos i, with
 the darker band the 68% range of the line (galaxy bootstrap) and the lighter band the 68% range of the views, which includes the
 intrinsic scatter and is the sampling prior of the model.
 06_residuals.pdf shows the residual A_pred - A_corr in all 16 bands, ordered by wavelength (box 16-84 percent, whiskers
-2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta and extra column x (both fitted to all 16 bands) and
-at eta = 1 with x refitted.
+2.5-97.5 percent; an arrow marks a whisker beyond the axis), at the best eta and tau_clear (both fitted to all 16 bands) and
+at eta = 1 with tau_clear refitted.
 Reads laplace_dust/data/figdata/06_tng50_skirt.json.
 """
 import os
@@ -63,13 +63,13 @@ def draw_boxes(ax, resid, bands, key, offset, color, face):
 
 
 def draw_residuals(ax, d, bands):
-    """Residual figure: the residual of the prediction in every band, at the best eta and x and at eta = 1."""
+    """Residual figure: the residual of the prediction in every band, at the best eta and tau_clear and at eta = 1 with tau_clear refitted."""
     resid = d["resid"]
     grid(ax)
     ax.axhspan(-TOL, TOL, color=COL["aqua"], alpha=0.15, lw=0, zorder=0)  # +-0.02 mag band
     ax.axhline(0, color=COL["ink"], lw=0.8, zorder=1)  # zero residual
     draw_boxes(ax, resid, bands, "eta1", 0.19, ETA1_EDGE, ETA1_COLOR)  # residuals at eta = 1
-    draw_boxes(ax, resid, bands, "best", -0.19, BEST_COLOR, BEST_COLOR)  # residuals at the best eta and x
+    draw_boxes(ax, resid, bands, "best", -0.19, BEST_COLOR, BEST_COLOR)  # residuals at the best eta and tau_clear
     ax.set_xticks(range(len(bands)))  # one tick per band
     ax.set_xticklabels(bands, rotation=45, ha="right", rotation_mode="anchor")
     ax.tick_params(axis="x", which="minor", bottom=False, top=False)
@@ -79,13 +79,13 @@ def draw_residuals(ax, d, bands):
     ax.set_ylabel(r"$A_{\rm pred}-A_{\rm corr}$ [mag]")
     rms_best = resid["best"]["rms_all_bands"]
     rms_eta1 = resid["eta1"]["rms_all_bands"]
-    rms_text = (f"rms over all 16 bands:\nbest $\\eta$ and $x$ {rms_best:.3f} mag, "
+    rms_text = (f"rms over all 16 bands:\nbest $\\eta$ and $\\tau_{{\\rm clear}}$ {rms_best:.3f} mag, "
                 f"$\\eta=1$ {rms_eta1:.3f} mag")
     ax.text(0.985, 0.03, rms_text, transform=ax.transAxes, ha="right", va="bottom", fontsize=8,
             bbox=dict(fc="white", ec="none", alpha=0.85, pad=1.5), zorder=6)  # rms of both fits in the corner
     handles = [  # what each box and shading is
-        Patch(fc=BEST_COLOR, ec=BEST_COLOR, label=r"best $\eta$ and $x$"),
-        Patch(fc=ETA1_COLOR, ec=ETA1_EDGE, label=r"$\eta=1$, $x$ refitted"),
+        Patch(fc=BEST_COLOR, ec=BEST_COLOR, label=r"best $\eta$ and $\tau_{\rm clear}$"),
+        Patch(fc=ETA1_COLOR, ec=ETA1_EDGE, label=r"$\eta=1$, $\tau_{\rm clear}$ refitted"),
         Patch(fc=COL["aqua"], alpha=0.3, lw=0, label=r"$\pm0.02$ mag"),
     ]
     ax.legend(handles=handles, loc="upper right", fontsize=8, ncol=3, columnspacing=0.8, handletextpad=0.4,
