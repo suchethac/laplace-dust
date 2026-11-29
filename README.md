@@ -57,7 +57,9 @@ $$m(t) = m_0\left[(t/1\,{\rm Gyr})^{-\beta} + A_{\rm bc}\,e^{-t/10\,{\rm Myr}}\r
 
 with $\theta_0 = m_0\,(\theta_0/m_0)$ and $R = s_{\rm old}^2/(\theta_0/m_0)$, so that $s_{\rm old}$ is the relative scatter of the
 old-star columns.  The effective opacity is $\hat\kappa_\lambda = \kappa_\lambda(1-\omega_\lambda)^\eta/[\kappa_V(1-\omega_V)^\eta]$ for
-the WD01 grains with the small carbonaceous grains scaled by $f_C$.  The galaxy SED is $L^{\rm obs}_\lambda = \sum_t w_t L_\lambda(t)
+the WD01 grains with the small carbonaceous grains scaled by $f_C$ (the paper's fits interpolate this opacity linearly
+between mixtures tabulated every 0.05 in $f_C$; this package mixes the grains at $f_C$ itself, a difference below
+$1.2\times10^{-4}$ of $\hat\kappa_\lambda$).  The galaxy SED is $L^{\rm obs}_\lambda = \sum_t w_t L_\lambda(t)
 T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation history.
 
 | Parameter | Symbol | Prior | Default | Meaning |
