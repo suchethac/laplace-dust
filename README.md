@@ -75,6 +75,9 @@ T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation his
 The defaults are the joint posterior medians of the paper (`FIDUCIAL`, with the z ~ 0 grains; `FIDUCIAL_Z1` has the z ~ 1
 grains); $s_{\rm old}$ is only bounded from above by the data, and 0.54 is the value drawn in the paper's figures.  The
 priors are the uniform ranges of the paper's table of parameters (`PRIOR_SUPPORT`).
+For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
+$\eta(i) = 0.344 + 0.776\cos i$, with a band of $-0.50/+0.69$ about the line, and a flat prior of 0.1 to 1.6
+when the inclination is unknown.
 
 ## What is here
 
