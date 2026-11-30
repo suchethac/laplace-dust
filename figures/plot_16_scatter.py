@@ -1,4 +1,5 @@
-"""Figure 16 (fig:scatter): the scattering index eta calibrated on Monte Carlo slabs.
+"""Figure 16 (fig:scatter): scattering as an effective absorption, compared with Monte Carlo radiative transfer through
+plane-parallel slabs.
 
 (a) Attenuation curves of plane-parallel slabs from a Monte Carlo radiative transfer with scattering (markers), the curve of the
 effective opacity at the best eta (solid) and at eta = 0 (dotted).  (b) The best eta of each slab against the viewing angle, with

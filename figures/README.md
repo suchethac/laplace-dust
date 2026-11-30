@@ -27,7 +27,7 @@ slightly different text and legend placement. Four figures also have a `prep_<NN
 | 13 | `fig:irxb` | IRX against beta_UV: the fitted model population against data it never saw | no | Takeuchi et al. (2012), Bourne et al. (2017), Heinis et al. (2013) |
 | 14 | `fig:clumps` | the clump family of dust structures | no | none |
 | 15 | `fig:cloud_population` | the clump family built from a population of independent clouds | no | none |
-| 16 | `fig:scatter` | the scattering index eta calibrated on Monte Carlo slabs | yes (`prep_16_scatter.py`, `montecarlo_slab.py`) | none |
+| 16 | `fig:scatter` | scattering as an effective absorption, compared with Monte Carlo radiative transfer through plane-parallel slabs | yes (`prep_16_scatter.py`, `montecarlo_slab.py`) | none |
 | 17 | `fig:effext` | effective extinction curves for the scattering index; `17_effext_grains.pdf` (`fig:grains`): the WD01 grain model | the grain panels (`prep_17_effext.py`) | none |
 | 18 | `fig:column_distribution` | the attenuation of one TNG50-SKIRT image predicted from its particle column, against the measurement | no | TNG50-SKIRT image and particle data |
 | 19 | `fig:joint_contours` | the joint posterior of the shared parameters (the contours are stored, not the chains) | no | KC13 stacks, GSWLC |
