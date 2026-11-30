@@ -91,7 +91,7 @@ def draw_a(ax):
     named = legend(ax, ha, la, title="named SFH", loc="upper left", handlelength=1.1, handletextpad=0.25)  # the history legend
     ax.add_artist(named)  # keep it when the second legend is added
     hr = [Line2D([], [], color=COL["grey"], ls=ls, lw=1.0) for ls in REF_STYLE] + [Line2D([], [], color=COL["ink"], ls="--", lw=1.0)]
-    lr = ["Calzetti (2000)", "SMC bar (Gordon 2003)", "MW (Cardelli 1989)", r"grain curve ($f_{\rm C}$ = %.2f)" % MAIN["f_C"]]
+    lr = ["Calzetti (2000)", "SMC bar (Gordon 2003)", "MW (Cardelli 1989)", r"extinction curve ($f_{\rm C}$ = %.2f)" % MAIN["f_C"]]
     hr += hr_eta  # the band entry
     lr += [r"$\eta$ 0.1$-$1.6, del. $\tau$ = 3 Gyr"]  # its label
     legend(ax, hr, lr, loc="upper left", bbox=(REF_LEG_X, 1.0))  # the reference legend, right of the history legend

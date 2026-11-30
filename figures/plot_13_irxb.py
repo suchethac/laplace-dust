@@ -19,7 +19,6 @@ from common import CAT, PALETTE, grid, load_data, save_fig_exact, style  # noqa:
 NAME = "13_irxb"  # data file and PDF name
 N_MIN = 20  # model bins with fewer galaxies are drawn pale
 PALE_ALPHA = 0.4  # transparency of the pale points
-PROVISIONAL = "model points provisional (current pool)"  # note printed under both panels
 YLIM = (0.3, 1500.0)  # IRX axis limits
 INK, MODEL = PALETTE["ink"], PALETTE["model"]  # black ink and the model colour
 
@@ -105,8 +104,6 @@ for a, xl in ((a1, r"$\beta_\mathrm{GLX}$ (GALEX FUV$-$NUV)"), (a2, r"$\beta_\ma
     a.set_ylim(*YLIM)  # the same range for both panels
     a.set_xlabel(xl)  # x label of the panel
     grid(a)  # light grid behind the data
-a1.text(0.97, 0.03, PROVISIONAL, transform=a1.transAxes, ha="right", va="bottom", fontsize=7, color=PALETTE["ref"], style="italic")  # note
-a2.text(0.03, 0.03, PROVISIONAL, transform=a2.transAxes, ha="left", va="bottom", fontsize=7, color=PALETTE["ref"], style="italic")  # note
 for a in (a1, a2):  # the same y label for both panels
     a.set_ylabel(r"IRX $= L_\mathrm{IR}/L_\mathrm{FUV}$")
 a2.text(0.97, 0.03, f"pale: $<{N_MIN}$ model galaxies", transform=a2.transAxes, ha="right", va="bottom", fontsize=7, color=PALETTE["ref"])  # key for pale points

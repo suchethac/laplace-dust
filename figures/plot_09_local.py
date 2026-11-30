@@ -57,7 +57,7 @@ def draw_sav_panel(ax, D):
     extra = []  # (handle, legend text) of the literature lines
     xs = np.linspace(-1.08, 0.36, 50)  # x values across the panel (clipped by the axes)
     extra.append((ax.plot(xs, np.full_like(xs, Lt["calzetti"]["logS"]), ":", color="#8c510a", lw=1.4, zorder=2)[0],
-                  "Calzetti+00 curve"))  # dotted brown level
+                  "Calzetti+00 attenuation curve"))  # dotted brown level
     lo, hi = np.log10(Lt["sn20"]["AV_range_drawn"])  # the A_V range where the relation is drawn
     xr = np.linspace(lo, hi, 50)  # x values over that range
     extra.append((ax.plot(xr, Lt["sn20"]["a"] + Lt["sn20"]["b"] * xr, "-.", color=PALETTE["ink"], lw=1.1, zorder=3)[0],

@@ -48,7 +48,7 @@ for a, p in zip(axes.ravel(), D["panels"]):  # one panel per law, row by row
 fig.supxlabel(r"$1/\lambda$ [$\mu$m$^{-1}$]", y=0.10 / H, fontsize=9)  # one x label for the whole figure
 fig.supylabel(r"$A_\lambda/A_V$", x=0.02, fontsize=9)  # one y label for the whole figure
 
-handles = [Line2D([], [], color=DATA_C, lw=1.3, label="published curve"),  # legend: the published attenuation curve
+handles = [Line2D([], [], color=DATA_C, lw=1.3, label="published attenuation curve"),  # legend: the published attenuation curve
            Line2D([], [], color=MODEL_C, ls=(0, (4, 2)), lw=1.0, label=r"model fit, $\eta=0.90$")]  # legend: the model fit
 fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1 - H_TOP / H + 0.01), ncol=2, frameon=False,
            fontsize=8, handlelength=2.4, columnspacing=2.0)  # one row above the panels
