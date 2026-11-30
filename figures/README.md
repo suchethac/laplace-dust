@@ -1,31 +1,45 @@
 # The figures of the paper
 
-`sh make_all.sh` recomputes the figures that need only this package and draws all 14 into `output/`
-(about a minute; the Monte Carlo of Figure 14 is most of it). Each figure is a pair of scripts:
-`prep_<NN>_<name>.py` computes the data and writes `output/data/<NN>_<name>.json`; `plot_<NN>_<name>.py` reads the
-shipped `laplace_dust/data/figdata/<NN>_<name>.json` and draws only the shipped data, except that `plot_03_grains.py` evaluates the effective opacity of eq:eta with `laplace_dust.grains.effective_opacity` for its eta sequence, because that equation is what the figure shows. The shipped data are the
-paper's numbers; a recomputed file can be compared with them directly (the six preps here agree with the shipped data
-to better than 1e-7, except the effective extinction curves of Figure 3, which agree to 1e-3).
+`sh make_all.sh` recomputes the figure data that need only this package and draws all 20 figures of the paper (22 PDFs)
+into `output/` (about a minute; the Monte Carlo of Figure 16 is most of it).
 
-| # | What it shows | Prep | Inputs beyond this package |
-|---|---|---|---|
-| 1 | the synthetic two-armed spiral: dust column, young and old stars | `prep_01_schematic.py` (`toy_galaxy.py`) | none |
-| 2 | from the extinction curve and the geometry to the galaxy attenuation curve | `prep_02_laplace.py` (`toy_galaxy.py`) | none |
-| 3 | the WD01 grain model; the script writes two PDFs: `03_grains.pdf` (extinction by population; albedo and asymmetry parameter) and `03_effext.pdf` (the effective extinction curves of WD01 MW grains for scattering indices eta = 0, 0.5, 1 and 1.6, the eta = 0.4 to 1.6 prior band, and the diffusion limit) | `prep_03_grains.py` | none |
-| 4 | the effect of each parameter of the fiducial model, one at a time | `prep_04_params.py` | none |
-| 5 | five views of one TNG50-SKIRT galaxy (599865): V-band thumbnails and the measured attenuation in all 16 bands with the fiducial model fitted to all 16 bands of each view | shipped data | the TNG50-SKIRT images (TNG API key); the V-band thumbnails are drawn only if `05_views_thumbnails.npz` is present |
-| 6 | `06_tng50_skirt.pdf`: best scattering index against inclination for 120 views of 24 TNG50-SKIRT galaxies with gas (circles star-forming, squares quiescent, blue disk, green spheroid, gray for A_V below 0.10, open for dust-map correlation below 0.95; medians of all constrained and of the dusty views; the fitted eta = a + b cos i with the 68% band of the line and the 68% band of the views, which is the sampling prior eta = max(0, a + b cos i + s e) with a = 0.32, b = 1.15, s = 0.29 and e Student-t with 4 degrees of freedom); `06_residuals.pdf`: residuals in all 16 bands at the best eta and tau_clear (PDR clearing time) and at eta = 1 with tau_clear refitted | shipped data | the TNG50-SKIRT images |
-| 7 | populations reproducing the Narayanan et al. (2018) attenuation curves at z = 0, 2, 4, 6, with assumed and with fitted widths | shipped data | N18 median attenuation curves and their Figure 9 bands |
-| 8 | eight literature attenuation curves with fits of three geometries | shipped data | the published parameterizations |
-| 9 | bump strength against slope for the fiducial grains, with KC13 and N18 | shipped data | UniverseMachine SFHs |
-| 10 | one grain model, a diversity of attenuation curves (SFH shapes, stochastic, UniverseMachine, TNG300) | shipped data | SFH libraries |
-| 11 | slope against A_V at z = 0 for model populations against Salim et al. (2018), Trayford et al. (2020) and Chevallard et al. (2013) | shipped data | S18 and Trayford et al. (2020) Figure 5 values |
-| 12 | examples of P(tau_V) and the attenuation curves they give | `prep_12_ptau.py` | none |
-| 13 | attenuation of one TNG50-SKIRT view (galaxy 599865, view O4, i = 84 deg) predicted from its V-weighted dust column distribution at the eta fitted to all 16 bands, with the measured attenuation, the column histogram and a moment-matched gamma distribution | shipped data | TNG50-SKIRT particle data |
-| 14 | Monte Carlo slabs against the effective absorption; best eta against inclination | `prep_14_scatter.py` (`montecarlo_slab.py`) | none |
+Each figure has one plot script, `plot_<NN>_<label>.py`, numbered in the order of the paper. It reads one shipped file,
+`laplace_dust/data/figdata/<NN>_<label>.json`, and draws only what is in it, with the paper's style and colors
+(`style.py`, `palette.py`, `common.py`). Every PDF it writes is the figure as printed in the paper (identical pixels at
+100 dpi). Four figures also have a `prep_<NN>_<label>.py` that recomputes their data with this package and writes
+`output/data/<NN>_<label>.json`, so the shipped numbers can be checked.
 
-File numbers follow the order of the manuscript when the figures were ported; the published paper may number its figures differently, so refer to the content column.
+| # | Label | What it shows | Recomputed here | Inputs beyond this package |
+|---|---|---|---|---|
+| 1 | `fig:schematic` | a synthetic disk galaxy: face-on maps of the dust, the young and the old stars, and an edge-on illustration | the face-on maps (`prep_01_galaxy_age.py`, `toy_galaxy.py`) | none |
+| 2 | `fig:laplace` | from the extinction curve and the optical depth distribution to the galaxy attenuation curve | yes (`prep_02_laplace.py`) | none |
+| 3 | `fig:tng50_skirt_views` | five TNG50-SKIRT images of one galaxy and their measured attenuation with the model prediction | no | TNG50-SKIRT images |
+| 4 | `fig:tng50_skirt` | best scattering index against inclination for the TNG50-SKIRT images; `04_tng50_skirt_residuals.pdf`: the residuals in all bands | no | TNG50-SKIRT images |
+| 5 | `fig:age_columns` | the mean column and the dust-optical-depth fraction of the TNG50 columns against stellar age | no | TNG50 particle data |
+| 6 | `fig:ptau_age` | P(tau_V \| t), the distribution of the V-band optical depth against stellar age, at the final inference | no | none |
+| 7 | `fig:param_intuition` | what each parameter does, for young and old stars | no | none |
+| 8 | `fig:params` | the effect of each parameter, one at a time, on the galaxy attenuation curve | no (see note) | none |
+| 9 | `fig:local` | the UV-optical slope against A_V at z ~ 0 and the slope and bump at z ~ 1, with the joint inference | no | GSWLC (Salim et al. 2016, 2018), KC13 stacks, TNG50-SKIRT, Trayford et al. (2020), Calzetti et al. (2000), Salim & Narayanan (2020) |
+| 10 | `fig:tng_params` | the relative width of the TNG50 views against the joint posterior, and the old-star width | no | TNG50 particle data |
+| 11 | `fig:n18pop` | the population model against the attenuation curves of Narayanan et al. (2018) | no | N18 median attenuation curve and its band |
+| 12 | `fig:sfh` | one dust model under named and stochastic star formation histories, and the scatter of the slope at fixed A_V | no | GSWLC |
+| 13 | `fig:irxb` | IRX against beta_UV: the fitted model population against data it never saw | no | Takeuchi et al. (2012), Bourne et al. (2017), Heinis et al. (2013) |
+| 14 | `fig:clumps` | the clump family of dust structures | no | none |
+| 15 | `fig:cloud_population` | the clump family built from a population of independent clouds | no | none |
+| 16 | `fig:scatter` | the scattering index eta calibrated on Monte Carlo slabs | yes (`prep_16_scatter.py`, `montecarlo_slab.py`) | none |
+| 17 | `fig:effext` | effective extinction curves for the scattering index; `17_effext_grains.pdf` (`fig:grains`): the WD01 grain model | the grain panels (`prep_17_effext.py`) | none |
+| 18 | `fig:column_distribution` | the attenuation of one TNG50-SKIRT image predicted from its particle column, against the measurement | no | TNG50-SKIRT image and particle data |
+| 19 | `fig:joint_contours` | the joint posterior of the shared parameters (the contours are stored, not the chains) | no | KC13 stacks, GSWLC |
+| 20 | `fig:lit` | eight published attenuation curves with the model fit at eta = 0.90 | no | the eight published attenuation curves |
 
-Figures 5, 6, 7, 8, 9, 10, 11 and 13 come from pipelines that need data that
-cannot be shipped (6 GB of TNG50-SKIRT images behind an API key, SFH libraries) or the production code; their data
-ship with provenance in `laplace_dust/data/PROVENANCE.md`.
+The recomputed data agree with the shipped data to better than 1e-7 (Figures 1, 2 and 16) and 3e-4 (the grain panels
+of Figure 17, from the shipped grain tables).
+
+Note on Figure 8: its galaxy attenuation curves are evaluated on a 600-point wavelength grid with the stellar light
+smoothed by 0.01 dex. The package's shipped SSP table is not smoothed, so `laplace_dust.summarize` gives a UV slope
+S = A_1500/A_V about 2% below the figure's for the same parameters and star formation history (0.4% for a 30 Myr burst);
+A_V and the change of S with each parameter agree to better than 1%.
+
+The figures drawn only from shipped data come from pipelines that need data that cannot be shipped (the TNG50-SKIRT
+images behind an API key, the TNG50 particle data) or the joint inference itself. Where every number
+comes from is in `laplace_dust/data/PROVENANCE.md`.

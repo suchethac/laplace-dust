@@ -1,6 +1,6 @@
-"""Recompute the data of Figure 14 (fig:scatter): scattering as an effective absorption.
+"""Recompute the data of Figure 16 (fig:scatter): scattering as an effective absorption.
 
-Writes figures/output/data/14_scatter.json: the Monte Carlo attenuation curves of mixed and screen slabs, the best
+Writes figures/output/data/16_scatter.json: the Monte Carlo attenuation curves of mixed and screen slabs, the best
 effective-absorption fit (scattering index eta*), the eta = 0 extinction treatment, and eta* against inclination.
 """
 import os
@@ -23,7 +23,7 @@ def main():
     runs = montecarlo_slab.fit_eta_orientation_averaged(results)  # the four runs of the figure with their fits
     for run in runs:
         print(run["key"], f"eta* = {run['best_eta']:.2f}")
-    return save_data("14_scatter", dict(inv_lam=1e4 / np.array(results["lams"]), runs=runs))
+    return save_data("16_scatter", dict(inv_lam=1e4 / np.array(results["lams"]), runs=runs))
 
 
 if __name__ == "__main__":

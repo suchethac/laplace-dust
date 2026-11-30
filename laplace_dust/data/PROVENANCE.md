@@ -39,27 +39,38 @@ MIST isochrones (Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 201
 
 ## Figure data (`figdata/`)
 
-One JSON file per manuscript figure, `<number>_<label>.json`, written by the `prep_*` scripts of the paper's
-analysis and copied here, with a few keys and strings renamed to the paper's final vocabulary. Every number in these
-files was computed by the authors, with this model or as stated below;
-where a figure compares with published work, the published values entered as follows.
+One JSON file per figure of the paper, `<NN>_<label>.json`, numbered in the order of the paper. Each holds exactly what
+its plot script draws: the figure data written by the paper's analysis, and, where the paper's plot script computes
+from larger inputs (posterior chains, image cubes, data tables), only the numbers it draws, computed the same way.
+The authors exported them from the paper's analysis, with working labels renamed to the paper's vocabulary; every
+plot script reproduces its figure as printed. Every number was computed by the authors, with this model or as stated
+below; where a figure compares with published work, the published values entered as listed.
+
+The joint inference is the posterior of the paper (four chains, 230400 samples after burn-in, the z ~ 0 f_C prior from
+0); the defaults of this package (`FIDUCIAL`) are its medians.
 
 | File | Figure | Computed from | Published inputs |
 |---|---|---|---|
-| `01_schematic` | 1 | the synthetic galaxy of `figures/toy_galaxy.py` and the reduced SSP table (recomputable here) | none |
-| `02_laplace` | 2 | the same synthetic galaxy, WD01 MW grains (recomputable here) | none |
-| `03_grains` | 3 | the shipped WD01 tables (recomputable here) | Draine's tabulated MW and SMC-bar extinction curves enter only as a check |
-| `04_params` | 4 | the fiducial model on a 1 Gyr constant SFH (recomputable here) | none |
-| `05_views` | 5 | the fiducial model fitted to all 16 bands of each of five views of galaxy 599865 of the TNG50-SKIRT images (Baes et al. 2024), THEMIS grains (Jones et al. 2013, 2017) | band attenuation measured on the public TNG50-SKIRT images; the images themselves are not shipped (a TNG API key is needed to download them) |
-| `06_tng50_skirt` | 6 | particle-column predictions for 120 views of 24 TNG50-SKIRT galaxies, scattering index and the MAPPINGS III PDR clearing time tau_clear of stars younger than 10 Myr (the images use 3 Myr), fitted per view to all 16 bands; `eta_fit` holds the line eta = 0.32 + 1.15 cos i with its 68% band, the sampling prior (s = 0.29, Student-t, nu = 4) and the 68% band of the views | same as above |
-| `07_n18pop` | 7 | populations of the two-population form compared with the attenuation curves of Narayanan et al. (2018) | the N18 median attenuation curves and the bands of their Figure 9 (values read from the published figure) |
-| `08_fits` | 8 | fits of the single-population, fiducial and SMC-bar geometries to eight published attenuation curves | Calzetti et al. (2000), Kriek & Conroy (2013), Reddy et al. (2015), Narayanan et al. (2018), Battisti et al. (2016, 2017), Conroy et al. (2010), Shivaei et al. (2020), Lo Faro et al. (2017), as published parameterizations |
-| `09_kc` | 9 | bump strength against slope for the fiducial grains over SFH libraries and drawn geometries | the Kriek & Conroy (2013) relation; N18 points |
-| `10_sfh` | 10 | the fiducial grains with five SFH shapes, stochastic SFHs, UniverseMachine (Behroozi et al. 2019) and IllustrisTNG300 SFHs | SFH libraries derived by the authors from those simulations |
-| `11_local` | 11 | z = 0 populations with the fiducial and the S18 priors | the slope against A_V of Salim et al. (2018, their Figure 5) and Trayford et al. (2020, their Figure 5), values read from the published figures |
-| `12_ptau` | 12 | four analytic column distributions and their attenuation curves (recomputable here) | none |
-| `13_column_distribution` | 13 | the V-band-weighted dust column distribution of TNG50-SKIRT galaxy 599865, view O4 (i = 84 deg), by stellar age group, with the attenuation it predicts at the scattering index fitted to all 16 bands (eta = 0.56, tau_clear = 2.5 Myr) | particle data of the TNG50-SKIRT release |
-| `14_scatter` | 14 | Monte Carlo multiple scattering in plane-parallel slabs with the WD01 MW albedo and asymmetry (recomputable here) | none |
+| `01_galaxy_age` | 1 | the synthetic galaxy of `figures/toy_galaxy.py` (face-on maps recomputable here); the edge-on panel is an illustration composed from seeded random fields and ships as the drawn image | none |
+| `02_laplace` | 2 | the same synthetic galaxy with WD01 MW grains (recomputable here) | none |
+| `03_tng50_skirt_views` | 3 | five images of TNG50 galaxy 599865 from the TNG50-SKIRT radiative transfer, the measured attenuation in all bands, and the model prediction from the particle column at the scattering index of the joint inference; the thumbnails ship as the drawn 8-bit images | the TNG50-SKIRT images (Baes et al. 2024, A&A 683, A181) of TNG50 (Nelson et al. 2019; Pillepich et al. 2019) |
+| `04_tng50_skirt` | 4 | the best scattering index and the band residuals for the TNG50-SKIRT images with dust | the TNG50-SKIRT images (Baes et al. 2024) |
+| `05_age_columns` | 5 | the mean column and the dust-optical-depth fraction of the TNG50 columns against stellar age, with the model's m(t) | TNG50 particle data (Nelson et al. 2019) with the dust model of Baes et al. (2024) |
+| `06_ptau_age` | 6 | P(tau_V \| t) of the model at the posterior medians, s_old drawn at 0.54 | none |
+| `07_param_intuition` | 7 | the model's column distributions for young and old stars, one parameter at a time | none |
+| `08_params` | 8 | galaxy attenuation curves of the model, one parameter at a time, on a 600-point grid with the stellar light smoothed by 0.01 dex | none |
+| `09_local` | 9 | the joint inference against the z ~ 0 and z ~ 1 data, with model populations | GSWLC (Salim et al. 2016, 2018), the KC13 stacks (Kriek & Conroy 2013), the TNG50-SKIRT images, EAGLE-SKIRT (Trayford et al. 2020), Calzetti et al. (2000), Salim & Narayanan (2020) |
+| `10_tng_params` | 10 | the relative width of the 186 dusty TNG50 views and the percentiles of the joint posterior | TNG50 particle data (Nelson et al. 2019) with the dust model of Baes et al. (2024) |
+| `11_n18pop` | 11 | model populations at the N18 grains (f_C = 1) | the median attenuation curve of Narayanan et al. (2018) and its band, as read by the authors |
+| `12_sfh` | 12 | the model at the reference geometry under named and stochastic star formation histories, and the scatter of the slope at fixed A_V | GSWLC (Salim et al. 2016, 2018) |
+| `13_irxb` | 13 | the model population of the joint inference, held out from the fit | Takeuchi et al. (2012, Table 1), Bourne et al. (2017, Fig. 14), Heinis et al. (2013, Table A2) |
+| `14_clumps` | 14 | column distributions, unobscured fractions and attenuation curves of the clump family | none |
+| `15_cloud_population` | 15 | the clump family from a population of independent clouds (analytic and Monte Carlo) | none |
+| `16_scatter` | 16 | Monte Carlo multiple scattering in plane-parallel slabs with the WD01 MW albedo and asymmetry (recomputable here) | none |
+| `17_effext` | 17 | effective extinction curves of the scattering index and the WD01 grain model (grain panels recomputable here) | Draine's tabulated MW and SMC-bar extinction curves |
+| `18_column_distribution` | 18 | the V-band-weighted dust column distribution of one TNG50-SKIRT image (galaxy 599865, edge-on) and the attenuation it predicts | the TNG50-SKIRT image and particle data (Baes et al. 2024; Nelson et al. 2019) |
+| `19_joint_contours` | 19 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (the chains are not shipped) | the KC13 stacks and GSWLC, through the inference |
+| `20_lit` | 20 | the model fit at eta = 0.90 to eight published attenuation curves | Calzetti et al. (2000), Kriek & Conroy (2013), Salim et al. (2018, star-forming and quiescent), Reddy et al. (2015), Conroy et al. (2010), Shivaei et al. (2020), Lo Faro et al. (2017) |
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the
 original figures are not reproduced here. When you use these comparisons, cite the original papers.

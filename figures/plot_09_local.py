@@ -3,7 +3,7 @@
 (a) z~0: the median log10 S = A_FUV/A_V in eight A_V bins, for the GSWLC catalogue, TNG50-SKIRT images, TNG50 particle columns at
 eta = 1, EAGLE-SKIRT and this work (line with a 16-84% band), with the Calzetti et al. (2000) and Salim & Narayanan (2020) relations.
 (b, c) z~1: the KC13 stacks against W_Halpha, as slope delta and bump amplitude E_b, with this work (line with a 16-84% band).
-The file saves two PDFs: 09_local.pdf (the figure) only; no suffix. Reads laplace_dust/data/figdata/09_local.json.
+Writes 09_local.pdf. Reads laplace_dust/data/figdata/09_local.json.
 """
 import os
 import sys

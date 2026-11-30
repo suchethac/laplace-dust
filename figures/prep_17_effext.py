@@ -1,6 +1,6 @@
-"""Recompute the data of Figure 3 (fig:grains): the WD01 dust grain model.
+"""Recompute the data of Figure 17 (fig:effext), its grain panels: the WD01 dust grain model.
 
-Writes figures/output/data/03_grains.json: extinction by grain population, albedo and asymmetry parameter, and the
+Writes figures/output/data/17_effext.json: extinction by grain population, albedo and asymmetry parameter, and the
 effective extinction curves for different treatments of scattering, all from the shipped grain tables.
 """
 import os
@@ -40,7 +40,7 @@ def main():
     in_range = (table_A >= PLOT_RANGE_A[0]) & (table_A <= PLOT_RANGE_A[1])  # the range of panels (a) and (b)
     norm = mw_ext[i_v]  # the MW total at V
     curve_A = paper_grid().curve  # the 140-point grid of panel (c)
-    return save_data("03_grains", dict(
+    return save_data("17_effext", dict(
         inv_lam=1e4 / table_A[in_range],
         extinction=dict(  # (a) extinction by population, normalized to the MW total at V
             MW_total=mw_ext[in_range] / norm,

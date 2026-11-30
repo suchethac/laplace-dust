@@ -1,7 +1,8 @@
-"""Recompute the data of Figure 1 (fig:schematic): where the dust and the stars of different ages sit.
+"""Recompute the data of Figure 1 (fig:schematic), its face-on maps: where the dust and the stars of different ages sit.
 
-Writes figures/output/data/01_schematic.json: the V-band dust column map of the synthetic galaxy, and the mass maps of
-its stars younger than 100 Myr and older than 1 Gyr.
+Writes figures/output/data/01_galaxy_age.json: the V-band dust column map of the synthetic galaxy, and the mass maps of
+its stars younger than 100 Myr and older than 1 Gyr (the keys tau_d, young, old of the shipped 01_galaxy_age.json;
+the edge-on panel is an image composed from these and ships as drawn).
 """
 import os
 import sys
@@ -35,7 +36,7 @@ def main():
     log_age = galaxy["lt_p"]  # log10 age in years of every star particle
     young = star_map(galaxy, log_age < YOUNG_LOG_AGE_MAX, YOUNG_BLUR)
     old = star_map(galaxy, log_age > OLD_LOG_AGE_MIN, OLD_BLUR)
-    return save_data("01_schematic", dict(
+    return save_data("01_galaxy_age", dict(
         tau_d=np.round(galaxy["tau_d"], 4),  # (a) the V-band dust column through the disk
         tau_d_vmax=float(np.quantile(galaxy["tau_d"], 0.995)),  # the top of the color scale
         young=np.round(young, 5),  # (b) stars younger than 100 Myr
