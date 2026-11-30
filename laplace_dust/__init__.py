@@ -9,7 +9,7 @@ The idea in five lines:
    birth-cloud term, and a width theta(t) that grows from the youngest to the old stars.
 4. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
    and A_V is an outcome of the geometry rather than a parameter.
-5. Scattering enters through an effective opacity kappa (1 - omega)^eta; the fit gives eta = 0.97.
+5. Scattering enters through an effective opacity kappa (1 - omega)^eta; the fit gives eta = 0.90.
 
 This package is the readable reference implementation that accompanies the paper; the production implementation for
 SED inference is in the tengri code (Cooray, in preparation).

@@ -35,7 +35,7 @@ PRIOR_SUPPORT = {  # the priors of the paper's table of parameters (uniform; "lo
     "A_bc": ("log", -0.2, 1.0),  # birth-cloud column relative to m0
     "theta_rel": ("log", -0.6, 0.9),  # relative width theta0 / m0
     "s_old": ("linear", 0.0, 1.73),  # relative scatter of the old-star columns, up to sqrt(3)
-    "f_C": ("linear", 0.0, 1.5),  # small carbonaceous grains relative to the MW (the paper uses [0.1, 1] at z ~ 0)
+    "f_C": ("linear", 0.0, 1.5),  # small carbonaceous grains relative to the MW (the paper uses [0, 1] at both epochs)
     "eta": ("linear", 0.0, 2.0),  # scattering index of the effective opacity
 }
 
@@ -44,13 +44,13 @@ PRIOR_SUPPORT = {  # the priors of the paper's table of parameters (uniform; "lo
 class DustParams:
     """The seven parameters of the model; the defaults are the joint posterior medians of the paper (z ~ 0 grains)."""
 
-    m0: float = 0.58  # column at 1 Gyr
-    beta: float = 0.16  # age slope of the column: m falls as (t / 1 Gyr)^(-beta)
+    m0: float = 0.53  # column at 1 Gyr
+    beta: float = 0.19  # age slope of the column: m falls as (t / 1 Gyr)^(-beta)
     A_bc: float = 4.3  # birth-cloud column in units of m0, fading as exp(-t / 10 Myr)
-    theta_rel: float = 3.2  # relative width theta0 / m0 of the youngest stars' columns
-    s_old: float = 0.54  # relative scatter of the old-star columns (the paper's limit is s_old < 1.07; 0.54 is drawn)
-    f_C: float = 0.22  # small carbonaceous grains relative to the MW at z ~ 0 (0.49 at z ~ 1)
-    eta: float = 0.97  # scattering index: 0 = extinction, 1 = absorption opacity
+    theta_rel: float = 3.4  # relative width theta0 / m0 of the youngest stars' columns
+    s_old: float = 0.54  # relative scatter of the old-star columns (the paper's limit is s_old < 1.05; 0.54 is drawn)
+    f_C: float = 0.18  # small carbonaceous grains relative to the MW at z ~ 0 (0.49 at z ~ 1)
+    eta: float = 0.90  # scattering index: 0 = extinction, 1 = absorption opacity
 
     @property
     def theta0(self):

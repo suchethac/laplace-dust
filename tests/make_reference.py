@@ -17,7 +17,7 @@ os.environ["LAPDUST_RPAR"] = "sold_u"  # the old-star width given as s_old
 import kc_h2s as K  # noqa: E402  the model as fitted in the paper
 import test40_h0_photometry as T  # noqa: E402  grain curves, ages and SSP light
 
-BASE = dict(m0=0.58, beta=0.16, A_bc=4.3, theta_rel=3.2, s_old=0.54, f_C=0.22, eta=0.97)  # the package's FIDUCIAL
+BASE = dict(m0=0.53, beta=0.19, A_bc=4.3, theta_rel=3.4, s_old=0.54, f_C=0.18, eta=0.90)  # the package's FIDUCIAL
 SETS = [BASE, dict(BASE, f_C=0.49), dict(BASE, beta=0.0), dict(BASE, beta=0.3), dict(BASE, A_bc=10 ** -0.2),
         dict(BASE, A_bc=10.0, m0=0.2), dict(BASE, theta_rel=10 ** -0.6), dict(BASE, theta_rel=10 ** 0.9, m0=2.0),
         dict(BASE, s_old=0.05), dict(BASE, s_old=1.7, eta=0.2), dict(BASE, eta=1.8, f_C=1.0)]  # one per prior edge

@@ -24,7 +24,7 @@ by step, in the order of the paper's formulation, and ends with the ten lines yo
    carries a birth-cloud term, and a width $\theta(t)$ that grows from the youngest to the old stars.
 4. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
    and $A_V$ is an outcome of the geometry rather than a parameter.
-5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.97$.
+5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.90$.
 
 Only `numpy` and `matplotlib` are needed; everything else is in the `laplace_dust` package of this repository."""),
     (CODE, """import numpy as np
@@ -109,7 +109,7 @@ plt.tight_layout();"""),
 Light scattered into the line of sight is restored by changing only the opacity that enters the transform:
 $\hat\kappa^{\rm eff}_\lambda = \kappa_\lambda(1-\omega_\lambda)^\eta / [\kappa_V(1-\omega_V)^\eta]$, with $\omega$ the
 albedo.  $\eta=0$ is the extinction curve (all scattered light lost, as toward one star), $\eta=1$ the absorption
-opacity (all scattered light escapes); the joint fit gives $\eta=0.97$, close to the absorption opacity, as expected for light
+opacity (all scattered light escapes); the joint fit gives $\eta=0.90$, close to the absorption opacity, as expected for light
 averaged over viewing angles.  Because the albedo falls into the UV, raising $\eta$ steepens the UV."""),
     (CODE, """for eta in (0.0, 0.5, 1.0):
     plt.plot(inv_lam, ld.effective_opacity(mw, lam, eta=eta, f_C=1.0), label=rf"$\\eta={eta}$")

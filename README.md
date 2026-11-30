@@ -15,7 +15,7 @@ the version meant to be read.
    carries a birth-cloud term, and a width $\theta(t)$ that grows from the youngest to the old stars.
 4. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
    and $A_V$ is an outcome of the geometry rather than a parameter.
-5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.97$.
+5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.90$.
 
 ## Install
 
@@ -64,13 +64,13 @@ T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation his
 
 | Parameter | Symbol | Prior | Default | Meaning |
 |---|---|---|---|---|
-| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.58 | column at 1 Gyr |
-| `beta` | $\beta$ | 0 to 0.3 | 0.16 | age slope of the column |
+| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.53 | column at 1 Gyr |
+| `beta` | $\beta$ | 0 to 0.3 | 0.19 | age slope of the column |
 | `A_bc` | $A_{\rm bc}$ | log-uniform, $10^{-0.2}$ to $10$ | 4.3 | birth-cloud column in units of $m_0$ |
-| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 3.2 | relative width of the youngest stars' columns |
-| `s_old` | $s_{\rm old}$ | 0 to 1.73 | 0.54 | relative scatter of the old-star columns (the paper's 95% limit is 1.07) |
-| `f_C` | $f_C$ | 0 to 1.5 | 0.22 (z ~ 0), 0.49 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0 to 2 | 0.97 | scattering index of the effective opacity |
+| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 3.4 | relative width of the youngest stars' columns |
+| `s_old` | $s_{\rm old}$ | 0 to 1.73 | 0.54 | relative scatter of the old-star columns (the paper's 95% limit is 1.05) |
+| `f_C` | $f_C$ | 0 to 1.5 | 0.18 (z ~ 0), 0.49 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
+| `eta` | $\eta$ | 0 to 2 | 0.90 | scattering index of the effective opacity |
 
 The defaults are the joint posterior medians of the paper (`FIDUCIAL`, with the z ~ 0 grains; `FIDUCIAL_Z1` has the z ~ 1
 grains); $s_{\rm old}$ is only bounded from above by the data, and 0.54 is the value drawn in the paper's figures.  The
