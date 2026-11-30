@@ -5,8 +5,9 @@ into `output/` (about a minute; the Monte Carlo of Figure 16 is most of it).
 
 Each figure has one plot script, `plot_<NN>_<label>.py`, numbered in the order of the paper. It reads one shipped file,
 `laplace_dust/data/figdata/<NN>_<label>.json`, and draws only what is in it, with the paper's style and colors
-(`style.py`, `palette.py`, `common.py`). Every PDF it writes is the figure as printed in the paper (identical pixels at
-100 dpi). Four figures also have a `prep_<NN>_<label>.py` that recomputes their data with this package and writes
+(`style.py`, `palette.py`, `common.py`). With matplotlib 3.10 (the version used for the paper), every PDF it writes is
+the figure as printed in the paper, with identical pixels at 100 dpi; newer matplotlib versions draw the same figures with
+slightly different text and legend placement. Four figures also have a `prep_<NN>_<label>.py` that recomputes their data with this package and writes
 `output/data/<NN>_<label>.json`, so the shipped numbers can be checked.
 
 | # | Label | What it shows | Recomputed here | Inputs beyond this package |
