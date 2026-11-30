@@ -87,8 +87,11 @@ when the inclination is unknown.
 
 ```
 laplace_dust/
-  families.py   closed-form transmissions of the column distributions (screen, covering, gamma, Poisson clumps, slab,
-                sphere, stable, tempered stable, lognormal), layers and mixtures, and the gradients of the gamma family
+  families.py   transmissions of the column distributions of the paper's table of geometries: screen, covering fraction,
+                slab, sphere, Poisson clumps, gamma, gamma plus unobscured, lognormal (numerical), independent layers, and
+                clumps with a spectrum of depths (tempered_stable; stable is its untempered limit); mixtures, a numerical
+                transform of any tabulated distribution (laplace_numeric, which covers the beta and mega-grain rows), and the
+                gradients of the gamma family
   grains.py     the WD01 grain tables and the effective opacity with scattering index eta and bump abundance f_C
   grid.py       the paper's wavelength grid (140 points 1250-10000 A plus six landmarks)
   ssp.py        the shipped solar-metallicity MIST+C3K SSP table and simple star formation histories
