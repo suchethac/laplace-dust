@@ -1,0 +1,53 @@
+"""Dust grain tables and the effective opacity that enters the Laplace transform.
+
+Only two tables of a grain model are needed: the extinction opacity kappa_lambda and the albedo omega_lambda.
+Scattered light is restored as an effective opacity (eq:eta),
+
+    k_eff(lambda) = kappa_lambda (1 - omega_lambda)^eta / [kappa_V (1 - omega_V)^eta],
+
+with eta = 0 the extinction curve (all scattered light lost), eta = 1 the absorption opacity (all scattered light
+escapes), and eta = 1 adopted for orientation-averaged light.  The shipped tables are the Weingartner & Draine (2001)
+MW and SMC-bar models rebuilt population by population, so that the abundance f_C of the small carbonaceous grains
+(which produce the 2175 A bump) scales together with their albedo.
+"""
+from importlib.resources import files
+
+import numpy as np
+
+V_BAND_A = 5500.0  # every opacity is normalized to 1 here
+COMPONENTS = ("small_carbonaceous", "graphite", "silicate")  # the three grain populations of the tables
+
+
+def load_wd01(name="MW"):
+    """Load a shipped WD01 table, "MW" or "SMC_bar": the wavelength grid and, per population, ext/sca/gsca per H atom."""
+    path = files("laplace_dust") / "data" / "grains" / f"wd01_{name.lower()}.csv"
+    lines = [line for line in path.read_text().splitlines() if line and not line.startswith("#")]  # drop comments
+    column = dict(zip(lines[0].split(","), np.loadtxt(lines[1:], delimiter=",").T))  # header row -> columns
+    grains = {"wavelength_um": column["wavelength_um"]}
+    for c in COMPONENTS:  # gsca is the asymmetry parameter g times the scattering cross section
+        grains[c] = {q: column[f"{c}_{q}"] for q in ("ext", "sca", "gsca")}
+    return grains
+
+
+def mix(grains, f_C=1.0):
+    """Sum the populations with the small carbonaceous grains scaled by f_C; return (ext, albedo, g) on the table grid."""
+    scale = {"small_carbonaceous": f_C, "graphite": 1.0, "silicate": 1.0}  # f_C = 1 is the WD01 MW abundance
+    ext = sum(scale[c] * grains[c]["ext"] for c in COMPONENTS)  # total extinction per H
+    sca = sum(scale[c] * grains[c]["sca"] for c in COMPONENTS)  # total scattering per H
+    gsca = sum(scale[c] * grains[c]["gsca"] for c in COMPONENTS)  # total g-weighted scattering
+    return ext, sca / ext, gsca / np.maximum(sca, 1e-300)  # extinction, albedo, asymmetry parameter
+
+
+def effective_opacity(grains, wavelength_A, eta=1.0, f_C=1.0):
+    """The effective opacity of eq:eta normalized to 1 at V, interpolated log-log from the table to wavelength_A [A]."""
+    ext, albedo, _ = mix(grains, f_C)  # the mixture for this f_C
+    log_k = np.log(ext) + eta * np.log1p(-albedo)  # log[kappa (1 - omega)^eta] on the table grid
+    log_lam = np.log(grains["wavelength_um"] * 1e4)  # the table grid in log(Angstrom)
+    k = np.exp(np.interp(np.log(wavelength_A), log_lam, log_k))  # at the requested wavelengths
+    k_v = np.exp(np.interp(np.log(V_BAND_A), log_lam, log_k))  # at V
+    return k / k_v  # so that tau_lambda = k_eff tau_V
+
+
+def extinction_curve(grains, wavelength_A, f_C=1.0):
+    """The extinction curve kappa_lambda / kappa_V (eta = 0: scattered light counted as lost)."""
+    return effective_opacity(grains, wavelength_A, eta=0.0, f_C=f_C)
