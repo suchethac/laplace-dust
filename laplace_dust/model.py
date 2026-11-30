@@ -35,7 +35,7 @@ PRIOR_SUPPORT = {  # the priors of the paper's table of parameters (uniform; "lo
     "A_bc": ("log", -0.2, 1.0),  # birth-cloud column relative to m0
     "theta_rel": ("log", -0.6, 0.9),  # relative width theta0 / m0
     "s_old": ("linear", 0.0, 1.73),  # relative scatter of the old-star columns, up to sqrt(3)
-    "f_C": ("linear", 0.0, 1.5),  # small carbonaceous grains relative to the MW (the paper uses [0, 1] at both epochs)
+    "f_C": ("linear", 0.0, 1.0),  # small carbonaceous grains relative to the MW, at both epochs
     "eta": ("linear", 0.0, 2.0),  # scattering index of the effective opacity
 }
 
