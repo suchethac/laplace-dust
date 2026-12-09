@@ -14,7 +14,7 @@ import numpy as np
 
 ANALYSIS = os.environ["LAPDUST_ANALYSIS"]  # the paper's analysis code
 sys.path.insert(0, ANALYSIS)
-# The final model (M3b, laneZ/m3b_env.sh): decoupled birth clouds, s_old fixed and given to the code as sold_u, free beta and eta.
+# The final model of the paper: decoupled birth clouds, s_old fixed and given to the code as sold_u, free beta and eta.
 os.environ.update(LAPDUST_FIX_ALPHA="0", LAPDUST_RPAR="sold_u", LAPDUST_BC="decoupled", LAPDUST_FREE_BETA="1",
                   LAPDUST_FREE_ETA="1", LAPDUST_ETA_PHYS="1", LAPDUST_SOLD_FIX="0.05", LAPDUST_SIGTH_FIX="0",
                   LAPDUST_FC0_FLOOR="0", LAPDUST_B_DIRECT="1", LAPDUST_ETA="0.6097670274599172")
@@ -24,8 +24,8 @@ import test40_h0_photometry as T  # noqa: E402  grain curves, ages and SSP light
 
 from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams  # noqa: E402
 
-assert T.DECOUPLED and not T.TIED and T.BC_FC is None and T.NODES is None and T.THTAB_SPEC is None, "not the M3b mode"
-assert T.T_BC == 1e7 and K.POP is None and rpar.MODE == "sold_u", "analysis switches differ from M3b"
+assert T.DECOUPLED and not T.TIED and T.BC_FC is None and T.NODES is None and T.THTAB_SPEC is None, "not the final-model mode"
+assert T.T_BC == 1e7 and K.POP is None and rpar.MODE == "sold_u", "analysis switches differ from the final model"
 
 
 def edge_values(name):
