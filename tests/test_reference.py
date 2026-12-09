@@ -6,7 +6,7 @@ import numpy as np
 
 from laplace_dust import DustParams, effective_opacity, galaxy_attenuation, load_ssp, load_wd01, transmission_by_age
 
-REF = json.loads((Path(__file__).parent / "reference_model_e.json").read_text())  # inputs and outputs of the analysis code
+REF = json.loads((Path(__file__).parent / "reference.json").read_text())  # inputs and outputs of the analysis code
 
 
 def test_model_matches_the_analysis_code():
