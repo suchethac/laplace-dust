@@ -10,12 +10,12 @@ the version meant to be read.
 1. Stars of age $t$ are seen through a distribution of V-band optical depths $P(\tau_V\,|\,t)$, and the fraction of
    their light that escapes at wavelength $\lambda$ is the Laplace transform of that distribution at the opacity
    normalized at V: $T_\lambda(t) = \langle e^{-\hat\kappa_\lambda\tau_V}\rangle$.
-2. The columns at each stellar age are gamma distributed, which gives the closed form
-   $T = [1+\theta(t)\hat\kappa_\lambda]^{-m(t)/\theta(t)}$, with a mean column $m(t)$ that falls with age and carries a
-   birth-cloud term, and a clump depth $\theta(t)$ that differs between the youngest and the old stars.
+2. Two independent gamma layers per stellar age: the diffuse dust has mean $m(t) = m_0\,(t/1\,{\rm Gyr})^{-\beta_{\rm age}}$
+   and width $\theta(t)$; the birth clouds have mean $m_{\rm bc}\,e^{-t/10\,{\rm Myr}}$ and constant width $\theta_{\rm bc}$.
+   The two transmissions are multiplied, each in the closed gamma form $[1+\theta\hat\kappa_\lambda]^{-m/\theta}$.
 3. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH
    and $A_V$ is an outcome of the geometry; scattering enters through the effective opacity
-   $\kappa_\lambda(1-\omega_\lambda)^\eta$ with a scattering index $\eta$.
+   $\kappa_\lambda(1-\omega_\lambda)^\eta$ with a scattering index $\eta$, and small carbonaceous grains through $f_C$.
 
 ## Install
 
@@ -52,9 +52,9 @@ the gamma family are also closed forms (`dlnT_dtau`, `dlnT_dtheta`).
 Stars of age $t$ see gamma-distributed V-band columns with mean $m(t)$ and width $\theta(t) = {\rm Var}(\tau_V)/\langle\tau_V\rangle$,
 so the transmitted fraction of their light is the Laplace transform of that distribution at the effective opacity $\hat\kappa_\lambda$:
 
-$$T(\hat\kappa, t) = \left[1+\theta(t)\,\hat\kappa\right]^{-m(t)/\theta(t)},$$
+$$T(\hat\kappa, t) = \left[1+\theta(t)\,\hat\kappa\right]^{-m(t)/\theta(t)}\left[1+\theta_{\rm bc}\,\hat\kappa\right]^{-m_{\rm bc}e^{-t/10\,{\rm Myr}}/\theta_{\rm bc}},$$
 
-$$m(t) = m_0\left[(t/1\,{\rm Gyr})^{-\beta} + A_{\rm bc}\,e^{-t/10\,{\rm Myr}}\right], \qquad
+$$m(t) = m_0\,(t/1\,{\rm Gyr})^{-\beta_{\rm age}}, \qquad
 \theta(t) = \theta_0\left[1 + (R-1)\left(1-e^{-t/1\,{\rm Gyr}}\right)\right],$$
 
 with $\theta_0 = m_0\,(\theta_0/m_0)$ and $R = s_{\rm old}^2/(\theta_0/m_0)$, so that $s_{\rm old}$ is the relative scatter of the
@@ -66,22 +66,23 @@ T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation his
 
 | Parameter | Symbol | Prior | Default | Meaning |
 |---|---|---|---|---|
-| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.53 | column at 1 Gyr |
-| `beta` | $\beta$ | 0 to 0.3 | 0.19 | age slope of the column |
-| `A_bc` | $A_{\rm bc}$ | log-uniform, $10^{-0.2}$ to $10$ | 4.3 | birth-cloud column in units of $m_0$ |
-| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 3.4 | relative width of the youngest stars' columns |
-| `s_old` | $s_{\rm old}$ | 0 to 1.73 | 0.54 | relative scatter of the old-star columns (the paper's 95% limit is 1.05) |
-| `f_C` | $f_C$ | 0 to 1 | 0.18 (z ~ 0), 0.49 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0 to 2 | 0.90 | scattering index of the effective opacity |
+| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.50 | column at 1 Gyr |
+| `beta_age` | $\beta_{\rm age}$ | 0 to 0.3 | 0.13 | age slope of the diffuse column |
+| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 1.7 | relative width of the youngest stars' diffuse columns |
+| `m_bc` | $m_{\rm bc}$ | log-uniform, $10^{-2.5}$ to $10^{1.5}$ | 2.7 | mean birth-cloud column of the youngest stars (absolute V-band optical depth) |
+| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | log-uniform prior on $\theta_{\rm bc}$, $10^{-2}$ to $10^{2}$ | 0.70 | birth-cloud clump depth in units of $m_{\rm bc}$; constant in age |
+| `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | relative scatter of the old-star columns, a nearly uniform screen |
+| `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
+| `eta` | $\eta$ | 0 to 1 | 0.50 | scattering index of the effective opacity |
 
-The defaults are the joint posterior medians of the paper (`FIDUCIAL`, with the z ~ 0 grains; `FIDUCIAL_Z1` has the z ~ 1
-grains); $s_{\rm old}$ is only bounded from above by the data, and 0.54 is the value drawn in the paper's figures.  The
-priors are the uniform ranges of the paper's table of parameters (`PRIOR_SUPPORT`).  They correspond to the manuscript at
-commit `f9ea0c90` of the paper's repository and to its final joint inference of the z ~ 0 and z ~ 1 data (run
-`Eeta_ixxf05600`, with the z ~ 0 prior on $f_C$ starting at 0).
+`FIDUCIAL` is the paper's reference point, the point at which its figures are drawn, with values rounded to two significant
+figures; `FIDUCIAL_Z1` has the z ~ 1 grains. Table 3 of the paper prints posterior medians, which agree with `FIDUCIAL` except
+for the ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
+The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`). They correspond to the manuscript at commit
+`be93b639` of the paper's repository, whose joint inference of the final model gives the reference point.
 For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
-$\eta(i) = 0.344 + 0.776\cos i$, with a band of $-0.50/+0.69$ about the line, and a flat prior of 0.1 to 1.6
-when the inclination is unknown.
+$\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
+fits use a flat prior from 0 to 1.
 
 ## What is here
 
@@ -102,7 +103,7 @@ notebooks/      01_laplace_dust_tutorial.ipynb (built by build_tutorial.py)
 figures/        prep_* recompute a figure's data with this package; plot_* draw the figures from the shipped data;
                 make_all.sh runs everything; README.md says what each figure needs
 tests/          the numbers that pin the implementation to the paper, and the model against the paper's analysis code
-                on a grid of parameters (reference_model_e.json, written by make_reference.py)
+                on a grid of parameters (reference.json, written by make_reference.py)
 ```
 
 ## Reproducing the figures and tables
