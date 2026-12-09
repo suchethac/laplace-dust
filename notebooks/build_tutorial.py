@@ -87,7 +87,7 @@ columns while most sightlines are thin."""),
 plt.plot(inv_lam, k_ext, "k:", label="uniform screen")
 plt.xlabel(r"$1/\\lambda$ [$\\mu$m$^{-1}$]"); plt.ylabel(r"$A_\\lambda / A_V$"); plt.legend()
 plt.title("A wider distribution of columns gives a grayer attenuation curve");"""),
-    (MD, r"""## 5. The model of the paper: one gamma distribution at each stellar age
+    (MD, r"""## 5. The model of the paper: two gamma layers at each stellar age
 
 Stars of age $t$ see two independent gamma layers, so their transmission is the product
 $T(\hat\kappa,t) = (1+\theta(t)\hat\kappa)^{-m(t)/\theta(t)}\,(1+\theta_{\rm bc}\hat\kappa)^{-m_{\rm bc}e^{-t/10\,{\rm Myr}}/\theta_{\rm bc}}$.
@@ -95,7 +95,7 @@ The diffuse dust has a mean column that falls with age as a power law, $m(t) = m
 a width that rises from $\theta_0$ for the youngest stars to $\theta_0 R$ for old stars over about 1 Gyr,
 $\theta(t) = \theta_0\,[1 + (R-1)(1-e^{-t/1\,{\rm Gyr}})]$, with $\theta_0 = m_0\,(\theta_0/m_0)$ and
 $R = s_{\rm old}^2/(\theta_0/m_0)$; $s_{\rm old}$ is the relative scatter (standard deviation over mean) of the old-star
-columns.  The birth clouds have a mean $m_{\rm bc}e^{-t/10\,{\rm Myr}}$ and a constant clump depth $\theta_{\rm bc}$, so they
+columns.  $R$ has a floor of 0.01, and the paper fixes $s_{\rm old} = 0.05$, so the old-star width sits on that floor (the old stars see a nearly uniform screen).  The birth clouds have a mean $m_{\rm bc}e^{-t/10\,{\rm Myr}}$ and a constant clump depth $\theta_{\rm bc}$, so they
 dim only the youngest stars.  The joint fit of the paper gives the defaults of `DustParams`; the priors are in `PRIOR_SUPPORT`."""),
     (CODE, """p = ld.FIDUCIAL
 print(p)

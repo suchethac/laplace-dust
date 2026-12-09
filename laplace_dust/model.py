@@ -15,7 +15,7 @@ and its width rises from theta0 for the youngest stars to theta0 R for old stars
 
     theta(t) = theta0 [1 + (R - 1)(1 - exp(-t / 1 Gyr))],   theta0 = m0 (theta0 / m0),   R = s_old^2 / (theta0 / m0),
 
-where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  The galaxy attenuation curve is
+where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01, so with the paper's s_old = 0.05 the old-star width is set by the floor.  The galaxy attenuation curve is
 the light-weighted average over ages (eq:Agal), so A_V is an outcome of the geometry and the star formation history.
 """
 import dataclasses
