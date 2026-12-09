@@ -108,12 +108,12 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 
 ## Reproducing the figures and tables
 
-`sh figures/make_all.sh` draws all 20 figures of the paper (22 PDFs) into `figures/output/`, each as printed. For each figure,
+`sh figures/make_all.sh` draws all 20 figures of the paper (20 PDFs) into `figures/output/`, each as printed. For each figure,
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
-  the SSP table: the synthetic galaxy (Figures 1 and 2), the Monte Carlo scattering slabs (Figure 16) and the grain
-  model (Figure 17).
+  the SSP table: the synthetic galaxy (Figures 01 and 02), the Monte Carlo scattering slabs (Figure D1) and the grain
+  model (Figure E1, grain panels).
 - **Drawn from shipped data** (`plot_*` only): the comparisons with radiative transfer on the TNG50-SKIRT images, with
   published attenuation curves, and with galaxy populations and simulated star formation histories. Those pipelines
   need data that cannot be shipped (the images require a TNG API key) and are not rerun here; their results ship as
