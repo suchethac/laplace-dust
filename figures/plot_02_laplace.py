@@ -29,9 +29,10 @@ for s_ in d["slices"]:
 for m_ in d["marks"]:
     m_["colour"] = LAPLACE_MARKS[m_["name"]]
 
-fig = plt.figure(figsize=(7.1, 2.05))  # 7.1 in exactly (two columns)
+FIG_H = 2.36  # the top 0.31 in holds the operator words
+fig = plt.figure(figsize=(7.1, FIG_H))  # 7.1 in exactly (two columns)
 widths = [1, 0.5, 1, 0.5, 1, 0.5, 1, 0.5, 1]  # panels and equal gaps
-grid = fig.add_gridspec(1, len(widths), width_ratios=widths, left=0.052, right=0.993, top=0.76, bottom=0.165, wspace=0)
+grid = fig.add_gridspec(1, len(widths), width_ratios=widths, left=0.052, right=0.993, top=1 - 0.802 / FIG_H, bottom=0.338 / FIG_H, wspace=0)
 ax = {k: fig.add_subplot(grid[0, i]) for k, i in zip("abcde", [0, 2, 4, 6, 8])}
 for a in ax.values():
     a.set_box_aspect(1)
@@ -105,17 +106,17 @@ def operator(a1, a2, words, equation):
     """Arrow between panels a1 and a2, with the equation and a descriptive label above it, both centred over the arrow."""
     p1, p2 = a1.get_position(), a2.get_position()
     x_mid = 0.5 * (p1.x1 + p2.x0)
-    y = p1.y1 + 0.2
+    y = p1.y1 + 0.41 / FIG_H
     fig.add_artist(ConnectionPatch((p1.x1 + 0.004, y), (p2.x0 - 0.004, y), "figure fraction", "figure fraction", arrowstyle="-|>",
                                    mutation_scale=9, lw=1.1, color="0.15"))
-    te = fig.text(x_mid, y + 0.03, equation, ha="center", va="bottom", fontsize=9, color="0.15")
+    te = fig.text(x_mid, y + 0.06 / FIG_H, equation, ha="center", va="bottom", fontsize=9, color="0.15")
     r = fig.canvas.get_renderer()
     top = fig.transFigure.inverted().transform(te.get_window_extent(r))[1, 1]
-    fig.text(x_mid, top + 0.01, words, ha="center", va="bottom", fontsize=8, color="0.15")
+    fig.text(x_mid, top + 0.02 / FIG_H, words, ha="center", va="bottom", fontsize=9, fontweight="bold" if "Laplace" in words else "normal", color="0.15")
 
 
 fig.canvas.draw()
-operator(ax["b"], ax["c"], "Laplace transform", r"$\mathcal{L}$")
+operator(ax["b"], ax["c"], "Laplace transform", r"$\mathcal{L}\{P\}(\hat\kappa)=\int_0^\infty P(\tau_V\,|\,t)\,e^{-\hat\kappa\tau_V}\,d\tau_V$")
 operator(ax["c"], ax["d"], "Wavelength dependence", r"$\hat\kappa=\hat\kappa_\lambda$")
 operator(ax["d"], ax["e"], "Age integral", r"$\int\,\psi\,L_\lambda T_\lambda\,dt$")
 save_fig_exact(fig, "02_laplace")
