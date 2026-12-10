@@ -27,7 +27,7 @@ from palette import *  # noqa: E402,F401,F403  (PALETTE, OBS, CAT, COL and the p
 OUTPUT = os.path.join(HERE, "output")  # where the PDFs go (git-ignored)
 OUTPUT_DATA = os.path.join(OUTPUT, "data")  # where recomputed JSON goes (never overwrites the shipped data)
 SHIPPED = files("laplace_dust") / "data" / "figdata"  # the data behind the paper's figures
-FONT = dict(tick=8.5, label=9.5, legend=8.0, annot=8.0, title=9.0)  # font sizes in points at the printed size
+FONT = dict(tick=10.0, label=10.5, legend=10.0, annot=10.0, title=10.5)  # font sizes in points at the printed size
 
 
 def _to_json(obj):
@@ -99,15 +99,17 @@ def save_fig_exact(fig, name, show=False):
 
 
 def style(**kw):
-    """Apply the paper's style (style.py) and its font sizes; keyword overrides (legend=, lw=, size=) go to style.use."""
+    """Apply the paper's style (style.py), its font sizes and the light grid; keyword overrides (legend=, lw=, size=) go to style.use."""
     from style import use
 
     use(**kw)  # the scienceplots style, line widths and fonts
     paper_fonts()  # one set of font sizes for every figure
+    plt.rcParams.update({"axes.grid": True, "grid.color": PALETTE["grid"], "grid.linewidth": 0.5, "grid.linestyle": "-",
+                         "axes.axisbelow": True})  # light grid on every axis (turn off on image axes)
 
 
 def paper_fonts():
-    """Set the paper's font sizes: tick labels 8.5 pt, axis labels 9.5 pt, legends 8 pt, titles 9 pt."""
+    """Set the paper's font sizes: tick labels 10 pt, axis labels 10.5 pt, legends 10 pt, titles 10.5 pt."""
     plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                          "legend.fontsize": FONT["legend"], "font.size": FONT["tick"], "axes.titlesize": FONT["title"]})
 
@@ -115,6 +117,12 @@ def paper_fonts():
 def panel_label(ax, text, x=0.97, y=0.04, ha="right", **kw):
     """Put a panel label such as "(a)" inside the axes (default lower right)."""
     ax.text(x, y, text, transform=ax.transAxes, ha=ha, **kw)
+
+
+def panel_letter(ax, letter, x=0.03, y=0.97, **kw):
+    """A bare panel letter "(a)" in the top-left corner of ax, with no title text."""
+    kw = dict(dict(fontsize=FONT["title"], ha="left", va="top", color=PALETTE["ink"], zorder=10), **kw)
+    return ax.text(x, y, f"({letter})", transform=ax.transAxes, **kw)
 
 
 def grid(ax):

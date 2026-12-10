@@ -20,11 +20,12 @@ by step, in the order of the paper's formulation, and ends with the ten lines yo
 2. The fraction of their light that escapes at wavelength $\lambda$ is the Laplace transform of that distribution,
    evaluated at the opacity normalized at V: $T_\lambda(t) = \langle e^{-\hat\kappa_\lambda \tau_V}\rangle$.
    A gamma distribution of columns gives the closed form $(1+\theta\hat\kappa)^{-\langle\tau_V\rangle/\theta}$.
-3. In the paper's model the columns at each stellar age are gamma distributed, with a mean $m(t)$ that falls with age and
-   carries a birth-cloud term, and a width $\theta(t)$ that grows from the youngest to the old stars.
+3. In the paper's model the columns at each stellar age are gamma distributed. The diffuse dust has a mean $m(t)$ that falls
+   with age and a width $\theta(t)$ that grows from the youngest to the old stars; the birth clouds are a second, independent
+   gamma layer.
 4. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
    and $A_V$ is an outcome of the geometry rather than a parameter.
-5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.90$.
+5. Scattering enters through an effective opacity $\kappa_\lambda(1-\omega_\lambda)^\eta$; the fit gives $\eta=0.50$.
 
 Only `numpy` and `matplotlib` are needed; everything else is in the `laplace_dust` package of this repository."""),
     (CODE, """import numpy as np
@@ -86,20 +87,21 @@ columns while most sightlines are thin."""),
 plt.plot(inv_lam, k_ext, "k:", label="uniform screen")
 plt.xlabel(r"$1/\\lambda$ [$\\mu$m$^{-1}$]"); plt.ylabel(r"$A_\\lambda / A_V$"); plt.legend()
 plt.title("A wider distribution of columns gives a grayer attenuation curve");"""),
-    (MD, r"""## 5. The model of the paper: one gamma distribution at each stellar age
+    (MD, r"""## 5. The model of the paper: two gamma layers at each stellar age
 
-Stars of age $t$ see gamma-distributed columns with mean $m(t)$ and width $\theta(t)$, so
-$T(\hat\kappa,t) = (1+\theta(t)\hat\kappa)^{-m(t)/\theta(t)}$.  The mean column falls with age as a power law and carries a
-birth-cloud term that fades within about 10 Myr, $m(t) = m_0\,[(t/1\,{\rm Gyr})^{-\beta} + A_{\rm bc}\,e^{-t/10\,{\rm Myr}}]$.
-The width rises from $\theta_0$ for the youngest stars to $\theta_0 R$ for old stars over about 1 Gyr,
+Stars of age $t$ see two independent gamma layers, so their transmission is the product
+$T(\hat\kappa,t) = (1+\theta(t)\hat\kappa)^{-m(t)/\theta(t)}\,(1+\theta_{\rm bc}\hat\kappa)^{-m_{\rm bc}e^{-t/10\,{\rm Myr}}/\theta_{\rm bc}}$.
+The diffuse dust has a mean column that falls with age as a power law, $m(t) = m_0\,(t/1\,{\rm Gyr})^{-\beta_{\rm age}}$, and
+a width that rises from $\theta_0$ for the youngest stars to $\theta_0 R$ for old stars over about 1 Gyr,
 $\theta(t) = \theta_0\,[1 + (R-1)(1-e^{-t/1\,{\rm Gyr}})]$, with $\theta_0 = m_0\,(\theta_0/m_0)$ and
 $R = s_{\rm old}^2/(\theta_0/m_0)$; $s_{\rm old}$ is the relative scatter (standard deviation over mean) of the old-star
-columns.  The joint fit of the paper gives the defaults of `DustParams`; the priors are in `PRIOR_SUPPORT`."""),
+columns.  $R$ has a floor of 0.01, and the paper fixes $s_{\rm old} = 0.05$, so the old-star width sits on that floor (the old stars see a nearly uniform screen).  The birth clouds have a mean $m_{\rm bc}e^{-t/10\,{\rm Myr}}$ and a constant clump depth $\theta_{\rm bc}$, so they
+dim only the youngest stars.  The joint fit of the paper gives the defaults of `DustParams`; the priors are in `PRIOR_SUPPORT`."""),
     (CODE, """p = ld.FIDUCIAL
 print(p)
 age = np.geomspace(1e5, 1.4e10, 300)                                                    # stellar ages in years
 fig, ax = plt.subplots(1, 2, figsize=(9, 3.2))
-ax[0].loglog(age, ld.mean_column(age, p), "k"); ax[0].set_ylabel(r"mean column $m(t)$")    # falls with age, birth clouds below 10 Myr
+ax[0].loglog(age, ld.mean_column(age, p), "k"); ax[0].set_ylabel(r"mean diffuse column $m(t)$")    # falls with age; birth clouds are a separate layer
 ax[1].loglog(age, ld.column_width(age, p) / ld.mean_column(age, p), "k")                  # theta / m: the relative spread of the columns
 ax[1].set_ylabel(r"$\\theta(t)/m(t)$")
 for a in ax: a.set_xlabel("stellar age [yr]")
@@ -109,8 +111,7 @@ plt.tight_layout();"""),
 Light scattered into the line of sight is restored by changing only the opacity that enters the transform:
 $\hat\kappa^{\rm eff}_\lambda = \kappa_\lambda(1-\omega_\lambda)^\eta / [\kappa_V(1-\omega_V)^\eta]$, with $\omega$ the
 albedo.  $\eta=0$ is the extinction curve (all scattered light lost, as toward one star), $\eta=1$ the absorption
-opacity (all scattered light escapes); the joint fit gives $\eta=0.90$, close to the absorption opacity, as expected for light
-averaged over viewing angles.  Because the albedo falls into the UV, raising $\eta$ steepens the UV."""),
+opacity (all scattered light escapes); the joint fit gives $\eta=0.50$, midway between the two.  Because the albedo falls into the UV, raising $\eta$ steepens the UV."""),
     (CODE, """for eta in (0.0, 0.5, 1.0):
     plt.plot(inv_lam, ld.effective_opacity(mw, lam, eta=eta, f_C=1.0), label=rf"$\\eta={eta}$")
 plt.plot(inv_lam, ld.effective_opacity(mw, lam, eta=p.eta, f_C=p.f_C), "--", label=rf"fitted grains ($\\eta={p.eta}$, $f_C={p.f_C}$)")
@@ -118,8 +119,7 @@ plt.xlabel(r"$1/\\lambda$ [$\\mu$m$^{-1}$]"); plt.ylabel(r"$\\hat\\kappa^{\\rm e
 plt.title("The effective extinction curve; $f_C$ scales the small carbonaceous grains (the 2175 A bump)");"""),
     (MD, r"""## 7. Transmission by age
 
-The young stars sit behind the thick birth-cloud columns, the old stars behind thinner but more spread columns, so their
-transmissions differ most in the UV.  `transmission_by_age` evaluates $T(\hat\kappa,t)$ for every age at once."""),
+The young stars sit behind the birth clouds and the clumpy diffuse columns, the old stars behind a nearly uniform screen.  `transmission_by_age` evaluates $T(\hat\kappa,t)$ for every age at once."""),
     (CODE, """k_eff = ld.effective_opacity(mw, grid.wavelength_A, eta=p.eta, f_C=p.f_C)        # the fitted grains on the full grid
 ages = np.array([3e6, 3e7, 3e8, 3e9])                                                # four stellar ages in years
 T_by_age = ld.transmission_by_age(k_eff, ages, p)                                    # (4, n_wavelength)
@@ -138,7 +138,7 @@ s = ld.summarize(k_eff, grid, ssp, w, p)                                        
 print(f"A_V = {s.A_V:.2f} mag,  S = A_1500/A_V = {s.S:.2f},  E(B-V)_nebular / E(B-V)_stellar = {s.ebv_ratio:.2f}")
 plt.plot(inv_lam, s.curve, "k", label="galaxy, fitted model, 1 Gyr constant SFH")
 plt.plot(inv_lam, k_eff[:140], color="gray", lw=0.8, label="effective extinction curve")
-for change in (dict(beta=0.0), dict(beta=0.3), dict(s_old=1.0)):                  # the age slope and the old-star spread
+for change in (dict(beta_age=0.0), dict(beta_age=0.3), dict(s_old=0.5)):          # the age slope and the old-star spread
     s2 = ld.summarize(k_eff, grid, ssp, w, p.replace(**change))
     name = ", ".join(f"{key}={value}" for key, value in change.items())
     plt.plot(inv_lam, s2.curve, "--", label=rf"{name}: $A_V={s2.A_V:.2f}$, $S={s2.S:.1f}$")
@@ -150,7 +150,7 @@ it is why a galaxy attenuation curve can be steeper than the opacity curve that 
 
 SED codes already sum SSPs over age, so the model slots in directly: evaluate $T(\hat\kappa,t)$ at your SSP ages on your
 wavelength grid, multiply each SSP by it, and feed the absorbed light $1-T$ to your dust emission model.  Nebular lines see the
-transmission weighted by the ionizing photons (`transmission_lines`).  The seven dust parameters of the paper replace the
+transmission weighted by the ionizing photons (`transmission_lines`).  The dust parameters of the paper replace the
 amplitude, slope, bump strength and birth-cloud optical depth of empirical attenuation curves."""),
     (CODE, """from laplace_dust import load_wd01, effective_opacity, FIDUCIAL, transmission_by_age
 
