@@ -18,7 +18,7 @@ d = load_data("06_params")
 
 # one colour and one marker per rank relative to the base, the same in every panel: blue below the fiducial, orange above
 _B, _O = plt.get_cmap("Blues"), plt.get_cmap("Oranges")
-_R = [_B(0.85), _B(0.55), _O(0.55), _O(0.85)]  # darker = farther from the fiducial
+_R = [_B(0.5), _B(0.65), _O(0.8), _O(1.0)]  # below blue, above orange; lightness falls from lowest to highest (greyscale order)
 RANK = {-2: (_R[0], "o"), -1: (_R[1], "s"), 0: ("#000000", "^"), 1: (_R[2], "D"), 2: (_R[3], "v")}  # base black, one marker per rank
 XTICKS = [0.13, 0.2, 0.3, 0.5, 1.0]
 

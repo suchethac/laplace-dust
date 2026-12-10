@@ -79,7 +79,7 @@ T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation his
 figures; `FIDUCIAL_Z1` has the z ~ 1 grains. Table 3 of the paper prints posterior medians, which agree with `FIDUCIAL` except
 for the ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
 The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`). They correspond to the manuscript at commit
-`be93b639` of the paper's repository, whose joint inference of the final model gives the reference point.
+`8ff5a612` of the paper's repository, whose joint inference of the final model gives the reference point.
 For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
 $\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
 fits use a flat prior from 0 to 1.

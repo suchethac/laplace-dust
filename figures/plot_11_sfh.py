@@ -11,10 +11,10 @@ from matplotlib.patches import Patch
 from common import COL, FONT, PALETTE, grid, load_data, save_fig_exact, style
 
 STOCH = COL["lightgrey"]
-REF_STYLE = [":", "-.", (0, (1, 1))]  # Calzetti, SMC, MW
-SFH_COL = ["#d62728", "#8c564b", COL["violet"], COL["ink"], "#e06210"]
-SFH_LS = ["-", "--", "-.", "-", (0, (8, 3))]
-SFH_LW = [1.3, 1.3, 1.3, 1.5, 1.3]
+REF_STYLE = [":", "-.", (0, (6, 2, 1, 2))]  # Calzetti, SMC, MW
+SFH_COL = [COL["ink"], "#4b2a86", "#c8282a", "#e06210", "#d9a400"]  # lightness rises in legend order
+SFH_LS = ["-", "--", (0, (4, 1.2, 1, 1.2, 1, 1.2)), (0, (1.2, 1.6)), (0, (9, 3))]
+SFH_LW = [1.4, 1.3, 1.3, 1.5, 1.3]
 SFH_MK = [None, None, None, None, "o"]
 SHORT = ["burst", "const. 300 Myr", "const. 10 Gyr", r"del. $\tau$ = 3 Gyr", r"del. $\tau$ = 1 Gyr"]
 ETA_BAND = "delayed, tau=3 Gyr"  # the named SFH that carries the eta band
@@ -33,8 +33,9 @@ def draw_sfh(ax, d, E0, E1):
     ax.set_ylim(0, A_YTOP)
     ax.set_xlabel(r"$1/\lambda$ [$\mu$m$^{-1}$]")
     ax.set_ylabel(r"$A_\lambda / A_V$")
+    plt.rcParams["hatch.linewidth"] = 0.4
     PB = d["prior_band"]
-    ax.fill_between(x, PB["band"][1], PB["band"][3], color=PB_COL, lw=0, zorder=0.5)
+    ax.fill_between(x, PB["band"][1], PB["band"][3], facecolor=PB_COL, edgecolor="0.72", hatch="////", lw=0, zorder=0.5)
     band_fill(ax, x, d["ref_bands"]["stoch"], STOCH, alpha_outer=0.6, alpha_inner=0.6)
     for ref, ls in zip(d["reference"], REF_STYLE):
         ax.plot(x, ref["curve"], color=COL["grey"], ls=ls, lw=1.0)
@@ -50,7 +51,7 @@ def draw_sfh(ax, d, E0, E1):
             c0, c1 = np.asarray(s0["curve"]), np.asarray(s1["curve"])
             ax.fill_between(x, np.minimum(c0, c1), np.maximum(c0, c1), color=ETA_BAND_COL, alpha=0.45, lw=0, zorder=1.5)
     hr_eta = [Patch(fc=ETA_BAND_COL, alpha=0.45, lw=0)]
-    named = ax.legend(ha, la, title="named SFH", loc="lower left", bbox_to_anchor=(-0.30, 1.02), **dict(LEG, handlelength=1.1, handletextpad=0.25))
+    named = ax.legend(ha, la, title="named SFH", loc="lower left", bbox_to_anchor=(-0.30, 1.02), **dict(LEG, handlelength=2.4, handletextpad=0.25))
     ax.add_artist(named)
     hr = [Line2D([], [], color=COL["grey"], ls=ls, lw=1.0) for ls in REF_STYLE] + [Line2D([], [], color=COL["ink"], ls="--", lw=1.0)]
     lr = ["Calzetti (2000)", "SMC (Gordon 2003)", "MW (Cardelli 1989)", r"extinction, $f_{\rm C}$ = %.2f" % d["f_C"]]
@@ -58,7 +59,7 @@ def draw_sfh(ax, d, E0, E1):
     lr += [r"$\eta$ band (del. $\tau$=3 Gyr)"]
     hr += [Patch(fc=STOCH, alpha=0.6, lw=0)]
     lr += ["stochastic SFHs"]
-    hr += [Patch(fc=PB_COL, lw=0)]
+    hr += [Patch(fc=PB_COL, ec="0.72", hatch="////", lw=0)]
     lr += ["full prior geometry"]
     ax.legend(hr, lr, loc="lower right", bbox_to_anchor=(1.04, 1.02), **dict(LEG, frameon=False, handlelength=1.6))
 

@@ -14,7 +14,7 @@ style(legend=FONT["legend"], lw=1.2, size=FONT["tick"], legend_boost=0)
 d = load_data("C1_clumps")
 
 _blues = lambda v: plt.get_cmap("Blues")(v)  # alpha < 0 family: lightness rises with alpha
-PAL = {-3.0: _blues(0.98), -1.0: _blues(0.85), -0.5: _blues(0.72), -0.3: _blues(0.6), -0.1: _blues(0.48),
+PAL = {-3.0: _blues(1.0), -1.0: _blues(0.9), -0.5: _blues(0.78), -0.3: _blues(0.6), -0.1: _blues(0.42),
        0.0: PALETTE["ink"], 0.5: PALETTE["data_single"]}  # gamma black, inverse Gaussian red
 LSTY = {-3.0: "-", -1.0: (0, (4, 1.6)), -0.5: (0, (1.2, 1.4)), -0.3: (0, (5, 1.5, 1.2, 1.5)), -0.1: (0, (2.5, 1.2, 1, 1.2, 1, 1.2)),
         0.0: (0, (1.2, 1.4)), 0.5: (0, (7, 2, 1, 2, 1, 2))}  # every series has its own line style
@@ -73,7 +73,7 @@ def panel_b(ax):
     ax.set_ylim(0, 2.0)
     ax.set_xlabel(r"$\tau_V$")
     ax.set_ylabel(r"$\tau_V\,P(\tau_V)$")
-    ax.legend(loc="upper right", bbox_to_anchor=(0.96, 0.80), frameon=False, handlelength=0.8, handletextpad=0.4, labelspacing=0.1, borderaxespad=0.0)
+    ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.80), frameon=False, handlelength=1.4, handletextpad=0.3, labelspacing=0.1, borderaxespad=0.0)
     panel_letter(ax, "b", x=0.07)
 
 
@@ -88,7 +88,7 @@ def panel_c(ax):
     ax.set_ylim(1e-4, 1)
     ax.set_xlabel(r"relative variance $\nu$")
     ax.set_ylabel(r"$f_u$")
-    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), frameon=False, handlelength=0.5, handletextpad=0.3, labelspacing=0.0,
+    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), frameon=False, handlelength=2.2, handletextpad=0.3, labelspacing=0.0,
               borderaxespad=0.0, borderpad=0.0)
     panel_letter(ax, "c")
 
