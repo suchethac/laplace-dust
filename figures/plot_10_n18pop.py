@@ -29,8 +29,8 @@ n18_lo = np.asarray(d["n18"]["lower"])
 n18_hi = np.asarray(d["n18"]["upper"])
 ok = xq >= N18_X0 - 1e-9  # the N18 band and median are drawn from 3000 A blueward
 # Near 3000 A the dashed 1-sigma lines of N18 Fig. 9 merge with their median line, so the band keeps the digitized edges for
-# 1/lambda >= 4.0 um^-1 (2500 A) and between 3000 and 2500 A its half-widths shrink linearly to zero at 3000 A (interpolated)
-N18_X_TAPER = 4.0
+# 1/lambda >= 3.52 um^-1 (2841 A) and between 3000 and 2841 A its half-widths shrink linearly to zero at 3000 A (interpolated)
+N18_X_TAPER = 3.52  # the first column where both dashed lines are separated from the median line
 _j = int(np.argmin(np.abs(xq - N18_X_TAPER)))
 _taper = (xq >= N18_X0 - 1e-9) & (xq < xq[_j])
 _f = (xq[_taper] - N18_X0) / (xq[_j] - N18_X0)
