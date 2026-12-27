@@ -7,7 +7,7 @@ from matplotlib.patches import Ellipse, Circle, Rectangle
 from common import PALETTE, paper_fonts, load_data, panel_letter, save_fig, style
 style(size=10)
 paper_fonts()
-ORDER = ["m0", "beta", "A_bc", "m_bc", "theta_bc", "rel", "nu", "R"]
+ORDER = ["m0", "beta", "m_bc", "theta_bc", "rel", "nu", "R"]
 HIDDEN = {"alpha"}                                                            # the gamma model has no clump index alpha: its cell is not drawn
 d = load_data("05_param_intuition")
 LEVEL_COL = {"low": "0.6", "high": "#000000"}
@@ -17,7 +17,7 @@ AGE_MS = {"young": 7.5, "old": 4.6}                            # 10 Myr star, 5 
 C_Y, C_O, DUST, INK = PALETTE["young"], PALETTE["old"], PALETTE["dust_dark"], PALETTE["ink"]
 TITLES = {"m0": "$m_0$\ncolumn at 1 Gyr", "rel": r"$\theta_0/m_0$" "\nrelative width", "alpha": r"$\alpha$" "\nclump index",
           "beta": r"$\beta_{\rm age}$" "\nslope of the column with age", "R": r"$R$" "\nclump-depth ratio", "nu": r"$s_{\rm old}$" "\nold-star width",
-          "A_bc": r"$A_{\rm bc}$" "\nbirth-cloud column", "m_bc": r"$m_{\rm bc}$" "\nbirth-cloud column", "theta_bc": r"$\theta_{\rm bc}$" "\nbirth-cloud depth", "r_bc": r"$\theta_{\rm bc}/m_{\rm bc}$" "\nbirth-cloud relative width"}
+          "m_bc": r"$m_{\rm bc}$" "\nbirth-cloud column", "theta_bc": r"$\theta_{\rm bc}$" "\nbirth-cloud depth", "r_bc": r"$\theta_{\rm bc}/m_{\rm bc}$" "\nbirth-cloud relative width"}
 SHORT = {"m0": "$m_0$\n1 Gyr column", "beta": r"$\beta_{\rm age}$" "\nslope with age", "m_bc": r"$m_{\rm bc}$" "\nbirth column", "theta_bc": r"$\theta_{\rm bc}$" "\nbirth depth", "r_bc": r"$\theta_{\rm bc}/m_{\rm bc}$" "\nbirth relative width",
          "birth": r"$m_{\rm bc}$, $\theta_{\rm bc}/m_{\rm bc}$" "\nbirth cloud", "rel": r"$\theta_0/m_0$" "\nrelative width", "nu": r"$s_{\rm old}$" "\nold-star width"}
 RNG = np.random.default_rng(4)
@@ -66,7 +66,7 @@ def sketch(ax, key, level, first=False):
                 ax.add_patch(Ellipse((x, y0), 0.22, 0.22, color=DUST, alpha=0.85, lw=0, zorder=2))
             star(ax, 0.18, y0, C_Y); star(ax, 0.5, y0, C_O)            # young behind a cloud, old in a gap
     elif key == "beta":
-        layer(ax, 0.07 if hi else 0.2)                                # at high beta (lighter box), young stars more (bigger clump); unlike A_bc
+        layer(ax, 0.07 if hi else 0.2)                                # at high beta (lighter box), young stars more (bigger clump)
         ax.add_patch(Ellipse((0.3, y0), 0.3 if hi else 0.17, 0.26 if hi else 0.15, color=DUST, alpha=0.8, lw=0, zorder=2))
         star(ax, 0.3, y0, C_Y); star(ax, 0.68, y0, C_O)
     elif key == "R":
@@ -76,11 +76,6 @@ def sketch(ax, key, level, first=False):
             star(ax, 0.45, 0.7, C_O); star(ax, 0.78, 0.17, C_O)        # above the layer (clear) and below it (whole layer)
         else:
             star(ax, 0.45, y0, C_O); star(ax, 0.78, y0 + 0.02, C_O)
-    elif key == "A_bc":
-        layer(ax, 0.2)
-        if hi:
-            ax.add_patch(Circle((0.3, y0), 0.12, color=DUST, alpha=0.85, lw=0, zorder=4))
-        star(ax, 0.3, y0, C_Y); star(ax, 0.68, y0, C_O)
     elif key == "m_bc":                                               # the birth-cloud column itself (absolute): small thin cloud around the young star against a large dense one
         layer(ax, 0.2)
         ax.add_patch(Circle((0.3, y0), 0.13 if hi else 0.06, color=DUST, alpha=0.9 if hi else 0.5, lw=0, zorder=4))
@@ -135,7 +130,7 @@ def ptau(ax, panel, first):
 
 
 _N = len([p for p in d["panels"] if p["key"] not in HIDDEN]); ROW = "row6"  # one row of six cells
-_TWO = _N > 5 and not ROW     # six cells (m_bc and theta_bc replace A_bc): two rows of three, 7.1 x 4.9 in (landscape)
+_TWO = _N > 5 and not ROW     # six cells two rows of three, 7.1 x 4.9 in (landscape)
 _H = 4.9 if _TWO else 2.65
 fig = plt.figure(figsize=(7.1, _H))
 ORDER_SIX = ["m0", "beta", "rel", "nu", "m_bc", "r_bc"]

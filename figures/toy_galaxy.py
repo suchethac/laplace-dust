@@ -9,7 +9,7 @@ exp(-t / 150 Myr)); the stellar scale height grows from 0.3 to 2.5 dust scale he
 proportional to exp(-t / 6 Gyr) in lookback time.
 
 Derived: P(tau_V | t) (80 bins in 0-8), T(k, t) = mean of exp(-k tau) over the particles of each age bin (the exact
-sum of eq:sum), T_lambda(t) = T(k_lambda, t), and the galaxy attenuation curve
+sum of equation 5), T_lambda(t) = T(k_lambda, t), and the galaxy attenuation curve
 A_lambda = -2.5 log10[sum psi L T / sum psi L].  The extinction curve is the WD01 MW model with scattered light
 counted as lost (eta = 0), and the SSP spectra are the shipped MIST+C3K table smoothed to R ~ 50.
 """
@@ -54,7 +54,10 @@ def gaussian_field(n, slope, rng):
 
 def extinction_curve(inv_lam_um):
     """The WD01 MW extinction curve (eta = 0, f_C = 1) normalized at V, on a 1/lambda grid in 1/um."""
-    return grain_extinction(load_wd01("MW"), 1e4 / np.asarray(inv_lam_um))  # kappa_lambda / kappa_V
+    grains = load_wd01("MW")
+    lam = np.asarray(1e4 / np.asarray(inv_lam_um))  # wavelengths [A]
+    edge = 1e4 * grains["wavelength_um"].max()  # the table ends at 3 um; the drawn curves hold its edge value beyond it
+    return grain_extinction(grains, np.clip(lam, 1e4 * grains["wavelength_um"].min(), edge))  # kappa_lambda / kappa_V
 
 
 def ssp_luminosity(inv_lam_um, log_ages):
@@ -174,6 +177,6 @@ def build():
     Tl = np.array([np.interp(kh, kgrid, Tk[b]) for b in range(log_age_centers.size)])  # T_lambda(t) = T(k_lambda, t)
     ssp_L = ssp_luminosity(xg, log_age_centers)  # (age, lambda) SSP luminosities
     Wl = mass_per_dex[:, None] * ssp_L  # the light of each age at each wavelength
-    Agal = -2.5 * np.log10((Wl * Tl).sum(0) / Wl.sum(0))  # the galaxy attenuation curve (eq:Agal)
+    Agal = -2.5 * np.log10((Wl * Tl).sum(0) / Wl.sum(0))  # the galaxy attenuation curve
     return dict(n=n, tau_d=tau_d, lt_p=lt_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=log_age_centers, lt_edges=log_age_edges,
                 tau_edges=tau_edges, P2=P2, kgrid=kgrid, Tk=Tk, xg=xg, kh=kh, Tl=Tl, Agal=Agal, Wl=Wl)

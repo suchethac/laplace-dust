@@ -53,7 +53,7 @@ def main():
         ),
         albedo_MW=mw_albedo[in_range], albedo_SMC=smc_albedo[in_range], g_MW=mw_g[in_range],  # (b)
         inv_lam_eff=1e4 / curve_A,
-        effective=dict(  # (c) effective extinction curves (eq:eta)
+        effective=dict(  # (c) effective extinction curves (equation 16)
             MW_ext=extinction_curve(mw, curve_A),  # eta = 0
             MW_eff=diffusion_limit(mw, curve_A),  # the diffusion limit
             MW_abs=effective_opacity(mw, curve_A, eta=1.0),  # eta = 1

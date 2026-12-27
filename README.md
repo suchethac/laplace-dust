@@ -1,7 +1,9 @@
 # laplace-dust
 
-Companion code for **A Laplace-Transform Formulation of Galaxy Dust Attenuation** (S. Cooray, *ApJ*, in review):
-a minimal, readable implementation of the model, a tutorial notebook, and the scripts behind the figures of the paper.
+laplace-dust computes galaxy dust attenuation as a Laplace transform of the star-dust geometry, with closed-form gamma
+distributions of the dust columns at each stellar age.  It is the companion code of the paper "A Laplace-Transform Formulation
+of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review), with a tutorial and the scripts behind its figures.
+
 The production implementation for SED inference is in the `tengri` code (Cooray, in preparation); this repository is
 the version meant to be read.
 
@@ -24,10 +26,10 @@ pip install git+https://github.com/suchethac/laplace-dust            # the packa
 pip install "laplace-dust[figures] @ git+https://github.com/suchethac/laplace-dust"   # plus matplotlib, scipy, scienceplots for the figures
 ```
 
-Start with `notebooks/01_laplace_dust_tutorial.ipynb`, which builds the model step by step in the order of the paper's
-formulation.
+Start with `notebooks/01_laplace_dust_tutorial.ipynb`, which builds the model step by step in the order of the paper.
+An interactive explorer of the model is at https://suchethacooray.com/laplace-dust-explorer/ .
 
-## Ten lines for your own SED code
+## Using the model in your SED code
 
 ```python
 from laplace_dust import FIDUCIAL, effective_opacity, load_ssp, load_wd01, paper_grid, sfh_constant, sfh_weights, transmission_by_age
@@ -43,14 +45,15 @@ L_absorbed = (mass_formed[:, None] * ssp.L_lambda * (1 - T)).sum(axis=0)        
 ```
 
 Nebular lines see `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)`, the transmission weighted by
-the ionizing photons of each age. The functions use only `exp`, `log1p`, powers and sums, so porting them to
-`jax.numpy` for automatic differentiation is a matter of replacing `np` with `jax.numpy`; the gradients of $\ln T$ for
-the gamma family are also closed forms (`dlnT_dtau`, `dlnT_dtheta`).
+the ionizing photons of each age.  The gradients of $\ln T$ with respect to the gamma parameters are closed forms
+(`dlnT_dtau`, `dlnT_dtheta`).  With numpy replaced by `jax.numpy` in the model, `jit` and `grad` work for $m_0$ and
+$\beta_{\rm age}$.  `jit` fails for $\theta_0/m_0$ and $s_{\rm old}$, because `DustParams.R` applies a Python comparison and
+`max` to traced values (`TracerBoolConversionError`).  The gradient with respect to $s_{\rm old}$ is zero at the paper's
+$s_{\rm old} = 0.05$, because $R$ sits on its floor.
 
 ## The model
 
-Stars of age $t$ see gamma-distributed V-band columns with mean $m(t)$ and width $\theta(t) = {\rm Var}(\tau_V)/\langle\tau_V\rangle$,
-so the transmitted fraction of their light is the Laplace transform of that distribution at the effective opacity $\hat\kappa_\lambda$:
+The transmission of stars of age $t$ is the product of two gamma layers, with width $\theta(t) = {\rm Var}(\tau_V)/\langle\tau_V\rangle$:
 
 $$T(\hat\kappa, t) = \left[1+\theta(t)\,\hat\kappa\right]^{-m(t)/\theta(t)}\left[1+\theta_{\rm bc}\,\hat\kappa\right]^{-m_{\rm bc}e^{-t/10\,{\rm Myr}}/\theta_{\rm bc}},$$
 
@@ -59,10 +62,9 @@ $$m(t) = m_0\,(t/1\,{\rm Gyr})^{-\beta_{\rm age}}, \qquad
 
 with $\theta_0 = m_0\,(\theta_0/m_0)$ and $R = s_{\rm old}^2/(\theta_0/m_0)$, so that $s_{\rm old}$ is the relative scatter of the
 old-star columns.  The effective opacity is $\hat\kappa_\lambda = \kappa_\lambda(1-\omega_\lambda)^\eta/[\kappa_V(1-\omega_V)^\eta]$ for
-the WD01 grains with the small carbonaceous grains scaled by $f_C$ (the paper's inference interpolates this opacity
+the WD01 grains with the small carbonaceous grains scaled by $f_C$.  The paper's inference interpolates this opacity
 linearly between mixtures tabulated every 0.05 in $f_C$; this package mixes the grains at $f_C$ itself, a difference of
-about $10^{-4}$ of $\hat\kappa_\lambda$).  The galaxy SED is $L^{\rm obs}_\lambda = \sum_t w_t L_\lambda(t)
-T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation history.
+about $10^{-4}$ of $\hat\kappa_\lambda$.
 
 | Parameter | Symbol | Prior | Default | Posterior (median, 16% and 84% offsets) | Meaning |
 |---|---|---|---|---|---|
@@ -80,8 +82,8 @@ T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation his
 figures; `FIDUCIAL_Z1` has the z ~ 1 grains. `POSTERIOR` holds the joint inference of the final model (the medians and
 16% and 84% values of the paper's Table 3, unrounded from the chains). The medians agree with `FIDUCIAL` except for the
 ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
-The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`). They correspond to the manuscript at commit
-`9d1857f4` of the paper's repository, whose joint inference of the final model gives the reference point.
+The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`), and the joint inference of the final model gives
+the reference point.
 For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
 $\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
 fits use a flat prior from 0 to 1.
@@ -100,7 +102,7 @@ laplace_dust/
   ssp.py        the shipped solar-metallicity MIST+C3K SSP table and simple star formation histories
   model.py      the model of the paper: DustParams, FIDUCIAL, m(t) and theta(t), the transmissions by age, the galaxy
                 attenuation curve
-  data/         grain tables, the SSP table, one JSON per paper figure, and PROVENANCE.md (where every number comes from)
+  data/         grain tables, the SSP table, the posterior draws, and PROVENANCE.md (where every number comes from)
 notebooks/      01_laplace_dust_tutorial.ipynb (built by build_tutorial.py)
 figures/        prep_* recompute a figure's data with this package; plot_* draw the figures from the shipped data;
                 make_all.sh runs everything; README.md says what each figure needs
@@ -119,7 +121,7 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 - **Drawn from shipped data** (`plot_*` only): the comparisons with radiative transfer on the TNG50-SKIRT images, with
   published attenuation curves, and with galaxy populations and simulated star formation histories. Those pipelines
   need data that cannot be shipped (the images require a TNG API key) and are not rerun here; their results ship as
-  one JSON file per figure in `laplace_dust/data/figdata/`.
+  one JSON file per figure in `figures/data/`.
 
 The fixed inputs are the grain tables (`data/grains/`), the SSP table (`data/ssp/`) and the figure data; where each
 comes from, how to rebuild it and what to cite is in `laplace_dust/data/PROVENANCE.md`.

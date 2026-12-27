@@ -6,7 +6,7 @@ from common import CAT, COL, FONT, PALETTE, load_data, panel_letter, save_fig_ex
 style(legend=FONT["legend"], lw=1.4)
 d = load_data("E1_grains"); x = d["inv_lam"]; E = d["extinction"]
 
-# One grain model (WD01 MW, f_C = 1). Equation eq:eta applied to the stored MW extinction and albedo; this reproduces the stored
+# One grain model (WD01 MW, f_C = 1). Equation 16 applied to the stored MW extinction and albedo; this reproduces the stored
 # eta = 0 and eta = 1 curves (d["effective"]) to 0.3%. The diffusion limit is the stored MW_eff (closest to eta = 0.6).
 import numpy as np
 # inclination, flat 0.1-1.6; the central curve is at the fitted eta of the final model

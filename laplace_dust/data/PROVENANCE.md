@@ -47,15 +47,12 @@ package's names. `POSTERIOR` holds the medians and 16% and 84% values of the run
 are 10^ of the summary's log values). The medians of the shipped draws reproduce `POSTERIOR` to the paper's table precision
 (tested in `tests/test_paper_numbers.py`). Cite the paper when you use them.
 
-## Figure data (`figdata/`)
-
-File names follow the paper's printed numbering; the copy step that refreshes them runs from a scratch folder (not in the repository) and maps the paper exporter's older names (07_local to 08_local, 08_scatter_logS to F3_scatter_logS, 09_lit to G2_lit, 10_n18pop to G1_n18pop, 11_sfh to 09_sfh, 12_irxb to 10_irxb, F1_ptau_age to F2_ptau_age, F2_joint_contours to F1_joint_contours, D3_tng50_skirt to 07_tng50_skirt), drops the column distribution D4 that the paper no longer prints, and copies 06_params, 07_tng50_skirt, D2_tng50_skirt_residuals and 10_irxb from the paper's own figure data, keeping only the keys the plot scripts read.
+## Figure data (`figures/data/`)
 
 One JSON file per figure of the paper, `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 10, then C1,
-D1, D2, E1, F1 to F3, G1 and G2 for the appendix figures). Each holds exactly what its plot script draws: the figure data written
-by the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
-data tables), only the numbers it draws, computed the same way. The authors exported them from the paper's analysis, with
-working labels renamed to the paper's vocabulary; every plot script reproduces its figure as printed. Every number was
+D1, D2, E1, F1 to F3, G1 and G2 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
+the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
+data tables), only the numbers it draws, computed the same way. Every plot script reproduces its figure as printed. Every number was
 computed by the authors, with this model or as stated below; where a figure compares with published work, the published
 values entered as listed.
 
@@ -82,8 +79,8 @@ posterior medians.
 | `D2_tng50_skirt_residuals` | D2 | the particle-column attenuation residuals against the radiative transfer in each band, for the 186 dusty TNG50-SKIRT images | the TNG50-SKIRT images (Baes et al. 2024) |
 | `07_tng50_skirt` | 07 | the shape-only scattering index against inclination for the dust-attenuated TNG50-SKIRT images, with the WD01 and THEMIS grains | the TNG50-SKIRT images (Baes et al. 2024) |
 | `E1_grains` | E1 | extinction, albedo and asymmetry parameter of the WD01 grains, and the effective extinction curves of the fitted scattering index (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
-| `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fitted values, with the s_old = 0.05 width | none |
-| `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (the chains are not shipped) | the KC13 stacks and GSWLC, through the inference |
+| `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fiducial values, with the s_old = 0.05 width | none |
+| `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (drawn from these stored histograms and grids; the posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the
 original figures are not reproduced here. When you use these comparisons, cite the original papers.

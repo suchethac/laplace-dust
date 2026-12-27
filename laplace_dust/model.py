@@ -3,20 +3,20 @@
 Stars of age t see their light through two independent layers.  The diffuse dust has columns tau_V drawn from a gamma
 distribution with mean m(t) and width theta(t); the birth clouds have a second gamma distribution with mean m_bc e^(-t/10 Myr)
 and a constant width theta_bc.  Both layers are transformed at the effective opacity k = k_lambda normalized at V
-(eq:agemodel),
+(equation 28),
 
     T(k, t) = [1 + theta(t) k]^(-m(t) / theta(t)) * [1 + theta_bc k]^(-m_bc e^(-t / 10 Myr) / theta_bc).
 
-The diffuse mean column falls with age as a power law (eq:mt),
+The diffuse mean column falls with age as a power law (equation 23),
 
     m(t) = m0 (t / 1 Gyr)^(-beta_age),
 
-and its width rises from theta0 for the youngest stars to theta0 R for old stars over about 1 Gyr (eq:thetat),
+and its width changes in one transition over about 1 Gyr, from theta0 for the youngest stars to theta0 R for old stars,
 
     theta(t) = theta0 [1 + (R - 1)(1 - exp(-t / 1 Gyr))],   theta0 = m0 (theta0 / m0),   R = s_old^2 / (theta0 / m0),
 
-where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01, so with the paper's s_old = 0.05 the old-star width is set by the floor.  The galaxy attenuation curve is
-the light-weighted average over ages (eq:Agal), so A_V is an outcome of the geometry and the star formation history.
+where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01; with the paper's fixed s_old = 0.05 the old-star width is far smaller than theta0, so the diffuse dust in front of old stars is nearly a uniform screen.  The galaxy attenuation curve is
+the light-weighted average over ages, so A_V is an outcome of the geometry and the star formation history.
 """
 import dataclasses
 from dataclasses import dataclass
@@ -28,9 +28,9 @@ from .families import gamma
 
 T_REF_YR = 1.0e9  # reference age of m0: the column at 1 Gyr
 T_BC_YR = 1.0e7  # e-folding time of the birth-cloud column
-T_THETA_YR = 1.0e9  # e-folding time over which the width grows from theta0 to theta0 R
+T_THETA_YR = 1.0e9  # e-folding time of the transition from theta0 to theta0 R
 AGE_FLOOR_YR = 1.0e6  # ages below 1 Myr use the 1 Myr power-law value (the SSP grid starts near 0)
-R_RANGE = (0.01, 4.7)  # R of the fit: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
+R_RANGE = (0.01, 4.7)  # R of the paper's inference: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
 
 PRIOR_SUPPORT = {  # the priors of the paper's table of parameters ("log" = uniform in log10)
     "m0": ("log", -2.0, 1.0),  # diffuse column at 1 Gyr
@@ -68,7 +68,9 @@ class DustParams:
 
     @property
     def R(self):
-        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the fit."""
+        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the paper's inference."""
+        if self.theta_rel == 0:  # theta0 = 0: the width is zero for every R
+            return R_RANGE[0]
         R = self.s_old**2 / self.theta_rel  # so that theta(old) / m(old) = s_old^2 at 1 Gyr
         if R > R_RANGE[1]:
             raise ValueError(f"R = {R:.3g} is above {R_RANGE[1]}: the fit rejects these parameters")
@@ -103,7 +105,7 @@ def load_posterior():
 
 
 def mean_column(age_yr, p):
-    """The mean V-band column m(t) of the diffuse dust of stars of age t in years (eq:mt)."""
+    """The mean V-band column m(t) of the diffuse dust of stars of age t in years (equation 23)."""
     t = np.asarray(age_yr, dtype=float)  # ages in years
     return p.m0 * (np.maximum(t, AGE_FLOOR_YR) / T_REF_YR) ** (-p.beta_age)  # (t / 1 Gyr)^(-beta), floored at 1 Myr
 
@@ -114,14 +116,14 @@ def birth_column(age_yr, p):
 
 
 def column_width(age_yr, p):
-    """The width theta(t) = Var(tau_V) / <tau_V> of the diffuse columns of stars of age t in years (eq:thetat)."""
+    """The width theta(t) = Var(tau_V) / <tau_V> of the diffuse columns of stars of age t in years (equation 25)."""
     t = np.asarray(age_yr, dtype=float)  # ages in years
-    growth = 1.0 - np.exp(-t / T_THETA_YR)  # 0 for the youngest stars, 1 for old stars
+    growth = 1.0 - np.exp(-t / T_THETA_YR)  # the fraction of the transition completed at age t
     return p.theta0 * (1.0 + (p.R - 1.0) * growth)  # from theta0 to theta0 R
 
 
 def transmission_by_age(k, age_yr, p):
-    """T(k, t) for every age, shape (n_age, n_wavelength): the diffuse and birth-cloud gamma transforms multiplied (eq:agemodel)."""
+    """T(k, t) for every age, shape (n_age, n_wavelength): the diffuse and birth-cloud gamma transforms multiplied (equation 28)."""
     m = mean_column(age_yr, p)[:, None]  # (n_age, 1): mean diffuse column of each age
     theta = column_width(age_yr, p)[:, None]  # (n_age, 1): width of each age
     m_bc = birth_column(age_yr, p)[:, None]  # (n_age, 1): mean birth-cloud column of each age
@@ -130,7 +132,7 @@ def transmission_by_age(k, age_yr, p):
 
 
 def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
-    """The galaxy attenuation curve A_lambda in magnitudes (eq:Agal).
+    """The galaxy attenuation curve A_lambda in magnitudes.
 
     L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.
     """
