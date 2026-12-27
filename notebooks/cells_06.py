@@ -2,8 +2,8 @@
 r"""
 # 6. Use the Laplace dust model in Prospector
 
-[Prospector](https://github.com/bd-j/prospector) (Johnson et al. 2021) fits SEDs by sampling a model built on FSPS. This notebook puts the Laplace dust model into it and stops
-where the fit would start: model, mock data, priors and likelihood.
+[Prospector](https://github.com/bd-j/prospector) (Johnson et al. 2021) fits SEDs by sampling a model built on FSPS. This notebook puts the Laplace dust model into it and
+finds the best fit to mock photometry. The sampling itself is not run here.
 
 You need FSPS with `SPS_HOME` set, and `pip install laplace-dust astro-prospector fsps astro-sedpy`. The adapter is `sed_codes/prospector_laplace.py` in this repository.
 
@@ -28,9 +28,10 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scienceplots  # noqa: F401  (the plotting style)
 from prospect.fitting import lnprobfn
-from prospect.models import SpecModel
+from prospect.models import SpecModel, priors
 from prospect.models.templates import TemplateLibrary
 from prospect.utils.obsutils import fix_obs
+from scipy.optimize import least_squares
 from sedpy.observate import load_filters
 
 plt.style.use(["science", "no-latex"])
@@ -160,6 +161,83 @@ That is all the setup. This one line would start a nested sampling fit (not run 
 from prospect.fitting import fit_model
 output = fit_model(obs, model, sps, lnprobfn=lnprobfn, dynesty=True)
 ```
+
+## 6.7 A best fit
+
+A best fit is the maximum of the posterior. We free the metallicity, the stellar mass, the two SFR ratios, `m0` and `eta`. The other dust parameters stay at the paper's values, because
+14 bands are too few to constrain all eleven parameters well. The prior of `eta` is flat from 0.1 to 1.6, as the paper recommends for one galaxy of unknown inclination.
+
+Prospector's own `lm` optimizer ignores the priors, so we use `least_squares` from scipy. It minimizes the sum of the squared residuals of `lnprobfn`, plus one more term for the prior.
+We start it from six random draws from the priors.
+"""
+# %%
+fit_params = {name: dict(p) for name, p in model_params.items()}
+for name in ("beta_age", "theta_rel", "m_bc", "theta_bc", "f_C"):
+    fit_params[name]["isfree"] = False
+fit_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)
+fit = SpecModel(fit_params)
+true = fit.theta.copy()
+data = dict(model=fit, obs=obs, sps=sps)
+
+peak = true.copy()
+peak[fit.theta_index["logsfr_ratios"]], peak[fit.theta_index["m0"]] = 0, 0.01   # where the prior is highest
+
+
+def residuals(theta):
+    '''Half the sum of their squares is -ln P, up to a constant.'''
+    chi = lnprobfn(theta, residuals=True, **data)
+    return np.append(chi, np.sqrt(2 * (fit.prior_product(peak) - fit.prior_product(theta))))
+
+
+np.random.seed(1)                                               # the priors draw from numpy's global generator
+low, high = np.array(fit.theta_bounds()).T
+runs = []
+for i in range(6):
+    start = np.concatenate([np.atleast_1d(fit_params[name]["prior"].sample()) for name in fit.free_params])
+    runs.append(least_squares(residuals, start, bounds=(low, high), x_scale="jac", diff_step=1e-4))
+    print(f"start {i + 1}: logmass {start[fit.theta_index['logmass']][0]:5.2f} -> {runs[-1].x[fit.theta_index['logmass']][0]:.3f}   ln P = {lnprobfn(runs[-1].x, **data):.2f}")
+best = min(runs, key=lambda run: run.cost).x
+print(f"true parameters:                ln P = {lnprobfn(true, **data):.2f}")
+# %%
+def V_attenuation(theta):
+    fit.set_parameters(theta)
+    sps.get_galaxy_spectrum(**dict(fit.params, add_neb_emission=False))
+    return -2.5 * np.log10(np.interp(5500, sps.wavelengths, sps.spec_attenuated) / np.interp(5500, sps.wavelengths, sps.spec_intrinsic))
+
+
+print(f"{'':16s} {'true':>7s} {'best fit':>9s}")
+for name, a, b in zip([*fit.theta_labels(), "A_V"], [*true, V_attenuation(true)], [*best, V_attenuation(best)]):
+    print(f"{name:16s} {a:7.2f} {b:9.2f}")
+for label, theta in (("true parameters", true), ("best fit", best)):
+    print(f"chi^2 = {np.sum(lnprobfn(theta, residuals=True, **data) ** 2):.1f} for {len(filters)} bands, {label}")
+
+likelihood_only = least_squares(lambda theta: lnprobfn(theta, residuals=True, **data), best + 0.05, bounds=(low, high), x_scale="jac", diff_step=1e-4)
+print(f"without the priors: chi^2 = {2 * likelihood_only.cost:.1f}, " + ", ".join(f"{name} = {value:.2f}" for name, value in zip(fit.theta_labels(), likelihood_only.x)))
+# %%
+best_spec, best_maggies, _ = fit.predict(best, obs=obs, sps=sps)
+_, spec, _ = sps.get_galaxy_spectrum(**fit.params)
+to_maggies = np.median(best_spec / spec)                        # from L_sun/Hz per solar mass
+sps.get_galaxy_spectrum(**dict(fit.params, add_neb_emission=False))
+stars = sps.spec_intrinsic * to_maggies
+um = sps.wavelengths * (1 + fit.params["zred"]) / 1e4
+
+fig, (ax, res) = plt.subplots(2, 1, figsize=(7.4, 5.4), sharex=True, gridspec_kw={"height_ratios": [3, 1], "hspace": 0.06})
+ax.loglog(um, stars, color="#2171b5", ls="--", lw=0.9, label="stars, before dust")
+ax.loglog(um, best_spec, color="k", lw=1, label="best fit")
+ax.errorbar(wave_eff, obs["maggies"], error, fmt="o", ms=5, color="#e6550d", mec="k", mew=0.5, capsize=2, zorder=5, label="mock photometry")
+ax.set(xlim=(0.1, 500), ylim=(0.3 * obs["maggies"].min(), 3 * obs["maggies"].max()), ylabel="flux [maggies]"); ax.legend(loc="upper left")
+res.errorbar(wave_eff, (obs["maggies"] - best_maggies) / error, 1, fmt="o", ms=5, color="#e6550d", mec="k", mew=0.5, capsize=2)
+res.axhline(0, color="k", lw=0.8)
+res.set(ylim=(-3.5, 3.5), yticks=[-2, 0, 2], xlabel=r"observed wavelength [$\mu$m]", ylabel="residual / error");
+# %% [markdown]
+r"""
+All six starts end at the same point, and its posterior is higher than at the true parameters. The fit recovers the stellar mass to 0.01 dex. The metallicity is the least accurate:
+it is 0.16 dex too high. `m0` is 0.42 instead of 0.50, and $A_V$ is 0.51 instead of 0.57 mag. The best fit follows the noise in the data, so its $\chi^2$ is lower than that of the true parameters.
+
+The priors matter here. Without them the best fit has $\chi^2=2.5$, but with extreme SFR ratios (5.3 and $-5.3$), and `m0` and `eta` change to 0.21 and 0.99. These bands cannot separate the dust from the
+star formation history on their own, so state the priors when you report dust parameters.
+
+A best fit has no error bars. To get them, run the sampler line of Section 6.6 (not run here).
 
 ## Limits
 
