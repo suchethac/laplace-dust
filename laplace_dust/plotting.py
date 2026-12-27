@@ -105,12 +105,12 @@ def plot_columns(tau_V, weights=None, ax=None, tau_max=4.0, bins=60):
 
 
 def plot_curve(transmission, wavelength_A=None, extinction=None, ax=None):
-    """Draw the attenuation curve A_lambda / A_V of a transmission function T(k), with the extinction curve it starts from."""
+    """Draw the attenuation curve A_lambda / A_V of a transmission function T(k), with the opacity of the grains it starts from."""
     ax = _axes(ax)
     wavelength_A, extinction = _opacity(wavelength_A, extinction)
     A, A_V = families.attenuation(transmission(extinction)), float(families.attenuation(transmission(np.ones(1)))[0])
     x = 1e4 / wavelength_A
-    ax.plot(x, extinction, "k:", lw=1.2, label="extinction curve")
+    ax.plot(x, extinction, "k:", lw=1.2, label="opacity of the grains")
     ax.plot(x, A / A_V, color=DARK, lw=2, label=f"$A_V$ = {A_V:.2f}")
     ax.set(xlim=(x.min(), x.max()), ylim=(0, 1.35 * extinction.max()), xlabel=r"$1/\lambda$ [$\mu$m$^{-1}$]", ylabel=r"$A_\lambda/A_V$")
     ax.legend(loc="upper left", frameon=False)
