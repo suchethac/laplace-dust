@@ -22,13 +22,15 @@ import jax
 import jax.numpy as jnp
 import matplotlib.pyplot as plt
 import numpy as np
+import scienceplots  # noqa: F401  (the plotting style)
 from scipy.optimize import least_squares
 
 import laplace_dust as ld
 from laplace_dust.ssp import halpha_luminosity
 
 jax.config.update("jax_enable_x64", True)          # 64-bit numbers; JAX uses 32 bits by default
-plt.rcParams.update({"figure.dpi": 110, "font.size": 10, "legend.frameon": False})
+plt.style.use(["science", "no-latex"])
+plt.rcParams.update({"figure.dpi": 130, "font.size": 10, "legend.frameon": False})
 # %% [markdown]
 r"""
 ## 2.1 The model function
@@ -80,6 +82,7 @@ r"""
 ## 2.2 A mock galaxy
 
 We choose the true parameters, predict the data and add noise: S/N = 30 in each pixel of the spectrum, and 5% on each line.
+The lines are fitted as two separate fluxes. In the plots they are added to the spectrum at R = 50, as an instrument would see them.
 """
 # %%
 fid = ld.FIDUCIAL
@@ -95,10 +98,35 @@ for name, function in OBSERVABLES.items():
     error[name] = ERRORS[name] * true_flux
     data[name] = rng.normal(true_flux, error[name])
 
-fig, ax = plt.subplots(figsize=(7, 3.8))
-ax.errorbar(wavelength, wavelength * data["spectrum"], wavelength * error["spectrum"], color="#9ecae1", lw=0.8, label="data")
-ax.plot(wavelength, wavelength * spectrum(truth), color="k", lw=1, label="truth")
-ax.set(xscale="log", yscale="log", xlabel="rest-frame wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]"); ax.legend()
+def with_lines(continuum, lines):
+    '''Add Halpha and Hbeta to a spectrum, broadened to R = 50, to draw them as an instrument would see them.'''
+    sigma = LINES / 50 / 2.355
+    profiles = np.exp(-0.5 * ((wavelength[:, None] - LINES) / sigma) ** 2) / (sigma * np.sqrt(2 * np.pi))
+    return np.asarray(continuum) + np.asarray(lines) @ profiles.T
+
+
+UNIT = 1e5                                                         # spectra are drawn in 1e5 Lsun/A
+
+
+def plot_spectrum(ax):
+    '''The data in the usual way: a stepped line with its 1 sigma band, and the lines marked.'''
+    y = with_lines(data["spectrum"], data["lines"]) / UNIT
+    e = error["spectrum"] / UNIT
+    ax.step(wavelength, y, where="mid", color="0.25", lw=0.9, label="data")
+    ax.fill_between(wavelength, y - e, y + e, step="mid", color="0.8", lw=0, label=r"1$\sigma$ error")
+    top = 1.18 * y.max()
+    for line, name in zip(LINES, (r"H$\alpha$", r"H$\beta$")):
+        ax.axvline(line, color="0.6", ls=":", lw=0.8, zorder=0); ax.text(line + 60, 0.96 * top, name, va="top", fontsize=10)
+    for position, name in ((2175, "2175 Å bump"), (4000, "4000 Å break")):
+        ax.text(position, 0.06 * top, name, ha="center", fontsize=8.5, color="0.35")
+        ax.annotate("", (position, np.interp(position, wavelength, y) - 0.03 * top), (position, 0.13 * top), arrowprops={"arrowstyle": "->", "color": "0.5", "lw": 0.8})
+    ax.set(xlim=(1200, 9900), ylim=(0, top), ylabel=r"$L_\lambda$ [$10^5$ L$_\odot$ Å$^{-1}$]")
+
+
+fig, ax = plt.subplots(figsize=(8, 3.4))
+plot_spectrum(ax)
+ax.plot(wavelength, with_lines(spectrum(truth), line_luminosities(truth)) / UNIT, color="#e6550d", lw=1, label="truth")
+ax.set_xlabel("rest-frame wavelength [Å]"); ax.legend(loc="lower right", bbox_to_anchor=(1, 0.08), ncols=3);
 print("Halpha/Hbeta =", round(data["lines"][0] / data["lines"][1], 2), "(2.86 without dust)");
 # %% [markdown]
 r"""
@@ -209,7 +237,7 @@ no divergent steps.
 
 ## 2.6 The corner plot
 
-Blue is the posterior and gray in the histograms is the prior. Black lines mark the true values. The axes span the full range of each dust parameter, so where blue follows gray
+Blue is the posterior, with 68% and 95% contours, and gray in the histograms is the prior. Black lines mark the true values. The axes span the full range of each dust parameter, so where blue follows gray
 the data say little about that parameter.
 """
 # %%
@@ -218,10 +246,14 @@ ranges = [(9.6, 10.4), (9.0, 10.5)] + list(zip(low[2:], high[2:]))     # zoom in
 prior = rng.uniform(low, high, size=(20000, len(NAMES)))
 prior[:, 5] = np.clip(rng.normal(log_m_bc, scatter, 20000), low[5], high[5])                       # log m_bc has the Gaussian prior
 
-fig = corner.corner(samples, labels=LABELS, range=ranges, color="#08306b", bins=30, smooth=1.0, levels=(0.68, 0.95), plot_datapoints=False, plot_density=False,
-                    truths=[truth[n] for n in NAMES], truth_color="k", hist_kwargs={"density": True, "lw": 1.5}, label_kwargs={"fontsize": 12}, max_n_ticks=3)
+fig = plt.figure(figsize=(11, 11))
+corner.corner(samples, fig=fig, labels=LABELS, range=ranges, color="#08306b", bins=30, smooth=1.0, levels=(0.68, 0.95), plot_datapoints=False, plot_density=False,
+              fill_contours=True, contourf_kwargs={"colors": ["w", "#c6dbef", "#4292c6"]}, labelpad=0.06,
+              truths=[truth[n] for n in NAMES], truth_color="k", hist_kwargs={"density": True, "lw": 1.5}, label_kwargs={"fontsize": 14}, max_n_ticks=3)
 for j, ax in enumerate(np.array(fig.axes).reshape(len(NAMES), -1).diagonal()):
     ax.hist(prior[:, j], bins=30, range=ranges[j], density=True, histtype="stepfilled", color="0.85", zorder=0)
+for ax in fig.axes:
+    ax.tick_params(labelsize=9, which="major"); ax.minorticks_off()
 # %%
 print(f"{'':15s}{'truth':>8s}{'median':>9s}{'error':>8s}{'error / prior width':>22s}")
 for j, name in enumerate(NAMES):
@@ -262,15 +294,36 @@ true = derived(jnp.array([[truth[n] for n in NAMES]]))
 result = derived(samples[::10])
 for q in ("A_V", "log SFR"):
     print(f"{q:8s} = {np.median(result[q]):.2f} +- {np.std(result[q]):.2f} (true {true[q][0]:.2f})")
+# %% [markdown]
+r"""
+### The fitted spectrum
+"""
+# %%
+both = jax.jit(jax.vmap(lambda theta: (lambda q: (spectrum(q), line_luminosities(q)))(dict(zip(NAMES, theta)))))
+continuum, lines = both(samples[::10])
+model = with_lines(continuum, lines) / UNIT
+fig, (ax, res) = plt.subplots(2, 1, figsize=(8, 4.6), sharex=True, gridspec_kw={"height_ratios": [3.2, 1], "hspace": 0.06})
+plot_spectrum(ax)
+low95, middle, high95 = np.percentile(model, [2.5, 50, 97.5], axis=0)
+ax.fill_between(wavelength, low95, high95, color="#e6550d", alpha=0.35, lw=0, label="model, 95%")
+ax.plot(wavelength, middle, color="#e6550d", lw=1.1, label="model, median"); ax.legend(loc="lower right", bbox_to_anchor=(1, 0.08), ncols=2)
+res.axhspan(-1, 1, color="0.9"); res.axhline(0, color="#e6550d", lw=1)
+res.step(wavelength, (data["spectrum"] - np.median(continuum, axis=0)) / error["spectrum"], where="mid", color="0.25", lw=0.9)
+res.plot(LINES, (data["lines"] - np.median(lines, axis=0)) / error["lines"], "o", color="#08306b", ms=5, label="line fluxes")
+res.set(ylim=(-4.5, 4.5), xlabel="rest-frame wavelength [Å]", ylabel=r"residual [$\sigma$]"); res.legend(loc="upper left", handletextpad=0.2, borderpad=0.1);
+# %% [markdown]
+r"""
+The residuals are in units of the error. They scatter around zero with no trend in wavelength, as they should for a good fit.
 
-fig, (left, right) = plt.subplots(1, 2, figsize=(10.5, 4))
+### The attenuation curve
+"""
+# %%
+fig, ax = plt.subplots(figsize=(5.6, 3.8))
 inv = 1e4 / wavelength
-left.errorbar(wavelength, wavelength * data["spectrum"], wavelength * error["spectrum"], fmt=".", ms=3, lw=0.6, color="0.6", label="data")
-for ax, xx, y, y_true in ((left, wavelength, wavelength * result["spectrum"], wavelength * true["spectrum"][0]), (right, inv, result["curve"], true["curve"][0])):
-    lo, hi = np.percentile(y, [2.5, 97.5], axis=0)
-    ax.fill_between(xx, lo, hi, color="#4292c6", alpha=0.5, lw=0, label="fit, 95%"); ax.plot(xx, y_true, "k", lw=0.8, label="truth")
-left.set(xscale="log", yscale="log", xlabel="rest-frame wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]"); left.legend(loc="lower right")
-right.set(xlabel=r"$1/\lambda$ [$\mu$m$^{-1}$]", ylabel=r"$A_\lambda/A_V$"); right.legend(loc="upper left"); plt.tight_layout();
+lo, hi = np.percentile(result["curve"], [2.5, 97.5], axis=0)
+ax.fill_between(inv, lo, hi, color="#4292c6", alpha=0.5, lw=0, label="fit, 95%")
+ax.plot(inv, true["curve"][0], color="k", lw=1, label="truth")
+ax.set(xlabel=r"$1/\lambda$ [$\mu$m$^{-1}$]", ylabel=r"$A_\lambda/A_V$"); ax.legend(loc="upper left");
 # %% [markdown]
 r"""
 ## 2.8 For your own data

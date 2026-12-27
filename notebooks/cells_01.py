@@ -15,12 +15,15 @@ pip install "laplace-dust[notebooks]"
 import ipywidgets as widgets
 import matplotlib.pyplot as plt
 import numpy as np
+import scienceplots  # noqa: F401  (registers the "science" style used for the paper's figures)
 from ipywidgets import interact
+from matplotlib.ticker import NullFormatter
 
 import laplace_dust as ld
 
 %config InlineBackend.figure_formats = ["png"]
-plt.rcParams.update({"figure.dpi": 110, "font.size": 10, "axes.grid": True, "grid.alpha": 0.3, "legend.frameon": False})
+plt.style.use(["science", "no-latex"])
+plt.rcParams.update({"figure.dpi": 150, "font.size": 12, "legend.fontsize": 11, "lines.linewidth": 1.8, "axes.linewidth": 0.8, "legend.frameon": False})
 # %% [markdown]
 r"""
 ## 1.1 Load the grains and the stars
@@ -48,7 +51,26 @@ def at_V(y):
     return np.interp(1e4 / 5500, x, y)
 
 
-X_LABEL = r"$1/\lambda$ [$\mu$m$^{-1}$]"
+DARK, MID, LIGHT, ORANGE = "#08306b", "#2171b5", "#9ecae1", "#e6550d"
+
+
+def curve_axes(ax, ylabel, ylim=None):
+    '''Axes for a curve against 1/wavelength, with the wavelength in A along the top and the V band and the bump marked.'''
+    ax.set(xlabel=r"$1/\lambda$ [$\mu$m$^{-1}$]", ylabel=ylabel, xlim=(1, 8), ylim=ylim)
+    ax.tick_params(axis="x", which="both", top=False)
+    top = ax.secondary_xaxis("top", functions=(lambda v: v, lambda v: v))
+    ticks = (10000, 5000, 3000, 2000, 1500, 1300)
+    top.set_xticks([1e4 / t for t in ticks], labels=[f"{t}" for t in ticks]); top.minorticks_off()
+    top.set_xlabel("wavelength [Å]", labelpad=6)
+    for position, name in ((1e4 / 5500, "V"), (1e4 / 2175, "2175 Å")):
+        ax.axvline(position, color="0.8", lw=0.9, zorder=0)
+        ax.text(position + 0.06, 0.02, name, transform=ax.get_xaxis_transform(), color="0.5", fontsize=9.5)
+
+
+def plain_wavelength_ticks(ax, ticks=(1500, 2500, 4000, 6000, 10000)):
+    '''Round wavelengths in A as the only ticks of a log axis, so that the labels do not crowd.'''
+    ax.set_xticks(ticks, labels=[f"{t:g}" for t in ticks])
+    ax.xaxis.set_minor_formatter(NullFormatter())
 # %% [markdown]
 r"""
 ## 1.2 The extinction curve
@@ -60,10 +82,10 @@ with optical depth $\tau_V$ this is all you need: the fraction of light that get
 k_mw = ld.extinction_curve(milky_way, wavelength)
 k_smc = ld.extinction_curve(smc, wavelength)
 
-fig, ax = plt.subplots(figsize=(5.6, 3.8))
-ax.plot(x, k_mw, color="#08306b", label="Milky Way")
-ax.plot(x, k_smc, color="#e6550d", ls="--", label="SMC bar")
-ax.set(xlabel=X_LABEL, ylabel=r"$\hat\kappa_\lambda=\kappa_\lambda/\kappa_V$"); ax.legend();
+fig, ax = plt.subplots(figsize=(6.4, 4.4))
+ax.plot(x, k_mw, color=DARK, label="Milky Way")
+ax.plot(x, k_smc, color=ORANGE, ls="--", label="SMC bar")
+curve_axes(ax, r"extinction $\hat\kappa_\lambda=\kappa_\lambda/\kappa_V$", (0, 7)); ax.legend(loc="upper left");
 # %% [markdown]
 r"""
 ## 1.3 Common dust geometries
@@ -79,6 +101,35 @@ fraction of the light that escapes, $T(\hat\kappa)$. The attenuation is then `ld
 | Poisson clumps | `ld.poisson_clumps(k, N, tau_clump)` | on average `N` identical clumps in front of each star |
 | gamma | `ld.gamma(k, mean, theta)` | a smooth range of columns, with width `theta` |
 
+The sketches show the stars (yellow) and the dust (brown), seen from below.
+"""
+# %%
+def sketch_geometries():
+    rng = np.random.default_rng(3)
+    names = ("uniform screen", "partial covering", "mixed slab", "Poisson clumps", "gamma")
+    fig, axes = plt.subplots(1, 5, figsize=(11, 2.5))
+    for ax, name in zip(axes, names):
+        stars = rng.uniform((0.05, 0.62), (0.95, 0.95), (16, 2))
+        if name in ("uniform screen", "partial covering"):
+            ax.add_patch(plt.Rectangle((0, 0.25), 1.0 if name == "uniform screen" else 0.68, 0.22, color="#8c6d4f", alpha=0.65, lw=0))
+        elif name == "mixed slab":
+            stars = rng.uniform((0.05, 0.27), (0.95, 0.88), (16, 2))
+            ax.add_patch(plt.Rectangle((0, 0.22), 1.0, 0.71, color="#8c6d4f", alpha=0.4, lw=0))
+        elif name == "Poisson clumps":                                              # identical clumps
+            for cx, cy in rng.uniform((0.05, 0.2), (0.95, 0.52), (13, 2)):
+                ax.add_patch(plt.Circle((cx, cy), 0.055, color="#8c6d4f", alpha=0.75, lw=0))
+        else:                                                                       # clumps with a range of depths
+            for (cx, cy), depth in zip(rng.uniform((0.05, 0.2), (0.95, 0.52), (26, 2)), rng.uniform(0.1, 0.95, 26)):
+                ax.add_patch(plt.Circle((cx, cy), 0.03 + 0.05 * rng.random(), color="#8c6d4f", alpha=depth, lw=0))
+        ax.plot(*stars.T, "*", ms=9, color="#fdae17", mec="#a65e00", mew=0.5)
+        ax.annotate("", (0.5, 0.0), (0.5, 0.15), arrowprops={"arrowstyle": "-|>", "color": "0.3", "lw": 1.2})
+        ax.set(xlim=(0, 1), ylim=(0, 1), xticks=[], yticks=[], xlabel=name, aspect="equal"); ax.tick_params(which="both", length=0); ax.minorticks_off()
+    axes[0].text(0.55, 0.04, "to us", fontsize=10, color="0.3"); plt.tight_layout()
+
+
+sketch_geometries()
+# %% [markdown]
+r"""
 To compare them fairly, all have the same mean column here, $\langle\tau_V\rangle=1.5$.
 """
 # %%
@@ -93,18 +144,18 @@ def geometries(k, tau):
     }
 
 
-STYLES = [("k", ":"), ("#e6550d", "--"), ("#74a9cf", "-"), ("#31a354", "-."), ("#08306b", "-")]
+STYLES = [("k", ":"), (ORANGE, "--"), ("#74a9cf", "-"), ("#31a354", "-."), (DARK, "-")]
 
 
 def plot_geometries(tau=1.5, grains="Milky Way"):
     k = {"Milky Way": k_mw, "SMC bar": k_smc}[grains]
-    fig, (left, right) = plt.subplots(1, 2, figsize=(9.5, 3.8))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.6))
     for (name, T), (color, ls) in zip(geometries(k, tau).items(), STYLES):
         A = ld.attenuation(T)
         left.plot(x, A, color=color, ls=ls)
         right.plot(x, A / at_V(A), color=color, ls=ls, label=f"{name}, $A_V={at_V(A):.2f}$")
-    left.set(xlabel=X_LABEL, ylabel=r"$A_\lambda$ [mag]"); right.set(xlabel=X_LABEL, ylabel=r"$A_\lambda/A_V$")
-    right.set_ylim(0, 1.7 * k.max()); right.legend(fontsize=8, loc="upper left"); plt.tight_layout(); plt.show()
+    curve_axes(left, r"attenuation $A_\lambda$ [mag]", (0, None)); curve_axes(right, r"shape $A_\lambda/A_V$", (0, 1.75 * k.max()))
+    right.legend(loc="upper left"); plt.tight_layout(); plt.show()
 
 
 interact(plot_geometries, tau=widgets.FloatSlider(value=1.5, min=0.1, max=5, step=0.1, description="mean column"),
@@ -137,12 +188,16 @@ from scipy import stats
 def plot_gamma(mean=1.5, theta=1.0):
     tau = np.linspace(0.01, 6, 600)
     A = ld.attenuation(ld.gamma(k_mw, mean, theta))
-    fig, (left, right) = plt.subplots(1, 2, figsize=(9.5, 3.6))
-    left.fill_between(tau, stats.gamma.pdf(tau, a=mean / theta, scale=theta), color="#9ecae1")
-    left.axvline(mean, color="k", ls=":"); left.set(xlabel=r"optical depth $\tau_V$ in front of a star", ylabel=r"$P(\tau_V)$", ylim=(0, 1.5))
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.4))
+    pdf = stats.gamma.pdf(tau, a=mean / theta, scale=theta)                 # narrow widths peak above 1
+    left.fill_between(tau, pdf, color=LIGHT, alpha=0.7, lw=0); left.plot(tau, pdf, color=MID)
+    left.axvline(mean, color="k", ls=":", label=f"mean = {mean:g}")
+    left.set(xlabel=r"optical depth $\tau_V$ in front of a star", ylabel=r"share of the stars $P(\tau_V)$", xlim=(0, 6), ylim=(0, max(1.0, 1.1 * pdf[tau > 0.05].max())))
+    left.legend(loc="upper right")
+    right.fill_between(x, A / at_V(A), k_mw, color=LIGHT, alpha=0.35, lw=0)
     right.plot(x, k_mw, "k:", label="extinction curve")
-    right.plot(x, A / at_V(A), color="#08306b", label=f"attenuation curve, $A_V={at_V(A):.2f}$")
-    right.set(xlabel=X_LABEL, ylabel=r"$A_\lambda/A_V$", ylim=(0, 3.6)); right.legend(); plt.tight_layout(); plt.show()
+    right.plot(x, A / at_V(A), color=DARK, label=f"attenuation curve, $A_V={at_V(A):.2f}$")
+    curve_axes(right, r"$A_\lambda/A_V$", (0, 4.4)); right.legend(loc="upper left"); plt.tight_layout(); plt.show()
 
 
 interact(plot_gamma, mean=widgets.FloatSlider(value=1.5, min=0.1, max=5, step=0.1),
@@ -157,10 +212,13 @@ extinction curve), at $\eta=1$ none is, and only absorption removes light. The s
 """
 # %%
 def plot_opacity(eta=0.5, f_C=0.43):
-    fig, ax = plt.subplots(figsize=(5.6, 3.8))
-    ax.plot(x, k_mw, "k:", label="extinction curve")
-    ax.plot(x, ld.effective_opacity(milky_way, wavelength, eta=eta, f_C=f_C), color="#08306b", label="effective opacity")
-    ax.set(xlabel=X_LABEL, ylabel=r"$\hat\kappa^{\rm eff}_\lambda$", ylim=(0, 7.5)); ax.legend(loc="upper left"); plt.show()
+    fig, ax = plt.subplots(figsize=(6.4, 4.4))
+    k_eff = ld.effective_opacity(milky_way, wavelength, eta=eta, f_C=f_C)
+    low, high = (ld.effective_opacity(milky_way, wavelength, eta=value, f_C=f_C) for value in (0.0, 1.0))
+    ax.fill_between(x, low, high, color=LIGHT, alpha=0.45, lw=0, label=r"from $\eta=0$ to 1")
+    ax.plot(x, k_mw, "k:", label="Milky Way extinction curve")
+    ax.plot(x, k_eff, color=DARK, label=rf"$\eta={eta:.2f}$, $f_{{\rm C}}={f_C:.2f}$")
+    curve_axes(ax, r"effective opacity $\hat\kappa^{\rm eff}_\lambda$", (0, 9)); ax.legend(loc="upper left"); plt.show()
 
 
 interact(plot_opacity, eta=widgets.FloatSlider(value=0.5, min=0, max=1, step=0.05),
@@ -196,12 +254,19 @@ def dust_sliders():
 
 def plot_transmission(**values):
     q = p.replace(**values)
-    ages = np.array([3e6, 3e7, 3e8, 3e9])
-    T = ld.transmission_by_age(ld.effective_opacity(milky_way, wavelength, eta=q.eta, f_C=q.f_C), ages, q)
-    fig, ax = plt.subplots(figsize=(5.6, 3.8))
-    for age, row, color, ls in zip(ages, T, ("#08306b", "#2171b5", "#e6550d", "#a63603"), ("-", "--", "-.", ":")):
-        ax.plot(x, row, color=color, ls=ls, label=f"{age / 1e6:g} Myr")
-    ax.set(xlabel=X_LABEL, ylabel="fraction of light that escapes", ylim=(0, 1)); ax.legend(title="stellar age"); plt.show()
+    k = ld.effective_opacity(milky_way, wavelength, eta=q.eta, f_C=q.f_C)
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.6))
+    ages = np.array([3e6, 1e7, 3e7, 3e8, 3e9])
+    colors = plt.get_cmap("Blues")(np.linspace(1.0, 0.4, len(ages)))
+    for age, row, color, ls in zip(ages, ld.transmission_by_age(k, ages, q), colors, ("-", "--", "-.", ":", (0, (6, 1.5)))):
+        left.plot(x, row, color=color, ls=ls, label=f"{age / 1e6:g} Myr" if age < 1e9 else f"{age / 1e9:g} Gyr")
+    curve_axes(left, "fraction of light that escapes", (0, 1)); left.legend(title="stellar age", loc="upper right", ncols=2)
+    t = np.geomspace(1e6, 1.3e10, 200)
+    T = ld.transmission_by_age(ld.effective_opacity(milky_way, np.array([1500.0, 5500.0]), eta=q.eta, f_C=q.f_C), t, q)
+    right.axvspan(1e6, 1e7, color="#fee6ce", lw=0); right.text(1.25e6, 0.94, "birth clouds", fontsize=10.5, color="#a63603", va="top")
+    right.semilogx(t, T[:, 1], color=ORANGE, ls="--", label="5500 Å"); right.semilogx(t, T[:, 0], color=DARK, label="1500 Å")
+    right.set(xlabel="stellar age [yr]", ylabel="fraction of light that escapes", xlim=(1e6, 1.3e10), ylim=(0, 1)); right.legend(loc="upper right")
+    plt.tight_layout(); plt.show()
 
 
 interact(plot_transmission, **dust_sliders());
@@ -222,10 +287,11 @@ T = ld.transmission_by_age(k, ssp.age_yr, p)                           # 2. the 
 L_intrinsic = (mass[:, None] * L_ssp).sum(axis=0)                      # 3. the stars, without dust
 L_observed = (mass[:, None] * L_ssp * T).sum(axis=0)                   # 4. the stars, with dust
 
-fig, ax = plt.subplots(figsize=(6.4, 4))
-ax.loglog(wavelength, wavelength * L_intrinsic, color="#9ecae1", label="without dust")
-ax.loglog(wavelength, wavelength * L_observed, color="#08306b", label="with dust")
-ax.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]"); ax.legend();
+fig, ax = plt.subplots(figsize=(7.4, 4.6))
+ax.fill_between(wavelength, wavelength * L_observed, wavelength * L_intrinsic, color=LIGHT, alpha=0.5, lw=0, label="removed by dust")
+ax.loglog(wavelength, wavelength * L_intrinsic, color=MID, ls="--", label="without dust")
+ax.loglog(wavelength, wavelength * L_observed, color="k", label="with dust")
+ax.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]", xlim=(1250, 10000)); plain_wavelength_ticks(ax); ax.legend(loc="lower right");
 # %% [markdown]
 r"""
 ## 1.7 The attenuation curve of the galaxy
@@ -247,14 +313,14 @@ print(f"A_V = {at_V(A):.2f} mag, A_1500/A_V = {np.interp(1e4 / 1500, x, A) / at_
 
 
 def add_common_laws(ax):
-    ax.plot(x, calzetti(wavelength), color="#e6550d", ls="--", lw=1.2, label="Calzetti")
-    ax.plot(x, k_mw, color="0.45", ls=":", label="Milky Way")
-    ax.plot(x, k_smc, color="0.45", ls="-.", lw=1.2, label="SMC bar")
+    ax.plot(x, calzetti(wavelength), color=ORANGE, ls="--", lw=1.5, label="Calzetti")
+    ax.plot(x, k_mw, color="0.45", ls=":", lw=1.5, label="Milky Way")
+    ax.plot(x, k_smc, color="0.45", ls="-.", lw=1.5, label="SMC bar")
 
 
-fig, ax = plt.subplots(figsize=(6.4, 4))
-ax.plot(x, A / at_V(A), color="#08306b", lw=2, label="this galaxy"); add_common_laws(ax)
-ax.set(xlabel=X_LABEL, ylabel=r"$A_\lambda/A_V$"); ax.legend();
+fig, ax = plt.subplots(figsize=(6.8, 4.6))
+ax.plot(x, A / at_V(A), color=DARK, lw=2.4, label=f"this galaxy, $A_V={at_V(A):.2f}$"); add_common_laws(ax)
+curve_axes(ax, r"$A_\lambda/A_V$", (0, 7.5)); ax.legend(loc="upper left");
 # %% [markdown]
 r"""
 $A_V$ was never an input. It follows from the dust in front of each age and from which ages produce the light.
@@ -262,6 +328,7 @@ $A_V$ was never an input. It follows from the dust in front of each age and from
 ## 1.8 Change the star formation history
 
 This has a consequence that is easy to miss: with exactly the same dust, two galaxies with different SFHs have different attenuation curves.
+The figure shows four SFHs, the SEDs they give, and the attenuation curves, first as a shape and then in magnitudes.
 """
 # %%
 histories = {
@@ -280,15 +347,17 @@ def predict(sfr, q=p):
     return mass @ L_ssp, mass @ (L_ssp * T)
 
 
-fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
-for (name, sfr), color, ls in zip(histories.items(), ("#9ecae1", "#4292c6", "#2171b5", "#08306b"), (":", "-.", "--", "-")):
+fig, axes = plt.subplots(2, 2, figsize=(11, 8.4))
+(ax_sfh, ax_sed), (ax_law, ax_mag) = axes
+for (name, sfr), color, ls in zip(histories.items(), (LIGHT, "#4292c6", MID, DARK), ("-", "-.", "--", "-")):
     before, after = predict(sfr)
     A = ld.attenuation(after / before)
-    left.loglog(wavelength, wavelength * after, color=color, ls=ls)
-    left.loglog(wavelength, wavelength * before, color=color, ls=ls, alpha=0.35, lw=1)
-    right.plot(x, A / at_V(A), color=color, ls=ls, label=f"{name}, $A_V={at_V(A):.2f}$")
-left.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$], faint lines without dust")
-right.set(xlabel=X_LABEL, ylabel=r"$A_\lambda/A_V$"); right.legend(); plt.tight_layout();
+    ax_sfh.semilogx(ssp.age_yr, sfr / sfr.max(), color=color, ls=ls, label=name)
+    ax_sed.loglog(wavelength, after * wavelength, color=color, ls=ls); ax_sed.loglog(wavelength, before * wavelength, color=color, ls=ls, alpha=0.35, lw=1)
+    ax_law.plot(x, A / at_V(A), color=color, ls=ls, label=f"{name}, $A_V={at_V(A):.2f}$"); ax_mag.plot(x, A, color=color, ls=ls)
+ax_sfh.set(xlabel="lookback time [yr]", ylabel="star formation rate / peak", xlim=(1e6, 1.3e10), ylim=(0, 1.35)); ax_sfh.legend(loc="upper left", ncols=2, fontsize=10)
+ax_sed.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$] (faint: without dust)", xlim=(1250, 10000)); plain_wavelength_ticks(ax_sed)
+curve_axes(ax_law, r"shape $A_\lambda/A_V$", (0, 9)); ax_law.legend(loc="upper left"); curve_axes(ax_mag, r"attenuation $A_\lambda$ [mag]", (0, None)); plt.tight_layout();
 # %% [markdown]
 r"""
 In a young burst all the light comes from stars behind the same dusty clouds, and the curve is flat. In an older galaxy the UV comes from young, dusty stars and the optical
@@ -300,12 +369,15 @@ Try it with the sliders: `tau_Gyr` changes only the SFH, and the others change o
 def explore(tau_Gyr=3.0, age_Gyr=10.0, **values):
     before, after = predict(ld.sfh_delayed(ssp.age_yr, age_Gyr * 1e9, tau_Gyr * 1e9), p.replace(**values))
     A = ld.attenuation(after / before)
-    fig, (left, right) = plt.subplots(1, 2, figsize=(10, 4))
-    left.loglog(wavelength, wavelength * before, color="#9ecae1", label="without dust")
-    left.loglog(wavelength, wavelength * after, color="#08306b", label="with dust")
-    left.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]", ylim=(1e7, 1e11)); left.legend(loc="lower right")
-    right.plot(x, A / at_V(A), color="#08306b", lw=2, label=f"this galaxy, $A_V={at_V(A):.2f}$"); add_common_laws(right)
-    right.set(xlabel=X_LABEL, ylabel=r"$A_\lambda/A_V$", ylim=(0, 8)); right.legend(loc="upper left"); plt.tight_layout(); plt.show()
+    fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.6))
+    left.fill_between(wavelength, wavelength * after, wavelength * before, color=LIGHT, alpha=0.5, lw=0, label="removed by dust")
+    left.loglog(wavelength, wavelength * before, color=MID, ls="--", label="without dust")
+    left.loglog(wavelength, wavelength * after, color="k", label="with dust")
+    lum = np.concatenate([wavelength * before, wavelength * after])
+    left.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$]", xlim=(1250, 10000), ylim=(0.3 * lum.min(), 2 * lum.max()))
+    plain_wavelength_ticks(left); left.legend(loc="lower right")
+    right.plot(x, A / at_V(A), color=DARK, lw=2.4, label=f"this galaxy, $A_V={at_V(A):.2f}$"); add_common_laws(right)
+    curve_axes(right, r"$A_\lambda/A_V$", (0, max(8, 1.35 * (A / at_V(A)).max()))); right.legend(loc="upper left"); plt.tight_layout(); plt.show()
 
 
 sliders = dust_sliders()
