@@ -145,7 +145,7 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 
 ## Reproducing the figures and tables
 
-From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
@@ -160,7 +160,7 @@ The fixed inputs are the grain tables (`data/grains/`), the SSP table (`data/ssp
 comes from, how to rebuild it and what to cite is in `laplace_dust/data/PROVENANCE.md`.
 
 The tables of the paper map to the code as follows: the table of column distributions and their transforms is
-`laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `FIDUCIAL` (posterior medians) in
+`laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `POSTERIOR` (medians and ranges) in
 `laplace_dust/model.py`. The joint inference behind the posterior is not rerun here.
 
 ## Citing

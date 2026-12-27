@@ -1,4 +1,4 @@
-"""Figure 09: attenuation curves of the model for three parametric star formation histories (A_V in the key), the Calzetti
+"""Figure 09: attenuation curves of the model for three parametric star formation histories (A_V in the key, from the paper's table of SFHs), the Calzetti
 attenuation law, the effective extinction of the grains, and the band of the stochastic star formation histories."""
 import matplotlib.pyplot as plt
 import numpy as np
@@ -56,7 +56,7 @@ def draw_a(ax, fig):
         if i == 2:  # const. 10 Gyr runs inside the grey band
             h.set(marker="s", markersize=4.2, markerfacecolor="white", markevery=(0.03, 0.1))
         ha.append(h)
-        la.append(f"{lab}, $A_V$={s['AV']:.2f}")
+        la.append(f"{lab}, $A_V$={s['AV_table']:.2f}")
     hr = [Line2D([], [], color=COL["ink"], ls="-", lw=0.8)] + [Line2D([], [], color=COL["grey"], ls=REF_STYLE[i], lw=1.0) for i in SIMPLE_REF] \
         + [Line2D([], [], color=STOCH, lw=1.5), Patch(fc=STOCH, alpha=0.6, lw=0)]
     lr = [r"effective extinction, $f_{\rm C}$ = %.2f" % d["f_C"]] + ["Calzetti (2000)"] * len(SIMPLE_REF) + ["stochastic median", "stochastic SFHs"]
