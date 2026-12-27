@@ -12,7 +12,8 @@ beforehand. The package is in Python, needs only numpy, and also works with JAX.
 
 There are two ways to use it:
 
-- **The formulation**, for any geometry: [from a simulation or your own column distribution](#any-column-distribution).
+- **The formulation**, for any geometry and any grains: [from your own extinction curve](#with-your-own-grain-model) or
+  [a simulated galaxy](#with-a-simulated-galaxy).
 - **The Laplace dust model**, the paper's fiducial choice for fitting SEDs, in **CIGALE**, **BAGPIPES** and **Prospector**
   ([how to](#use-it-in-cigale-bagpipes-or-prospector)) or in [your own code](#use-it-in-your-own-code).
 
@@ -24,6 +25,7 @@ To see what each parameter does without installing anything, open the [interacti
 ```bash
 pip install laplace-dust              # needs only numpy
 pip install "laplace-dust[jax]"       # with JAX, for gradients and jit
+pip install "laplace-dust[plot]"      # with matplotlib, for the plotting functions
 ```
 
 ## Quick start
@@ -69,14 +71,46 @@ Each function returns the transmission $T$ at the opacities `k`:
 | lognormal | `lognormal` |
 | layers one behind the other, or a mixture of geometries | `layers`, `mixture` |
 
-`galaxy_attenuation`, `transmission_lines` and `summarize` take the transmissions of any of these, as an array of shape `(n_age, n_wavelength)`.
+`galaxy_sed`, `galaxy_attenuation`, `transmission_lines` and `summarize` take the transmissions of any of these, as an array of shape `(n_age, n_wavelength)`.
 
-For a simulated galaxy, you need the age, mass and V-band dust column of each star particle. The dust column is a sum along the line of
-sight, so no radiative transfer is run:
+To see them all, with the attenuation curve each one gives (needs `pip install "laplace-dust[plot]"`):
+
+```python
+from laplace_dust.plotting import plot_geometry, plot_table1
+
+plot_table1()                     # every geometry of the paper's Table 1, at the same mean column
+plot_geometry("gamma", theta=2)   # one geometry, with your parameters
+```
+
+### With your own grain model
+
+If you have an extinction curve, you can calculate the attenuation curve of a galaxy with those grains. Give the albedo too if you have it.
+The units of the extinction do not matter.
 
 ```python
 import numpy as np
-from laplace_dust import effective_opacity, histogram, load_ssp, load_wd01, paper_grid, scattering_index, summarize
+from laplace_dust import attenuation, effective_opacity, gamma, grain_table
+
+# replace these three arrays with your grain model; the table must include 5500 A
+wavelength_A = np.geomspace(1000, 30000, 300)
+extinction = (wavelength_A / 5500) ** -1.2
+albedo = np.full(300, 0.6)
+
+grains = grain_table(wavelength_A, extinction, albedo)
+k = effective_opacity(grains, wavelength_A, eta=0.5)   # eta = 0: extinction, eta = 1: absorption only
+A = attenuation(gamma(k, tau_mean=1.0, theta=1.0))     # attenuation [mag] behind clumpy dust
+```
+
+`grains` can be used in place of `load_wd01("MW")` everywhere in this package.
+
+### With a simulated galaxy
+
+You need the age, mass and V-band dust column of each star particle. The dust column is a sum along the line of sight, so no radiative
+transfer is run:
+
+```python
+import numpy as np
+from laplace_dust import columns_by_age, effective_opacity, galaxy_sed, histogram, load_ssp, load_wd01, paper_grid, scattering_index, summarize
 
 # star particles: replace these three arrays with your simulation
 rng = np.random.default_rng(1)
@@ -84,19 +118,17 @@ age_yr = 10 ** rng.uniform(6, 10, 100_000)
 mass = age_yr / age_yr.sum()                              # a constant star formation rate
 tau_V = rng.gamma(1.0, np.where(age_yr < 1e8, 1.5, 0.5))  # V-band optical depth in front of each star
 
-age_edges = np.geomspace(1e6, 1e10, 21)
-tau_edges = np.concatenate([[0], np.geomspace(1e-3, 50, 200)])
-P, _, _ = np.histogram2d(age_yr, tau_V, bins=[age_edges, tau_edges], weights=mass)  # P(tau_V | t), one row per age bin
-
 grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")
 k = effective_opacity(grains, grid.wavelength_A, eta=scattering_index(cos_i=0.5))
-row = np.digitize(ssp.age_yr, age_edges[1:-1])            # the age bin of each SSP
-T = histogram(k, tau_edges, P)[row]                       # (n_age, n_wavelength)
 
-mass_formed = np.histogram(age_yr, np.concatenate([[0], np.sqrt(ssp.age_yr[1:] * ssp.age_yr[:-1]), [2e10]]), weights=mass)[0]
+tau_edges, P, mass_formed = columns_by_age(age_yr, tau_V, mass, ssp.age_yr)  # the table P(tau_V | t)
+T = histogram(k, tau_edges, P)                                               # (n_age, n_wavelength)
+L_observed = galaxy_sed(k, ssp.age_yr, ssp.L_lambda, mass_formed, T)         # the attenuated SED
 galaxy = summarize(k, grid, ssp, mass_formed, T)
 print(galaxy.A_V, galaxy.S)
 ```
+
+`P` can be any table with one row per stellar age, also one that you write by hand.
 
 `tau_V` is the optical depth at the effective opacity. If your columns are extinction optical depths, multiply them by $(1-\omega_V)^\eta$ first.
 
@@ -108,9 +140,9 @@ No existing file of these codes is changed.
 
 | Code | File | Where it goes | What you change | Tested with | Example |
 |---|---|---|---|---|---|
-| CIGALE | `dustatt_laplace.py` | in `pcigale/sed_modules/` | the attenuation module in `pcigale.ini` | 2025.1 | [notebook 3](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb), with full fits |
-| BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 4](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb), up to the likelihood |
-| Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb), up to the likelihood |
+| CIGALE | `dustatt_laplace.py` | in `pcigale/sed_modules/` | the attenuation module in `pcigale.ini` | 2025.1 | [notebook 4](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_cigale.ipynb), with full fits |
+| BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb), up to the likelihood |
+| Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 6](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb), up to the likelihood |
 
 All three attenuate the starlight and the nebular emission age by age, and power the dust emission with the light that
 is absorbed (scattered light does not heat the dust). `pip install laplace-dust` does not include these files. Download the one you need as
@@ -267,11 +299,12 @@ paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper
 
 1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
 2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): the dust parameters of one galaxy, with a corner plot.
-3. [CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb): fits of 40 mock galaxies, with and without infrared data.
-4. [BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb): the setup, up to the likelihood.
-5. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb): the setup, up to the likelihood.
+3. [From your grains and dust columns to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_from_dust_columns_to_sed.ipynb): your own extinction curve, the geometries of the paper's Table 1, and any histogram of dust columns.
+4. [CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_cigale.ipynb): fits of 40 mock galaxies, with and without infrared data.
+5. [BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb): the setup, up to the likelihood.
+6. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb): the setup, up to the likelihood.
 
-`pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 3 to 5 also need the SED code itself.
+`pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 4 to 6 also need the SED code itself.
 
 ## The Laplace dust model
 
@@ -314,7 +347,7 @@ inclination is unknown.
 |---|---|
 | `laplace_dust/` | the package: the model (`model.py`), the column distributions of the paper (`families.py`), grains, stellar populations, and their data |
 | `sed_codes/` | the files for CIGALE, BAGPIPES and Prospector |
-| `notebooks/` | the five notebooks |
+| `notebooks/` | the six notebooks |
 | `figures/` | the scripts and data of the paper's figures |
 | `tests/` | checks against the numbers in the paper and against the paper's analysis code |
 

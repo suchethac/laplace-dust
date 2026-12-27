@@ -5,7 +5,7 @@ r"""
 This notebook uses the fiducial model of the `laplace_dust` package in a Bayesian fit. It builds a model function in JAX, makes a mock galaxy with known
 parameters, samples the posterior with the NUTS sampler of [BlackJAX](https://github.com/blackjax-devs/blackjax), and shows how well each dust parameter is measured.
 
-The data are a low-resolution spectrum (R ~ 50, close to the NIRSpec prism) and the Hα and Hβ lines. Notebook 3 fits photometry.
+The data are a low-resolution spectrum (R ~ 50, close to the NIRSpec prism) and the Hα and Hβ lines. Notebook 4 fits photometry.
 
 ```
 pip install "laplace-dust[notebooks]"
