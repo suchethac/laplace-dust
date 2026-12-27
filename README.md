@@ -117,8 +117,8 @@ ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the pos
 The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`), and the joint inference of the final model gives
 the reference point.
 For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
-$\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
-fits use a flat prior from 0 to 1.
+$\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, it
+recommends a flat prior from 0.1 to 1.6. (The prior from 0 to 1 in the table is that of the paper's joint fit.)
 
 ## What is here
 
