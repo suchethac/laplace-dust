@@ -5,6 +5,10 @@ r"""
 This notebook walks through the `laplace_dust` package. It starts with the extinction curve of the dust grains, puts that dust in
 front of stars in different geometries, and ends with the attenuated SED of a galaxy and its attenuation curve.
 
+The formulation works for any geometry: the light that escapes is the Laplace transform of the distribution of dust columns in front of the stars.
+Sections 1.2 to 1.4 use it for several geometries. From section 1.5 on, the notebook uses the **Laplace dust model**, the choice of columns that the paper makes to fit SEDs.
+Notebook 3 is about the general case: your own grains, and dust columns from a simulation.
+
 The plots with sliders need a running kernel (Jupyter or Colab). On GitHub you see one image of each, at its starting values.
 
 ```
@@ -165,7 +169,7 @@ r"""
 Only the uniform screen gives back the extinction curve. In every other geometry the light escapes mostly through the thin sightlines, so $A_V$ is lower and
 the attenuation curve is flatter, for the same grains and the same amount of dust. Raise the mean column and the difference grows.
 
-You can also use columns of your own, for example from a simulation. `laplace_numeric` takes the optical depth in front of each star particle and its light.
+You can also use columns of your own, for example from a simulation (see notebook 3). `laplace_numeric` takes the optical depth in front of each star particle and its light.
 """
 # %%
 rng = np.random.default_rng(0)
@@ -178,7 +182,7 @@ print(f"mean column {tau_particles.mean():.2f}, A_V = {at_V(A):.2f} mag (a scree
 r"""
 ### The width of the gamma distribution
 
-The gamma distribution is the one used in the fiducial model. Its width $\theta$ goes from a uniform screen ($\theta\to0$) to very clumpy dust. Move the slider to see
+The gamma distribution is the one used in the Laplace dust model. Its width $\theta$ goes from a uniform screen ($\theta\to0$) to very clumpy dust. Move the slider to see
 the distribution of columns next to the attenuation curve it gives.
 """
 # %%
@@ -225,9 +229,9 @@ interact(plot_opacity, eta=widgets.FloatSlider(value=0.5, min=0, max=1, step=0.0
          f_C=widgets.FloatSlider(value=0.43, min=0, max=1, step=0.05));
 # %% [markdown]
 r"""
-## 1.5 The fiducial model
+## 1.5 The Laplace dust model
 
-The fiducial model of the paper puts two gamma layers in front of the stars of each age: the **diffuse dust** of the galaxy, and the **birth clouds** around young
+The Laplace dust model, the fiducial model of the paper, puts two gamma layers in front of the stars of each age: the **diffuse dust** of the galaxy, and the **birth clouds** around young
 stars, which disperse over 10 Myr. The parameters are in `DustParams`, and `FIDUCIAL` holds the values from the paper.
 """
 # %%

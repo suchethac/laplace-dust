@@ -143,22 +143,73 @@ def transmission_by_age(k, age_yr, p):
     return gamma(k, m, theta) * gamma(k, m_bc, p.theta_bc)  # diffuse transmission times birth-cloud transmission
 
 
-def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
-    """The galaxy attenuation curve A_lambda in magnitudes.
+def _transmission(k, age_yr, p):
+    """T(k, t) from the parameters of the Laplace dust model, or p itself when it is already an array of transmissions."""
+    if isinstance(p, DustParams):
+        return transmission_by_age(k, age_yr, p)
+    shape = (len(age_yr), len(k))
+    if np.shape(p) != shape:
+        raise ValueError(f"the transmissions have shape {np.shape(p)}; (n_age, n_wavelength) is {shape}")
+    return p
 
-    L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.
+
+def columns_by_age(star_age_yr, tau_V, mass, age_yr, tau_edges=None):
+    """The table P(tau_V | t) of a simulated galaxy.  Returns tau_edges, P of shape (len(age_yr), n_bins) with rows that sum
+    to 1, and the mass formed at each age, which is the weights argument of galaxy_sed and galaxy_attenuation.
+
+    star_age_yr, tau_V and mass describe the star particles: the age, the V-band optical depth in front of each one, and the
+    mass formed.  age_yr are the increasing ages of your stellar spectra; each particle goes to the nearest one in log age.  An
+    age without particles takes the row of the nearest age that has some.
+    """
+    star_age_yr, tau_V, mass, age_yr = (np.asarray(a, dtype=float) for a in (star_age_yr, tau_V, mass, age_yr))
+    if np.any(tau_V < 0) or not np.all(np.isfinite(tau_V)):
+        raise ValueError("tau_V must be finite and not negative")
+    if not np.all(np.isfinite(star_age_yr)) or not np.all(np.isfinite(mass) & (mass >= 0)):
+        raise ValueError("star_age_yr and mass must be finite, and mass not negative")
+    if not np.all(np.diff(age_yr) > 0):
+        raise ValueError("age_yr must increase")
+    if tau_edges is None:  # 40 bins per decade from 1e-3; the first bin starts at zero
+        top = max(1.001 * tau_V.max(), 1e-2)
+        tau_edges = np.concatenate([[0.0], np.geomspace(1e-3, top, int(np.ceil(40 * np.log10(top / 1e-3))) + 1)])
+    tau_edges = np.asarray(tau_edges, dtype=float)
+    if tau_V.min() < tau_edges[0] or tau_V.max() > tau_edges[-1]:
+        raise ValueError("some columns are outside tau_edges")
+    log_age = np.log(np.maximum(age_yr, 1.0))
+    row = np.searchsorted(0.5 * (log_age[1:] + log_age[:-1]), np.log(np.maximum(star_age_yr, 1.0)))
+    P = np.histogram2d(row, tau_V, bins=[np.arange(age_yr.size + 1) - 0.5, tau_edges], weights=mass)[0]
+    total = P.sum(axis=1)
+    filled = np.flatnonzero(total > 0)
+    if filled.size == 0:
+        raise ValueError("the star particles have no mass")
+    nearest = filled[np.abs(log_age[:, None] - log_age[filled]).argmin(axis=1)]
+    return tau_edges, P[nearest] / total[nearest, None], total
+
+
+def galaxy_sed(k, age_yr, L_lambda, weights, p):
+    """The SED of a galaxy seen through its dust (equation 9); the arguments are those of galaxy_attenuation."""
+    w = namespace(weights).asarray(weights)[:, None]  # ready to broadcast over wavelength
+    return (w * L_lambda * _transmission(k, age_yr, p)).sum(axis=0)  # each age dimmed by its transmission
+
+
+def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
+    """The galaxy attenuation curve A_lambda in magnitudes (equations 1 and 9).
+
+    L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.  p is a DustParams, or
+    an array of transmissions T(k, t) of shape (n_age, n_wavelength) from any column distribution.
     """
     w = namespace(weights).asarray(weights)[:, None]  # ready to broadcast over wavelength
     intrinsic = (w * L_lambda).sum(axis=0)  # the SED without dust
-    observed = (w * L_lambda * transmission_by_age(k, age_yr, p)).sum(axis=0)  # each age dimmed by its transmission
-    return attenuation(observed / intrinsic)  # A = -2.5 log10(L_obs / L_int)
+    return attenuation(galaxy_sed(k, age_yr, L_lambda, weights, p) / intrinsic)  # A = -2.5 log10(L_obs / L_int)
 
 
 def transmission_lines(k, age_yr, Q_ion, weights, p):
-    """What nebular lines see: the transmission averaged over ages with the ionizing photons as weights (n_wavelength,)."""
+    """What nebular lines see: the transmission averaged over ages with the ionizing photons as weights (n_wavelength,).
+
+    p is a DustParams or an array of transmissions, as in galaxy_attenuation.
+    """
     Q_relative = Q_ion / Q_ion.max()  # photon rates near 1e46 would overflow in the 32-bit default of JAX
     w = namespace(weights, Q_ion).asarray(weights) * Q_relative  # line luminosity of each age is proportional to its ionizing photons
-    return (w[:, None] * transmission_by_age(k, age_yr, p)).sum(axis=0) / w.sum()  # the photon-weighted mean of T
+    return (w[:, None] * _transmission(k, age_yr, p)).sum(axis=0) / w.sum()  # the photon-weighted mean of T
 
 
 @dataclass(frozen=True)
@@ -173,7 +224,7 @@ class GalaxySummary:
 
 
 def summarize(k, grid, ssp, weights, p):
-    """Evaluate the galaxy attenuation curve on the paper grid and summarize it."""
+    """Evaluate the galaxy attenuation curve on the paper grid and summarize it; p is as in galaxy_attenuation."""
     A = galaxy_attenuation(k, ssp.age_yr, ssp.L_lambda, weights, p)  # the galaxy curve
     i = grid.index  # positions of the landmark wavelengths
     A_lines = attenuation(transmission_lines(k, ssp.age_yr, ssp.Q_ion, weights, p))  # what the lines see

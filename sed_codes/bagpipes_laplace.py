@@ -13,7 +13,7 @@ from bagpipes import config
 from bagpipes.models.dust_attenuation_model import dust_attenuation
 from bagpipes.models.model_galaxy import model_galaxy
 
-from laplace_dust import FIDUCIAL, effective_opacity, load_wd01, transmission_by_age
+from laplace_dust import FIDUCIAL, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
 
 NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "f_C", "eta")
 EMISSION = ("qpah", "umin", "gamma")
@@ -35,11 +35,11 @@ def parameters(dust):
     return FIDUCIAL.replace(**values)
 
 
-def opacity(wavelength_A, p):
-    """Effective opacity relative to V: the grain table from 1000 A to 3 um, extended to the range of BAGPIPES."""
+def opacity(wavelength_A, p, table=effective_opacity):
+    """Opacity for the light that leaves the galaxy, or (table=absorption_opacity) for the light that heats the dust: the grain table from 1000 A to 3 um, extended to the range of BAGPIPES."""
     wl = np.asarray(wavelength_A, dtype=float)
-    k = effective_opacity(GRAINS, np.clip(wl, 1000.0, 30000.0), eta=p.eta, f_C=p.f_C)
-    a, b = effective_opacity(GRAINS, np.array([25000.0, 30000.0]), eta=p.eta, f_C=p.f_C)
+    k = table(GRAINS, np.clip(wl, 1000.0, 30000.0), eta=p.eta, f_C=p.f_C)
+    a, b = table(GRAINS, np.array([25000.0, 30000.0]), eta=p.eta, f_C=p.f_C)
     slope = np.log(b / a) / np.log(30000.0 / 25000.0)
     k = np.where(wl > 30000.0, k * (np.maximum(wl, 30000.0) / 30000.0) ** slope, k)  # power law beyond 3 um
     return np.where(wl <= 912.0, 0.0, k)  # the Lyman continuum is not attenuated
@@ -73,8 +73,9 @@ def _full_spectrum(self, model_comp):
 
     light = np.einsum("za,wza->aw", self.sfh.ceh.grid, ssp, optimize=True)  # (age, wavelength)
     T = transmission_by_age(opacity(wl, p), age_yr, p)
+    T_abs = transmission_by_age(opacity(wl, p, absorption_opacity), age_yr, p)  # scattered light does not heat the dust
     after = light * T
-    absorbed = [self._trap_weights @ (light - after).sum(axis=0)]  # stars; nebular emission is added below
+    absorbed = [self._trap_weights @ (light * (1.0 - T_abs)).sum(axis=0)]  # stars; nebular emission is added below
     young_stars, old_stars = young @ after, (1.0 - young) @ after
     spec_stars = SimpleNamespace(spectrum=lambda *_: (young_stars, old_stars))  # BAGPIPES adds nebular emission in place
 
@@ -92,7 +93,8 @@ def _full_spectrum(self, model_comp):
         def spectrum(grid, t_bc, logU):
             emitted, w = nebular.spectrum(grid, t_bc, logU), weights(grid)
             seen = emitted if w is None else emitted * (w @ T)
-            absorbed.append(self._trap_weights @ (emitted - seen))
+            if w is not None:
+                absorbed.append(self._trap_weights @ (emitted * (1.0 - w @ T_abs)))
             return seen
 
         def line_fluxes(grid, t_bc, logU):

@@ -6,7 +6,7 @@ import numpy as np
 from prospect.models import priors
 from prospect.sources import FastStepBasis
 
-from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams, effective_opacity, load_wd01, transmission_by_age
+from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
 
 GRAINS = load_wd01("MW")
 CLIGHT = 2.998e18  # A/s
@@ -27,10 +27,10 @@ def laplace_model_params():
     return out
 
 
-def opacity(wave, eta, f_C):
-    """Effective opacity relative to V at the FSPS wavelengths [A]: the grain table from 1000 A to 3 um, extended."""
-    k = effective_opacity(GRAINS, np.clip(wave, 1000.0, 30000.0), eta=eta, f_C=f_C)  # held at 1000 A below it
-    a, b = effective_opacity(GRAINS, np.array([25000.0, 30000.0]), eta=eta, f_C=f_C)
+def opacity(wave, eta, f_C, table=effective_opacity):
+    """Opacity at the FSPS wavelengths [A] for the light that leaves the galaxy, or (table=absorption_opacity) that heats the dust: the grain table from 1000 A to 3 um, extended."""
+    k = table(GRAINS, np.clip(wave, 1000.0, 30000.0), eta=eta, f_C=f_C)  # held at 1000 A below it
+    a, b = table(GRAINS, np.array([25000.0, 30000.0]), eta=eta, f_C=f_C)
     slope = np.log(b / a) / np.log(30000.0 / 25000.0)
     k = np.where(wave > 30000.0, k * (np.maximum(wave, 30000.0) / 30000.0) ** slope, k)  # power law beyond 3 um
     return np.where(wave <= 912.0, 0.0, k)  # the Lyman continuum is not attenuated
@@ -83,9 +83,11 @@ class LaplaceStepBasis(FastStepBasis):
         self._line_specific_luminosity = weights @ (lines[use] * T_lines)
 
         # 4. Dust emission: the absorbed energy, re-emitted with the FSPS Draine & Li spectrum.
-        self.dust_luminosity = luminosity(wave, spec0 - spec)
+        T_abs = transmission_by_age(opacity(wave, dust.eta, dust.f_C, absorption_opacity), ages, dust)  # scattered light does not heat the dust
+        self.dust_luminosity = luminosity(wave, weights @ (ssp * (1.0 - T_abs)))
         if not p.get("nebemlineinspec", True):  # lines are not in the spectra: add what they lose
-            self.dust_luminosity += (weights @ lines[use]).sum() - self._line_specific_luminosity.sum()
+            T_abs = transmission_by_age(opacity(line_wave, dust.eta, dust.f_C, absorption_opacity), ages, dust)
+            self.dust_luminosity += (weights @ (lines[use] * (1.0 - T_abs))).sum()
         if p.get("add_dust_emission", False) and self.dust_luminosity > 0:
             shape = self.dust_shape(tmax)
             spec = spec + shape * self.dust_luminosity / luminosity(wave, shape)

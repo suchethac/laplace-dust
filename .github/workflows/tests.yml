@@ -18,5 +18,6 @@ jobs:
       - run: python -m pytest -q
       - run: sh figures/make_all.sh
       - run: python notebooks/build_notebooks.py 01
+      - run: python notebooks/build_notebooks.py 03
       - run: python notebooks/build_notebooks.py 02  # several minutes of sampling
         if: matrix.python-version == '3.12'

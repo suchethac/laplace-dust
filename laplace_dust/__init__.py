@@ -1,30 +1,33 @@
 """laplace_dust: galaxy dust attenuation as a Laplace transform of the star-dust geometry.
 
-The model in three lines:
+The formulation, for any star-dust geometry:
 
 1. Stars of age t are seen through a distribution of V-band optical depths P(tau_V | t), and the fraction of their
    light that escapes at wavelength lambda is the Laplace transform of that distribution at the opacity normalized at
-   V: T_lambda(t) = <exp(-k_lambda tau_V)>.
-2. Two independent gamma layers per stellar age: the diffuse dust has a mean m(t) and a width theta(t), and the birth
-   clouds have a mean and a constant width.  Each layer has a closed form.
-3. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
-   and A_V is an outcome of the geometry.  Scattering enters through an effective opacity with an index eta, and small
-   carbonaceous grains through f_C.
+   V: T_lambda(t) = <exp(-k_lambda tau_V)>.  P can be a histogram from a simulation, particle columns, or a closed form.
+2. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
+   and A_V is an outcome of the geometry.  Scattering enters through an effective opacity with an index eta.
+
+The Laplace dust model is the fiducial choice of P(tau_V | t), for fitting SEDs: two independent gamma layers per stellar
+age, the diffuse dust and the birth clouds, each with a closed form.
 
 This package is the readable reference implementation that accompanies the paper; the production implementation for
 SED inference is in the tengri code (Cooray, in preparation).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .families import (  # noqa: E402
-    attenuation, covering, dlnT_dtau, dlnT_dtheta, gamma, gamma_unobscured, laplace_numeric, layers, lognormal,
-    mixture, poisson_clumps, screen, slab, sphere, stable, tempered_stable,
+    attenuation, beta, clump_spectrum, covering, dlnT_dtau, dlnT_dtheta, gamma, gamma_unobscured, histogram, laplace_numeric,
+    layers, lognormal, mega_grains, mixture, poisson_clumps, screen, slab, sphere, stable, tempered_stable,
 )
-from .grains import effective_opacity, extinction_curve, load_wd01, mix  # noqa: E402
+from .grains import (  # noqa: E402
+    absorption_opacity, dust_surface_density, effective_opacity, extinction_curve, grain_table, load_wd01, mix,
+    scattering_index,
+)
 from .grid import paper_grid  # noqa: E402
 from .model import (  # noqa: E402
-    FIDUCIAL, FIDUCIAL_Z1, POSTERIOR, PRIOR_SUPPORT, DustParams, birth_column, column_width, galaxy_attenuation, load_posterior,
-    mean_column, summarize, transmission_by_age, transmission_lines,
+    FIDUCIAL, FIDUCIAL_Z1, POSTERIOR, PRIOR_SUPPORT, DustParams, birth_column, column_width, columns_by_age, galaxy_attenuation,
+    galaxy_sed, load_posterior, mean_column, summarize, transmission_by_age, transmission_lines,
 )
 from .ssp import load_ssp, load_ssp_grid, sfh_constant, sfh_delayed, sfh_weights  # noqa: E402
