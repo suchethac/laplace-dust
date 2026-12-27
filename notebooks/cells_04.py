@@ -14,7 +14,7 @@ Importing `bagpipes_laplace` registers the type `"Laplace"`. No BAGPIPES file is
 1. sums the stellar grid over metallicity, keeping every age bin of BAGPIPES,
 2. multiplies each age bin by `transmission_by_age` and adds them up,
 3. attenuates the nebular emission with the transmission weighted by the ionizing photons, and
-4. adds the absorbed energy to the Draine & Li (2007) dust emission, as BAGPIPES does.
+4. adds the absorbed energy to the Draine & Li (2007) dust emission. Scattered light does not heat the dust, so this step uses the absorption opacity.
 
 Everything else (SFH, metallicity, nebular grids, IGM, filters) is BAGPIPES as usual. Models with another dust type are not changed.
 
@@ -64,19 +64,26 @@ clear = pipes.model_galaxy(galaxy_model, spec_wavs=spec_wavs)
 wl = dusty.wavelengths * (1 + galaxy_model["redshift"])                 # observed wavelength [A]
 before, after = wl * clear.spectrum_full, wl * dusty.spectrum_full
 fig, ax = plt.subplots(figsize=(7.4, 4.4))
-ax.fill_between(wl / 1e4, after, before, where=before > after, color="#c6dbef", lw=0, label="light absorbed by dust")
+ax.fill_between(wl / 1e4, after, before, where=before > after, color="#c6dbef", lw=0, label="light removed by dust")
 ax.fill_between(wl / 1e4, before, after, where=after > before, color="#fdd0a2", lw=0, label="dust emission")
 ax.loglog(wl / 1e4, before, color="#2171b5", ls="--", lw=0.9, label="no dust")
 ax.loglog(wl / 1e4, after, color="k", lw=1.1, label=f"Laplace dust model, $A_V$ = {dusty.dust_atten.A_V:.2f}")
 ax.set(xlim=(0.1, 1000), ylim=(3e-15, 1.5e-10), xlabel=r"observed wavelength [$\mu$m]", ylabel=r"$\lambda f_\lambda$ [erg s$^{-1}$ cm$^{-2}$]"); ax.legend(ncols=2, loc="upper right");
 # %% [markdown]
 r"""
-Dust removes light in the UV and optical and returns it in the infrared. The two totals should be equal. We check this at redshift zero, where no intergalactic absorption gets in the way:
+Dust removes light in the UV and optical. The part that it absorbs returns in the infrared. The rest is scattered out of this line of sight, so the total is below 1 for $\eta<1$. With $\eta=1$ only absorption removes light, and the two totals should be equal.
+We check this at redshift zero, where no intergalactic absorption gets in the way:
 """
 # %%
-rest = [pipes.model_galaxy({**components, "redshift": 0.0}, spec_wavs=spec_wavs) for components in (galaxy_model, with_dust)]
-total = [np.trapezoid(model.spectrum_full, model.wavelengths) for model in rest]
-print(f"total with dust / total without dust = {total[1] / total[0]:.10f}")
+def total(components):
+    model = pipes.model_galaxy({**components, "redshift": 0.0}, spec_wavs=spec_wavs)
+    return np.trapezoid(model.spectrum_full, model.wavelengths)
+
+
+for eta in (0.5, 1.0):
+    dusty_model = {**with_dust, "dust": {**with_dust["dust"], "eta": eta}}
+    print(f"eta = {eta}: total with dust / total without dust = {total(dusty_model) / total(galaxy_model):.6f}")
+
 # %% [markdown]
 r"""
 ## 4.2 The attenuation curve

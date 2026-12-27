@@ -112,8 +112,9 @@ No existing file of these codes is changed.
 | BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 4](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb), up to the likelihood |
 | Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb), up to the likelihood |
 
-All three attenuate the starlight and the nebular emission age by age, and pass the absorbed energy to the dust emission, so the
-energy balance holds. `pip install laplace-dust` does not include these files. Download the one you need as shown below.
+All three attenuate the starlight and the nebular emission age by age, and power the dust emission with the light that
+is absorbed (scattered light does not heat the dust). `pip install laplace-dust` does not include these files. Download the one you need as
+shown below. They need version 0.1.1 or later of the package.
 
 ### CIGALE
 

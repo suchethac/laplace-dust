@@ -44,7 +44,7 @@ The usual CIGALE attenuation modules multiply two spectra, the young and the old
 2. sums them in about 60 age bins,
 3. multiplies each bin by `transmission_by_age` from the `laplace_dust` package,
 4. attenuates the nebular emission with the transmission weighted by the ionizing photons, and
-5. adds the absorbed energy to `dust.luminosity`, so that the dust emission module re-emits it.
+5. adds the absorbed energy to `dust.luminosity`, so that the dust emission module re-emits it. Scattered light does not heat the dust, so this step uses the absorption opacity.
 
 It has seven parameters, with the fiducial values of the paper as defaults:
 
@@ -81,7 +81,7 @@ for m0, color in zip((0.2, 0.6, 1.8), ("#9ecae1", "#4292c6", "#08306b")):
 ax.set(xlim=(0.1, 1000), ylim=(1e24, 2e27), xlabel=r"wavelength [$\mu$m]", ylabel=r"$\lambda L_\lambda$ [W] per M$_\odot$ formed"); ax.legend();
 # %% [markdown]
 r"""
-More dust removes light in the UV and the same energy comes back in the infrared.
+More dust removes light in the UV, and the part that is absorbed comes back in the infrared.
 
 ## 3.3 A catalog
 
@@ -186,7 +186,7 @@ The $\chi^2$ values are below 1 because CIGALE adds 10% of the flux to every err
 
 ### Six galaxies
 
-The same information for six galaxies, from little dust to much dust, drawn from the saved best models. The blue area is the starlight that the dust absorbs, and the orange area is the same energy, emitted in the infrared.
+The same information for six galaxies, from little dust to much dust, drawn from the saved best models. The blue area is the starlight that the dust removes from the line of sight. The orange area is the dust emission, powered by the part that is absorbed rather than scattered.
 Emission lines are left out of the model curve. SFRs are in M$_\odot$/yr and masses in M$_\odot$.
 """
 # %%
@@ -216,7 +216,7 @@ fig, axes = plt.subplots(4, 3, figsize=(11, 7.6), sharex=True, gridspec_kw={"hei
 for n, i in enumerate((0, 4, 16, 6, 26, 8)):                                       # from little dust to much dust
     ax, res = axes[2 * (n // 3), n % 3], axes[2 * (n // 3) + 1, n % 3]
     um, before, after, dust = best_model("with_ir", i)
-    ax.fill_between(um, after, before, where=before > after, color="#c6dbef", label="light absorbed by dust")
+    ax.fill_between(um, after, before, where=before > after, color="#c6dbef", label="light removed by dust")
     ax.fill_between(um, 1e-9, dust, color="#fdd0a2", label="dust emission")
     ax.plot(um, before, color="#2171b5", ls="--", lw=0.9, label="stars, before dust")
     ax.plot(um, after + dust, color="k", lw=1.1, label="best model")

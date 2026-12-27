@@ -15,7 +15,7 @@ This package is the readable reference implementation that accompanies the paper
 SED inference is in the tengri code (Cooray, in preparation).
 """
 
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 from .families import (  # noqa: E402
     attenuation, beta, clump_spectrum, covering, dlnT_dtau, dlnT_dtheta, gamma, gamma_unobscured, histogram, laplace_numeric,

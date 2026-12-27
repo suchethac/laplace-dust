@@ -4,7 +4,7 @@ Copy this file into pcigale/sed_modules/ and use it in place of another dustatt_
 """
 import numpy as np
 
-from laplace_dust import DustParams, effective_opacity, load_wd01, transmission_by_age
+from laplace_dust import DustParams, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
 from pcigale.data import SimpleDatabase as Database
 from pcigale.sed_modules import SedModule
 
@@ -13,11 +13,11 @@ __category__ = "dust attenuation"
 NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "f_C", "eta")
 
 
-def opacity(wl_nm, grains, eta, f_C):
-    """Effective opacity relative to V: the grain table from 100 nm to 3 um, extended to the range of CIGALE."""
+def opacity(wl_nm, grains, eta, f_C, table=effective_opacity):
+    """Opacity for the light that leaves the galaxy, or (table=absorption_opacity) for the light that heats the dust: the grain table from 100 nm to 3 um, extended to the range of CIGALE."""
     wl = np.asarray(wl_nm) * 10.0  # Angstrom
-    k = effective_opacity(grains, np.clip(wl, 1000.0, 30000.0), eta=eta, f_C=f_C)
-    a, b = effective_opacity(grains, np.array([25000.0, 30000.0]), eta=eta, f_C=f_C)
+    k = table(grains, np.clip(wl, 1000.0, 30000.0), eta=eta, f_C=f_C)
+    a, b = table(grains, np.array([25000.0, 30000.0]), eta=eta, f_C=f_C)
     slope = np.log(b / a) / np.log(30000.0 / 25000.0)
     k = np.where(wl > 30000.0, k * (np.maximum(wl, 30000.0) / 30000.0) ** slope, k)  # power law beyond 3 um
     return np.where(wl <= 912.0, 0.0, k)  # as the other CIGALE modules: the Lyman continuum is not attenuated
@@ -69,10 +69,11 @@ class LaplaceAtt(SedModule):
         LaplaceAtt._last = (key, sfh, result)
         return result
 
-    def transmissions(self, sed):
+    def transmissions(self, sed, table=effective_opacity):
         """Transmitted fraction of the young and old stars, and of their nebular emission as a function of wavelength."""
+        eta, f_C = self.dust.eta, self.dust.f_C
         wl_ssp, age_yr, young, light, photons = self.light_by_age(sed)
-        T = transmission_by_age(opacity(wl_ssp, self.grains, self.dust.eta, self.dust.f_C), age_yr, self.dust).T
+        T = transmission_by_age(opacity(wl_ssp, self.grains, eta, f_C, table), age_yr, self.dust).T
         out = {}
         for name, group in (("young", young), ("old", ~young)):
             before = light[:, group].sum(axis=1)
@@ -84,7 +85,7 @@ class LaplaceAtt(SedModule):
                 q = photons[group]
                 if q.sum() == 0:
                     return np.ones_like(wl)
-                T_age = transmission_by_age(opacity(wl, self.grains, self.dust.eta, self.dust.f_C), age_yr[group], self.dust)
+                T_age = transmission_by_age(opacity(wl, self.grains, eta, f_C, table), age_yr[group], self.dust)
                 return q @ T_age / q.sum()
             out[f"nebular.{name}"] = nebular
         return out
@@ -92,12 +93,14 @@ class LaplaceAtt(SedModule):
     def process(self, sed):
         wl = sed.wavelength_grid
         T = self.transmissions(sed)
+        T_abs = self.transmissions(sed, absorption_opacity)  # scattered light leaves the sightline but does not heat the dust
         before = {name: sed.compute_fnu(name) for name in self.filter_list}
         absorbed = 0.0
         for contribution in [name for name in sed.luminosities if "absorption" not in name]:
             origin, age = contribution.split(".")[0], contribution.split(".")[-1].split("_")[-1]
-            change = sed.luminosities[contribution] * (T[f"{origin}.{age}"](wl) - 1.0)
-            absorbed -= np.trapz(change, wl)
+            before_dust = sed.luminosities[contribution]
+            absorbed += np.trapz(before_dust * (1.0 - T_abs[f"{origin}.{age}"](wl)), wl)
+            change = before_dust * (T[f"{origin}.{age}"](wl) - 1.0)
             sed.add_contribution(f"attenuation.{contribution}", wl, change)
         sed.add_module(self.name, self.parameters)
 

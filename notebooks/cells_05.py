@@ -16,7 +16,7 @@ the ages are summed. `LaplaceStepBasis` is a subclass of Prospector's `FastStepB
 2. gets the dust-free spectrum of the SSP at each age (with its nebular emission),
 3. multiplies each one by `transmission_by_age` and sums them with those weights,
 4. does the same for the emission line luminosities,
-5. adds dust emission: the absorbed energy, with the Draine & Li (2007) spectrum that comes with FSPS.
+5. adds dust emission: the absorbed energy, with the Draine & Li (2007) spectrum that comes with FSPS. Scattered light does not heat the dust, so this step uses the absorption opacity.
 
 No file of Prospector or FSPS is changed.
 """
@@ -85,14 +85,14 @@ um = wave / 1e4
 
 before, after = nu_L * sps.spec_intrinsic, nu_L * spec
 fig, ax = plt.subplots(figsize=(7.4, 4.4))
-ax.fill_between(um, after, before, where=before > after, color="#c6dbef", lw=0, label="light absorbed by dust")
+ax.fill_between(um, after, before, where=before > after, color="#c6dbef", lw=0, label="light removed by dust")
 ax.fill_between(um, before, after, where=after > before, color="#fdd0a2", lw=0, label="dust emission")
 ax.loglog(um, before, color="#2171b5", ls="--", lw=0.9, label="without dust")
 ax.loglog(um, after, color="k", lw=1.1, label="Laplace dust model")
 ax.set(xlim=(0.1, 1000), ylim=(1e7, 3e11), xlabel=r"rest wavelength [$\mu$m]", ylabel=r"$\nu L_\nu$ [L$_\odot$]"); ax.legend(ncols=2, loc="upper right");
 # %% [markdown]
 r"""
-The light removed in the UV and optical comes back in the infrared.
+Part of the light removed in the UV and optical is absorbed, and comes back in the infrared. The rest is scattered out of the line of sight.
 
 ## 5.4 The attenuation curve
 
