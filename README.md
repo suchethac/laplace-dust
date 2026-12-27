@@ -236,9 +236,20 @@ Pass `model` and `sps` to `fit_model` as usual. It needs a binned star formation
 
 ### Which parameters to fit
 
-Photometry does not constrain all the parameters of one galaxy. Start with `m0` (the amount of diffuse dust) and `eta` (the UV slope), and
-add `m_bc` (the birth clouds) and `f_C` (the 2175 A bump) if your data are sensitive to them. Keep the others at their defaults.
-For one galaxy of unknown inclination, use a flat prior on `eta` from 0.1 to 1.6.
+These are the recommendations of the paper for one galaxy without a spectrum. They come from a forecast of what each kind of data can constrain.
+
+| Parameter | Photometry, with or without the infrared | Photometry with Balmer lines |
+|---|---|---|
+| `m0` | free | free |
+| `eta` | free, with its prior | free, with its prior |
+| `m_bc` | fixed | free |
+| `f_C` | fixed at the value for the redshift | fixed at the value for the redshift |
+| `beta_age`, `theta_rel`, `theta_bc_rel` | fixed | fixed |
+
+- "Fixed" means at the paper's values, which are the defaults. For `f_C` they are 0.037 at z ~ 0 and 0.43 at z ~ 1.
+- The prior on `eta` is flat from 0.1 to 1.6 when the inclination is unknown.
+- Photometry alone constrains none of the seven parameters well. `m0` stays free because it sets $A_V$, and the infrared luminosity is what constrains it best without a spectrum.
+- A spectrum with the Balmer lines constrains the other parameters too. `theta_rel` and `eta` need a resolution of about R = 1000.
 
 ## Use it in your own code
 
