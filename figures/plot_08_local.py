@@ -87,7 +87,7 @@ def draw_sav(ax, D):
     ax.set_axisbelow(True)
     band = ax.fill_between([], [], [], color=MODEL_PALE, lw=0)
     return [("Observed", [gl], ["GSWLC $z\\sim0$"]),
-            ("Simulations", [sl, pl, el], ["TNG50-SKIRT", r"TNG50 particles, $\eta=1$", "EAGLE-SKIRT (T20)"]),
+            ("Simulations", [sl, pl, el], ["TNG50-SKIRT images", r"TNG50 particles, $\eta=1$", "EAGLE-SKIRT (T20)"]),
             ("Model", [(band, ml)], ["Laplace dust model"]),
             ("Reference relations", [cal, sn], ["Calzetti+00", "Salim & Narayanan+20"])]
 

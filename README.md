@@ -1,66 +1,185 @@
 # laplace-dust
 
-laplace-dust computes galaxy dust attenuation as a Laplace transform of the star-dust geometry, with closed-form gamma
-distributions of the dust columns at each stellar age.  It is the companion code of the paper "A Laplace-Transform Formulation
-of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review), with a tutorial and the scripts behind its figures.
+[![PyPI version](https://img.shields.io/pypi/v/laplace-dust)](https://pypi.org/project/laplace-dust/)
+[![Downloads per month](https://img.shields.io/pypi/dm/laplace-dust)](https://pypistats.org/packages/laplace-dust)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue)](https://pypi.org/project/laplace-dust/)
+[![Tests](https://github.com/suchethac/laplace-dust/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/suchethac/laplace-dust/actions/workflows/tests.yml)
+[![License](https://img.shields.io/pypi/l/laplace-dust)](https://github.com/suchethac/laplace-dust/blob/main/LICENSE)
 
-The production implementation for SED inference is in the `tengri` code (Cooray, in preparation); this repository is
-the version meant to be read.
+A dust attenuation model for galaxies. The attenuation curve follows from the geometry of the stars and the dust, the grains, and the
+star formation history, so you do not choose a curve beforehand. The package is in Python, needs only numpy, and also works with JAX.
 
-## The model in three lines
+It can be used in **CIGALE**, **BAGPIPES** and **Prospector** ([how to](#use-it-in-cigale-bagpipes-or-prospector)), or in
+[your own code](#use-it-in-your-own-code).
 
-1. Stars of age $t$ are seen through a distribution of V-band optical depths $P(\tau_V\,|\,t)$, and the fraction of
-   their light that escapes at wavelength $\lambda$ is the Laplace transform of that distribution at the opacity
-   normalized at V: $T_\lambda(t) = \langle e^{-\hat\kappa_\lambda\tau_V}\rangle$.
-2. Two independent gamma layers per stellar age: the diffuse dust has mean $m(t) = m_0\,(t/1\,{\rm Gyr})^{-\beta_{\rm age}}$
-   and width $\theta(t)$; the birth clouds have mean $m_{\rm bc}\,e^{-t/10\,{\rm Myr}}$ and constant width $\theta_{\rm bc}$.
-   The two transmissions are multiplied, each in the closed gamma form $[1+\theta\hat\kappa_\lambda]^{-m/\theta}$.
-3. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH
-   and $A_V$ is an outcome of the geometry; scattering enters through the effective opacity
-   $\kappa_\lambda(1-\omega_\lambda)^\eta$ with a scattering index $\eta$, and small carbonaceous grains through $f_C$.
+This is the companion code of the paper "A Laplace-Transform Formulation of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review).
+To see what each parameter does without installing anything, open the [interactive explorer](https://suchethacooray.com/laplace-dust-explorer/).
 
 ## Install
 
 ```bash
 pip install laplace-dust              # needs only numpy
 pip install "laplace-dust[jax]"       # with JAX, for gradients and jit
-pip install "laplace-dust[notebooks]" # with what the notebooks need
 ```
 
-Start with the notebooks:
+## Quick start
 
-1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
-2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): constrain the dust parameters of one galaxy.
-3. [Use it in CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb): a CIGALE module, and fits of 40 mock galaxies with and without infrared data.
-4. [Use it in BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb) and 5. [in Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb): the setup, up to the likelihood.
+```python
+from laplace_dust import FIDUCIAL, effective_opacity, load_ssp, load_wd01, paper_grid, sfh_constant, sfh_weights, summarize
 
-The adapters for the three codes are single files in [`sed_codes/`](https://github.com/suchethac/laplace-dust/tree/main/sed_codes). None of them changes the code it plugs into.
+grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")         # wavelengths, stellar spectra, Milky Way grains
+mass_formed = sfh_weights(ssp.age_yr, sfh_constant(ssp.age_yr, 1e9))  # constant star formation over the last 1 Gyr
 
-An interactive explorer of the model is at https://suchethacooray.com/laplace-dust-explorer/ .
+dust = FIDUCIAL.replace(m0=0.8)                                       # more diffuse dust than the paper's reference galaxy
+k = effective_opacity(grains, grid.wavelength_A, eta=dust.eta, f_C=dust.f_C)
+galaxy = summarize(k, grid, ssp, mass_formed, dust)
 
-## Using the model in your SED code
+print(galaxy.A_V)    # attenuation at V [mag]: a result, not an input
+print(galaxy.S)      # UV-to-optical slope, A_1500 / A_V
+print(galaxy.curve)  # A_lambda / A_V from 1250 to 10000 A
+```
+
+## How the model works
+
+1. Stars of one age are seen through many different dust columns. The light that escapes is the average of
+   $e^{-\hat\kappa_\lambda\tau_V}$ over those columns, which is the Laplace transform of their distribution.
+2. Each stellar age has two layers of dust: diffuse dust, and birth clouds that disappear in about 10 Myr. Both have gamma
+   distributed columns, so the average has a closed form.
+3. The galaxy SED is the sum over stellar ages. $A_V$ and the shape of the curve are results of that sum.
+
+This has one practical consequence: **the dust is applied to each stellar age before the ages are summed.** A single curve
+multiplied onto the final spectrum cannot do this. The equations and parameters are [below](#the-model).
+
+## Use it in CIGALE, BAGPIPES or Prospector
+
+There is one file for each code in [`sed_codes/`](https://github.com/suchethac/laplace-dust/tree/main/sed_codes). It replaces the attenuation step of that code. The star
+formation history, stellar and nebular models, dust emission templates, filters and fitting are those of the code you already use.
+No existing file of these codes is changed.
+
+| Code | File | Where it goes | What you change | Tested with | Example |
+|---|---|---|---|---|---|
+| CIGALE | `dustatt_laplace.py` | in `pcigale/sed_modules/` | the attenuation module in `pcigale.ini` | 2025.1 | [notebook 3](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb), with full fits |
+| BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 4](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb), up to the likelihood |
+| Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb), up to the likelihood |
+
+All three attenuate the starlight and the nebular emission age by age, and pass the absorbed energy to the dust emission, so the
+energy balance holds. `pip install laplace-dust` does not include these files. Download the one you need as shown below.
+
+### CIGALE
+
+1. With `laplace-dust` installed in the environment of CIGALE, add the module to it:
+
+   ```bash
+   cd "$(python -c 'import pcigale, os; print(os.path.dirname(pcigale.__file__))')/sed_modules"
+   curl -O https://raw.githubusercontent.com/suchethac/laplace-dust/main/sed_codes/dustatt_laplace.py
+   ```
+
+2. In `pcigale.ini`, use it in place of `dustatt_modified_starburst` or another attenuation module:
+
+   ```ini
+   sed_modules = sfhdelayed, bc03, nebular, dustatt_laplace, dale2014, redshifting
+   ```
+
+3. Run `pcigale genconf`, then give the grid of values in the new section:
+
+   ```ini
+   [[dustatt_laplace]]
+     m0 = 0.1, 0.2, 0.4, 0.8, 1.6
+     eta = 0.1, 0.5, 0.9, 1.3
+     m_bc = 1.0, 3.0, 9.0
+   ```
+
+4. Run `pcigale run` as usual. $A_V$ is in the results as `bayes.attenuation.generic.bessell.V`.
+
+It needs the `bc03` stellar populations.
+
+### BAGPIPES
+
+```bash
+curl -O https://raw.githubusercontent.com/suchethac/laplace-dust/main/sed_codes/bagpipes_laplace.py
+```
+
+Import the file once, then choose the dust type `"Laplace"`:
+
+```python
+import bagpipes as pipes
+import numpy as np
+import bagpipes_laplace  # adds the dust type "Laplace"
+
+model_components = {"redshift": 0.1,
+                    "delayed": {"massformed": 10.5, "metallicity": 1.0, "age": 5.0, "tau": 3.0},
+                    "nebular": {"logU": -3.0},
+                    "dust": {"type": "Laplace", "m0": 0.8, "eta": 0.5}}
+model = pipes.model_galaxy(model_components, spec_wavs=np.arange(1200.0, 20000.0, 5.0))
+print(model.dust_atten.A_V)
+```
+
+Dust parameters that you leave out take the paper's fiducial values. There is no `Av` to set. To fit a parameter, give its limits as for
+any BAGPIPES parameter:
+
+```python
+dust = {"type": "Laplace",
+        "m0": (0.01, 10.0), "m0_prior": "log_10",
+        "eta": (0.1, 1.6)}
+```
+
+A nebular escape fraction above zero (`fesc`) is not supported.
+
+### Prospector
+
+```bash
+curl -O https://raw.githubusercontent.com/suchethac/laplace-dust/main/sed_codes/prospector_laplace.py
+```
+
+Use `LaplaceStepBasis` in place of `FastStepBasis`, and the Laplace parameters in place of `dust2`:
+
+```python
+from prospect.models import SpecModel, priors
+from prospect.models.templates import TemplateLibrary
+from prospector_laplace import LaplaceStepBasis, laplace_model_params
+
+model_params = TemplateLibrary["continuity_sfh"]
+model_params.update(TemplateLibrary["nebular"])
+model_params.update(TemplateLibrary["dust_emission"])
+del model_params["dust2"]
+model_params.update(laplace_model_params())                       # seven dust parameters with the priors of the paper
+model_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)  # for one galaxy of unknown inclination
+
+model = SpecModel(model_params)
+sps = LaplaceStepBasis(zcontinuous=1)
+```
+
+Pass `model` and `sps` to `fit_model` as usual. It needs a binned star formation history, and FSPS with `SPS_HOME` set.
+
+### Which parameters to fit
+
+Photometry does not constrain all the parameters of one galaxy. Start with `m0` (the amount of diffuse dust) and `eta` (the UV slope), and
+add `m_bc` (the birth clouds) and `f_C` (the 2175 A bump) if your data are sensitive to them. Keep the others at their defaults.
+For one galaxy of unknown inclination, use a flat prior on `eta` from 0.1 to 1.6.
+
+## Use it in your own code
+
+You need the spectrum of your stellar population at each age, and the mass formed at each age:
 
 ```python
 from laplace_dust import FIDUCIAL, effective_opacity, load_ssp, load_wd01, paper_grid, sfh_constant, sfh_weights, transmission_by_age
 
-grid = paper_grid()                                                                   # the paper's wavelengths, 1250 to 10000 A
-ssp = load_ssp()                                                                      # shipped SSP spectra per unit mass formed; use your own instead
-grains = load_wd01("MW")                                                              # WD01 MW grains, or any tabulated opacity and albedo
-k = effective_opacity(grains, grid.wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)  # opacity normalized at V, with scattering
-T = transmission_by_age(k, ssp.age_yr, FIDUCIAL)                                      # (n_age, n_wavelength): one gamma transform per age
-mass_formed = sfh_weights(ssp.age_yr, sfh_constant(ssp.age_yr, 1e9))                  # constant star formation over the last 1 Gyr
-L_observed = (mass_formed[:, None] * ssp.L_lambda * T).sum(axis=0)                    # the attenuated SED, linear in the SFH
-L_absorbed = (mass_formed[:, None] * ssp.L_lambda * (1 - T)).sum(axis=0)              # what the dust absorbs, for your dust emission model
+grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")          # replace ssp with your own spectra
+mass_formed = sfh_weights(ssp.age_yr, sfh_constant(ssp.age_yr, 1e9))   # (n_age,)
+k = effective_opacity(grains, grid.wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)
+
+T = transmission_by_age(k, ssp.age_yr, FIDUCIAL)                       # (n_age, n_wavelength)
+light = mass_formed[:, None] * ssp.L_lambda
+L_observed = (light * T).sum(axis=0)                                   # the attenuated SED
+L_absorbed = (light * (1 - T)).sum(axis=0)                             # the energy for your dust emission model
 ```
 
-Nebular lines see `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)`, the transmission weighted by
-the ionizing photons of each age.  The gradients of $\ln T$ with respect to the gamma parameters are closed forms
-(`dlnT_dtau`, `dlnT_dtheta`).
+For nebular lines, `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)` weights the ages by their ionizing photons.
+The grain tables cover 1000 A to 3 um.
 
 ### With JAX
 
-The same functions accept JAX values. They use `jax.numpy` when an input is a JAX array and numpy otherwise, so `jit`, `grad` and
-`vmap` work for every parameter, and JAX is not needed if you do not use it.
+The same functions accept JAX values, and `jit`, `grad` and `vmap` work for every parameter:
 
 ```python
 import jax
@@ -82,6 +201,18 @@ print(value_and_gradient(0.5, 0.5))
 
 Inside `jit` a function cannot raise an error, so a wavelength outside the grain table or an $s_{\rm old}$ outside the range of the
 paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper's value of 0.05, where $R$ is at its lower limit.
+
+[`tengri`](https://github.com/suchethac/tengri) (Cooray, in preparation) has the production implementation for SED inference.
+
+## Notebooks
+
+1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
+2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): the dust parameters of one galaxy, with a corner plot.
+3. [CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb): fits of 40 mock galaxies, with and without infrared data.
+4. [BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb): the setup, up to the likelihood.
+5. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb): the setup, up to the likelihood.
+
+`pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 3 to 5 also need the SED code itself.
 
 ## The model
 
@@ -108,44 +239,29 @@ about $10^{-4}$ of $\hat\kappa_\lambda$.
 | `sigma_bc` | $\sigma_{\rm bc}$ | $[0, 0.8]$ | not in `DustParams` | 0.44 +0.12 -0.09 | scatter of $\log_{10} m_{\rm bc}$ (galaxy to galaxy; not a field of `DustParams`) |
 | `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | fixed | relative scatter of the old-star columns, a nearly uniform screen |
 | `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | 0.04 +0.05 -0.03 (z ~ 0), 0.43 +0.04 -0.03 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0 to 1 | 0.50 | 0.50 +0.12 -0.11 | scattering index of the effective opacity |
+| `eta` | $\eta$ | 0 to 1 (0.1 to 1.6 for one galaxy, see below) | 0.50 | 0.50 +0.12 -0.11 | scattering index of the effective opacity |
 
-`FIDUCIAL` is the paper's reference point, the point at which its figures are drawn, with values rounded to two significant
-figures; `FIDUCIAL_Z1` has the z ~ 1 grains. `POSTERIOR` holds the joint inference of the final model (the medians and
-16% and 84% values of the paper's Table 3, unrounded from the chains). The medians agree with `FIDUCIAL` except for the
-ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
-The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`), and the joint inference of the final model gives
-the reference point.
-For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
-$\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
-fits use a flat prior from 0 to 1.
+`FIDUCIAL` has the default values, the paper's reference point; `FIDUCIAL_Z1` is the same with the z ~ 1 grains. `POSTERIOR` has the medians and the 16% and
+84% values of the joint fit, and `load_posterior()` gives 2000 of its draws. The two differ only in $\theta_{\rm bc}/m_{\rm bc}$: 0.70 at the
+reference point, and 0.65 for the median of the ratio.
 
-## What is here
+The priors in the table are those of the paper's joint fit (`PRIOR_SUPPORT`). For one galaxy, the paper recommends a prior on $\eta$ from the
+TNG50-SKIRT images: $\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line, or a flat prior from 0.1 to 1.6 when the
+inclination is unknown.
 
-```
-laplace_dust/
-  families.py   transmissions of the column distributions of the paper's table of geometries: screen, covering fraction,
-                slab, sphere, Poisson clumps, gamma, gamma plus unobscured, lognormal (numerical), independent layers, and
-                clumps with a spectrum of depths (tempered_stable; stable is its untempered limit); mixtures, a numerical
-                transform of any tabulated distribution (laplace_numeric, which covers the beta and mega-grain rows), and the
-                gradients of the gamma family
-  grains.py     the WD01 grain tables and the effective opacity with scattering index eta and bump abundance f_C
-  grid.py       the paper's wavelength grid (140 points 1250-10000 A plus six landmarks)
-  ssp.py        the shipped solar-metallicity MIST+C3K SSP table and simple star formation histories
-  model.py      the model of the paper: DustParams, FIDUCIAL, m(t) and theta(t), the transmissions by age, the galaxy
-                attenuation curve
-  data/         grain tables, the SSP table, the posterior draws, and PROVENANCE.md (where every number comes from)
-notebooks/      the notebooks, built from cells_*.py by build_notebooks.py
-sed_codes/      the model as a CIGALE module, a BAGPIPES dust type and a Prospector source
-figures/        prep_* recompute a figure's data with this package; plot_* draw the figures from the shipped data;
-                make_all.sh runs everything; README.md says what each figure needs
-tests/          the numbers that pin the implementation to the paper, and the model against the paper's analysis code
-                on a grid of parameters (reference.json, written by make_reference.py)
-```
+## What is in the repository
+
+| Folder | Contents |
+|---|---|
+| `laplace_dust/` | the package: the model (`model.py`), the column distributions of the paper (`families.py`), grains, stellar populations, and their data |
+| `sed_codes/` | the files for CIGALE, BAGPIPES and Prospector |
+| `notebooks/` | the five notebooks |
+| `figures/` | the scripts and data of the paper's figures |
+| `tests/` | checks against the numbers in the paper and against the paper's analysis code |
 
 ## Reproducing the figures and tables
 
-From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
@@ -160,8 +276,11 @@ The fixed inputs are the grain tables (`data/grains/`), the SSP table (`data/ssp
 comes from, how to rebuild it and what to cite is in `laplace_dust/data/PROVENANCE.md`.
 
 The tables of the paper map to the code as follows: the table of column distributions and their transforms is
-`laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `FIDUCIAL` (posterior medians) in
+`laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `POSTERIOR` (medians and ranges) in
 `laplace_dust/model.py`. The joint inference behind the posterior is not rerun here.
+
+`figures/data/attenuation_curves.json` has the 36 published attenuation curves that the paper fits, with the reference, formula and
+wavelength range of each. Figure G2 draws eight of them (`figures/data/G2_lit.json`).
 
 ## Citing
 
