@@ -3,7 +3,7 @@ r"""
 # 5. Use the Laplace dust model in BAGPIPES
 
 [BAGPIPES](https://bagpipes.readthedocs.io) (Carnall et al. 2018) builds a model galaxy from a dictionary, `model_components`, and fits it with a nested sampler.
-This notebook adds the Laplace dust model as one more dust `type`. It shows the setup only: one model, its attenuation curve, a mock galaxy and the fit object. It does not run a fit.
+This notebook adds the Laplace dust model as one more dust `type`. It shows one model, its attenuation curve, a mock galaxy, the fit object and a best fit. It does not run the sampler.
 
 You need `pip install bagpipes laplace-dust` (tested with BAGPIPES 1.5.1) and the file `sed_codes/bagpipes_laplace.py` from this repository.
 
@@ -39,6 +39,7 @@ import bagpipes as pipes
 import matplotlib.pyplot as plt
 import numpy as np
 import scienceplots  # noqa: F401  (the plotting style)
+from scipy.optimize import minimize
 
 plt.style.use(["science", "no-latex"])
 plt.rcParams.update({"figure.dpi": 150, "font.size": 11, "legend.fontsize": 10, "lines.linewidth": 1.5, "legend.frameon": False})
@@ -193,13 +194,96 @@ for label, x in (("true values", true_x), ("half the dust", np.where(np.array(mo
     print(f"{label:14s} ln L = {lnlike:10.1f}   chi^2 = {model.chisq_phot:7.1f} for {len(BANDS)} bands")
 # %% [markdown]
 r"""
-To fit the galaxy, run the line below. It is commented out because a fit takes many thousands of likelihood calls.
+## 5.6 A best fit
+
+Here we fit six parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, `m0` and `eta`. The other dust parameters stay at the paper's values, because these 16 bands constrain them weakly.
+For `eta` we use a flat prior from 0.1 to 1.6, the range the paper recommends for one galaxy of unknown inclination.
+
+BAGPIPES has samplers but no optimizer, so we maximize its likelihood with `scipy`. The search runs in the unit cube that BAGPIPES gives its sampler, and `prior.transform` turns a point of the cube into parameters.
+The limits and the logarithmic prior on `m0` are then the same as in a full fit. All priors are flat in the cube, so the point of highest likelihood is also the point of highest posterior density there.
+We start from six random points. From each, a gradient search (L-BFGS-B) gets close and a simplex search (Nelder-Mead) finishes.
 """
 # %%
-# fit.fit(verbose=True, sampler="nautilus")
+best_fit = pipes.fit(galaxy, {**fit_instructions, "dust": {"type": "Laplace", "m0": dust["m0"], "m0_prior": "log_10", "eta": (0.1, 1.6)}}, run="best_fit")
+model = best_fit.fitted_model
+cube = [(0, 1)] * model.ndim
+
+
+def to_parameters(u):
+    return model.prior.transform(np.array(u))  # a copy, because BAGPIPES changes the array in place
+
+
+def cost(u):
+    return -2 * model.lnlike(to_parameters(u))  # chi^2 plus a constant
+
+
+def chi2(x):
+    model.lnlike(x)
+    return model.chisq_phot
+
+
+start, solutions = time.perf_counter(), []
+for u in np.random.default_rng(0).random((6, model.ndim)):
+    near = minimize(cost, u, method="L-BFGS-B", bounds=cube, options={"eps": 1e-4})
+    end = minimize(cost, near.x, method="Nelder-Mead", bounds=cube, options={"maxiter": 5000, "xatol": 1e-4, "fatol": 1e-4, "adaptive": True})
+    solutions.append(to_parameters(end.x))
+    print(f"chi^2 at the start {chi2(to_parameters(u)):9.1f}, at the end {chi2(solutions[-1]):.3f}")
+print(f"{time.perf_counter() - start:.0f} s for all six")
 # %% [markdown]
 r"""
-After the fit, `fit.posterior` works as for any BAGPIPES model. Its `dust_curve` samples are $A_\lambda/A_V$ of the whole galaxy. $A_V$ is not a fitted parameter: read it from `fit.fitted_model.model_galaxy.dust_atten.A_V` for the parameters you evaluate.
+All six starts end at the same $\chi^2$. The table compares the best one with the true values.
+"""
+# %%
+def evaluate(x):
+    """chi^2, and the parameters with A_V and the SFR that follow from them."""
+    fit_chi2, galaxy_model = chi2(x), model.model_galaxy
+    return fit_chi2, {**dict(zip(model.params, x)), "A_V": galaxy_model.dust_atten.A_V, "SFR [Msun/yr]": float(galaxy_model.sfh.sfr)}
+
+
+true_chi2, true = evaluate(np.array([values[name] for name in model.params]))
+best_chi2, best = evaluate(min(solutions, key=chi2))                  # evaluated last, so `model` now holds the best fit
+print(f"{'':22s}{'true':>8s}{'best fit':>10s}")
+for name in best:
+    print(f"{name:22s}{true[name]:8.2f}{best[name]:10.2f}")
+print(f"{'chi^2 (' + str(len(BANDS)) + ' bands)':22s}{true_chi2:8.2f}{best_chi2:10.2f}")
+# %%
+components = {key: value for key, value in model.model_components.items() if key != "dust"}
+best_sed = pipes.model_galaxy(model.model_components, spec_wavs=spec_wavs)
+best_clear = pipes.model_galaxy(components, spec_wavs=spec_wavs)
+
+
+def to_mujy(flux, wavelength):
+    return flux * wavelength**2 / 2.998e18 * 1e29                      # erg/s/cm2/A, the units inside the fit object, to microjansky
+
+
+bands = galaxy.filter_set.eff_wavs                                     # [A]
+band_um, best_phot = bands / 1e4, to_mujy(model.model_galaxy.photometry, bands)
+residual = (observed - best_phot) / error
+
+fig, (ax, res) = plt.subplots(2, 1, figsize=(7.4, 5.4), sharex=True, gridspec_kw={"height_ratios": [3, 1], "hspace": 0.06})
+ax.plot(wl / 1e4, to_mujy(best_clear.spectrum_full, wl), color="#4292c6", ls="--", lw=0.9, label="best fit without dust")
+ax.plot(wl / 1e4, to_mujy(best_sed.spectrum_full, wl), color="#08306b", lw=1.1, label="best fit")
+ax.plot(band_um, best_phot, "s", ms=8, mfc="none", mec="k", mew=0.9, label="best fit in the bands")
+ax.errorbar(band_um, observed, error, fmt="o", ms=5, color="#e6550d", mec="k", mew=0.5, capsize=2, zorder=5, label="mock photometry")
+ax.set(xscale="log", yscale="log", xlim=(0.1, 500), ylim=(0.3 * observed.min(), 5 * observed.max()), ylabel=r"flux [$\mu$Jy]"); ax.legend(loc="upper left")
+res.axhspan(-1, 1, color="#c6dbef", lw=0); res.axhline(0, color="#08306b", lw=0.9)
+res.errorbar(band_um, residual, 1, fmt="o", ms=5, color="#e6550d", mec="k", mew=0.5, capsize=2)
+res.set(ylim=(-3.5, 3.5), yticks=(-2, 0, 2), xlabel=r"observed wavelength [$\mu$m]", ylabel="(data $-$ fit) / error"); fig.align_ylabels()
+print(f"sum of the squared residuals = {np.sum(residual**2):.2f}")
+# %% [markdown]
+r"""
+The best fit has $\chi^2=4.3$ for 16 bands and six free parameters. The true values give 5.9, so the search did not stop at a worse point.
+
+The mass, `m0`, `eta`, $A_V$ and the SFR come back close to the true values. The age and $\tau$ do not: the fit gives 8.0 and 10.0 Gyr instead of 5.0 and 3.0, and $\tau$ sits at its upper limit.
+An older galaxy with a slower decline fits these bands as well as the true one. The metallicity is 1.2 times solar instead of 1.0.
+
+A best fit has no error bars. For those run `fit.fit`, which is the nested sampling of BAGPIPES. It takes many thousands of likelihood calls, so we do not run it here:
+"""
+# %%
+# best_fit.fit(verbose=True, sampler="nautilus")
+# %% [markdown]
+r"""
+After that, `best_fit.posterior` works as for any BAGPIPES model. Its `dust_curve` samples are $A_\lambda/A_V$ of the whole galaxy. $A_V$ is not a fitted parameter: read it from `best_fit.fitted_model.model_galaxy.dust_atten.A_V` for the parameters you evaluate.
 
 ## Limits
 

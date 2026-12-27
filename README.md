@@ -141,8 +141,8 @@ No existing file of these codes is changed.
 | Code | File | Where it goes | What you change | Tested with | Example |
 |---|---|---|---|---|---|
 | CIGALE | `dustatt_laplace.py` | in `pcigale/sed_modules/` | the attenuation module in `pcigale.ini` | 2025.1 | [notebook 4](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_cigale.ipynb), with full fits |
-| BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb), up to the likelihood |
-| Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 6](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb), up to the likelihood |
+| BAGPIPES | `bagpipes_laplace.py` | next to your script | the dust `type` | 1.5.1 | [notebook 5](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb), up to a best fit |
+| Prospector | `prospector_laplace.py` | next to your script | the source object and the dust parameters | 1.4.1 (FSPS 0.5.0) | [notebook 6](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb), up to a best fit |
 
 All three attenuate the starlight and the nebular emission age by age, and power the dust emission with the light that
 is absorbed (scattered light does not heat the dust). `pip install laplace-dust` does not include these files. Download the one you need as
@@ -236,9 +236,24 @@ Pass `model` and `sps` to `fit_model` as usual. It needs a binned star formation
 
 ### Which parameters to fit
 
-Photometry does not constrain all the parameters of one galaxy. Start with `m0` (the amount of diffuse dust) and `eta` (the UV slope), and
-add `m_bc` (the birth clouds) and `f_C` (the 2175 A bump) if your data are sensitive to them. Keep the others at their defaults.
-For one galaxy of unknown inclination, use a flat prior on `eta` from 0.1 to 1.6.
+These are the recommendations of the paper for one galaxy without a spectrum. They come from a forecast of what each kind of data can constrain.
+
+| Parameter | Photometry, with or without the infrared | Photometry with Balmer lines |
+|---|---|---|
+| `m0` | free | free |
+| `eta` | free, with its prior | free, with its prior |
+| `m_bc` | fixed | free |
+| `f_C` | fixed at the value for the redshift | fixed at the value for the redshift |
+| `beta_age`, `theta_rel`, `theta_bc_rel` | fixed | fixed |
+
+- "Fixed" means at the paper's values, which are the defaults. For `f_C` they are 0.037 at z ~ 0 and 0.43 at z ~ 1.
+- The prior on `eta` is flat from 0.1 to 1.6 when the inclination is unknown.
+- Photometry alone constrains none of the seven parameters well. `m0` stays free because it sets $A_V$, and the infrared luminosity is what constrains it best without a spectrum.
+- A spectrum with the Balmer lines constrains the other parameters too. `theta_rel` and `eta` need a resolution of about R = 1000.
+- Fixing parameters assumes that your galaxies are close to the paper's values. We tested this with CIGALE on mock galaxies with infrared data
+  (notebook 4). When the dust varied widely, the fit with `m0` and `eta` alone gave star formation rates too low by 0.14 dex on average, with error
+  bars that were too small. Freeing `beta_age`, `theta_rel` and `f_C` as well removed most of this. Do that if many of your galaxies have a poor
+  $\chi^2$, or if the error bars must include the unknown dust geometry.
 
 ## Use it in your own code
 
@@ -301,8 +316,8 @@ paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper
 2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): the dust parameters of one galaxy, with a corner plot.
 3. [From your grains and dust columns to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_from_dust_columns_to_sed.ipynb): your own extinction curve, the geometries of the paper's Table 1, and any histogram of dust columns.
 4. [CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_cigale.ipynb): fits of 40 mock galaxies, with and without infrared data.
-5. [BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb): the setup, up to the likelihood.
-6. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb): the setup, up to the likelihood.
+5. [BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_bagpipes.ipynb): the setup and a best fit to mock photometry.
+6. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb): the setup and a best fit to mock photometry.
 
 `pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 4 to 6 also need the SED code itself.
 
