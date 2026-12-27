@@ -315,9 +315,9 @@ axes[0, 0].legend(); plt.tight_layout()
 print("* without the infrared bands. Masses and SFRs are in dex.")
 # %% [markdown]
 r"""
-**Bias.** The mass, the SFR, $A_V$ and $m_0$ are recovered with almost no bias, with or without the infrared: the mean offset is about 0.01 dex in mass and SFR and 0.03 mag or less in $A_V$.
+**Bias.** The mass, the SFR, $A_V$ and $m_0$ are recovered with almost no bias, with or without the infrared: the mean offset is less than 0.02 dex in mass and SFR and about 0.03 mag or less in $A_V$.
 
-**Precision.** This is what the infrared adds. It measures the energy that the dust absorbed, and the error bars on the SFR, $A_V$ and $m_0$ become two to four times smaller.
+**Precision.** This is what the infrared adds. It measures the energy that the dust absorbed, and the error bars on the SFR, $A_V$ and $m_0$ become about two to four times smaller.
 
 **What photometry cannot measure.** $\eta$ has error bars almost as wide as its prior, and $m_{\rm bc}$ simply returns the middle of the grid, whatever its true value. The infrared does not help with either. For a large
 catalog, fix `m_bc` and save a factor of three in the number of models.
