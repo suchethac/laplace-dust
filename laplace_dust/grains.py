@@ -64,3 +64,29 @@ def effective_opacity(grains, wavelength_A, eta=0.5, f_C=1.0):
 def extinction_curve(grains, wavelength_A, f_C=1.0):
     """The extinction curve kappa_lambda / kappa_V (eta = 0: scattered light counted as lost)."""
     return effective_opacity(grains, wavelength_A, eta=0.0, f_C=f_C)
+
+
+def absorption_opacity(grains, wavelength_A, eta=0.5, f_C=1.0):
+    """The opacity that heats the dust, kappa (1 - omega) / [kappa_V (1 - omega_V)^eta] (equation 17).
+
+    Its transmission T gives the absorbed light 1 - T.  It is not 1 at V: tau_V is defined at the effective opacity.
+    """
+    _, albedo, _ = mix(grains, f_C)
+    return effective_opacity(grains, wavelength_A, eta=1.0, f_C=f_C) * _escape_V(grains, albedo) ** (1.0 - eta)
+
+
+def dust_surface_density(m0, kappa_V, grains, eta=0.5, f_C=1.0):
+    """The dust surface density of a V-band column m0, m0 / [(1 - omega_V)^eta kappa_V], in the inverse of the units of kappa_V."""
+    _, albedo, _ = mix(grains, f_C)
+    return m0 / (_escape_V(grains, albedo) ** eta * kappa_V)
+
+
+def scattering_index(cos_i):
+    """The scattering index of a galaxy seen at inclination i, 0.34 + 0.78 cos i, from the TNG50-SKIRT images."""
+    return 0.34 + 0.78 * cos_i
+
+
+def _escape_V(grains, albedo):
+    """1 - omega at V, interpolated as in effective_opacity."""
+    xp = namespace(albedo)
+    return xp.exp(xp.interp(np.log(V_BAND_A), np.log(grains["wavelength_um"] * 1e4), xp.log1p(-albedo)))

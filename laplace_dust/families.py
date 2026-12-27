@@ -1,4 +1,4 @@
-"""Closed-form transmissions of the usual column distributions (the paper's table of sightline distributions).
+"""Transmissions of any column distribution, and the closed forms of the paper's Table 1.
 
 Stars seen through a distribution P(tau_V) of V-band optical depths transmit the fraction
 
@@ -65,6 +65,48 @@ def sphere(k, tau0):
     return xp.where(x > 0.02, closed, series)  # T = 3[2x^2 - 1 + (2x + 1) e^-2x] / (8 x^3)
 
 
+def beta(k, tau_max, a, b, n_terms=600):
+    """Beta distribution of columns on (0, tau_max) with shapes a and b: Kummer's function M(a; a + b; -tau_max k).
+
+    Summed as M(a; a + b; -q) = e^-q M(b; a + b; q), whose terms are all positive.
+    """
+    xp = namespace(k, tau_max, a, b)
+    q = tau_max * xp.asarray(k, dtype=float)
+    q_limit = n_terms - 10 * np.sqrt(n_terms)  # the terms peak at n = q with a width of sqrt(q)
+    if xp is np and np.any(q > q_limit):
+        raise ValueError(f"tau_max * k is above {q_limit:.0f}: increase n_terms")
+    n = xp.arange(n_terms)
+    log_ratio = xp.log(b + n) - xp.log(a + b + n) - xp.log(n + 1.0)  # of term n + 1 to term n, without q
+    log_term = xp.concatenate([xp.zeros(1), xp.cumsum(log_ratio)[:-1]])
+    safe = xp.where(q > 0, q, 1.0)
+    total = xp.exp(log_term + n * xp.log(safe)[..., None] - safe[..., None]).sum(axis=-1)
+    T = xp.where(q > 0, total, 1.0)
+    return T if xp is np else xp.where(q > q_limit, xp.nan, T)
+
+
+def mega_grains(k, n_clumps, tau_clump, tau_icm=0.0):
+    """Mega-grains: a Poisson number (mean n_clumps) of spherical clumps in an interclump medium of column tau_icm.
+
+    tau_clump is the depth of a clump from its center to its edge.
+    """
+    xp = namespace(k, n_clumps, tau_clump, tau_icm)
+    q = tau_clump * xp.asarray(k, dtype=float)
+    safe = xp.where(q > 0.02, q, 1.0)  # the closed form cancels near q = 0
+    closed = 1 - 1 / (2 * safe**2) + (1 / safe + 1 / (2 * safe**2)) * xp.exp(-2 * safe)
+    series = 4 * q / 3 - q**2 + 8 * q**3 / 15 - 2 * q**4 / 9
+    P_int = xp.where(q > 0.02, closed, series)  # the fraction of photons removed by one clump
+    return screen(k, tau_icm) * xp.exp(-n_clumps * P_int)
+
+
+def clump_spectrum(k, tau_mean, theta, alpha):
+    """Poisson clumps with depths distributed as tau_c^(-1 - alpha) e^(-tau_c / theta), alpha < 1; alpha = 0 is the gamma distribution."""
+    xp = namespace(k, tau_mean, theta, alpha)
+    log_x = xp.log1p(theta * xp.asarray(k, dtype=float))
+    y = alpha * log_x
+    g = xp.where(y == 0, 1.0 + y / 2, xp.expm1(y) / xp.where(y == 0, 1.0, y))  # [(1 + theta k)^alpha - 1] / (alpha log_x)
+    return xp.exp(-(tau_mean / theta) * log_x * g)
+
+
 def stable(k, a, p):
     """One-sided stable distribution of columns: a power-law attenuation curve, T = exp(-a k^p) with 0 < p <= 1."""
     xp = namespace(k, a, p)
@@ -94,6 +136,23 @@ def laplace_numeric(k, tau, weights):
     weights = xp.asarray(weights)
     transmitted = weights * xp.exp(-xp.asarray(k)[..., None] * xp.asarray(tau))  # light escaping along each sightline
     return transmitted.sum(axis=-1) / weights.sum()  # the light-weighted mean transmission (equation 6)
+
+
+def histogram(k, tau_edges, fractions, f_u=0.0):
+    """The transform of a histogram of columns, with the light spread evenly over each bin (equation 14).
+
+    tau_edges are the n + 1 bin edges and fractions the light in the n bins, normalized here to 1 - f_u; f_u is the light at zero
+    column.  With fractions of shape (n_age, n) the result is T(k, t) of shape (n_age, n_wavelength).
+    """
+    xp = namespace(k, tau_edges, fractions, f_u)
+    tau_edges, fractions = xp.asarray(tau_edges, dtype=float), xp.asarray(fractions, dtype=float)
+    total = fractions.sum(axis=-1, keepdims=True)
+    if xp is np and np.any(total <= 0):
+        raise ValueError("a row of the histogram has no light: merge that age bin with its neighbor")
+    k = xp.asarray(k, dtype=float)[None, :]
+    lower, width = tau_edges[:-1, None], xp.diff(tau_edges)[:, None]
+    per_bin = screen(lower, k) * slab(k, width)  # each bin is a mixed slab behind a uniform screen
+    return f_u + (1 - f_u) * (fractions / total) @ per_bin
 
 
 def layers(*transmissions):

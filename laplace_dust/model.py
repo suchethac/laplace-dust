@@ -143,22 +143,36 @@ def transmission_by_age(k, age_yr, p):
     return gamma(k, m, theta) * gamma(k, m_bc, p.theta_bc)  # diffuse transmission times birth-cloud transmission
 
 
-def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
-    """The galaxy attenuation curve A_lambda in magnitudes.
+def _transmission(k, age_yr, p):
+    """T(k, t) from the parameters of the Laplace dust model, or p itself when it is already an array of transmissions."""
+    if isinstance(p, DustParams):
+        return transmission_by_age(k, age_yr, p)
+    shape = (len(age_yr), len(k))
+    if np.shape(p) != shape:
+        raise ValueError(f"the transmissions have shape {np.shape(p)}; (n_age, n_wavelength) is {shape}")
+    return p
 
-    L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.
+
+def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
+    """The galaxy attenuation curve A_lambda in magnitudes (equations 1 and 9).
+
+    L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.  p is a DustParams, or
+    an array of transmissions T(k, t) of shape (n_age, n_wavelength) from any column distribution.
     """
     w = namespace(weights).asarray(weights)[:, None]  # ready to broadcast over wavelength
     intrinsic = (w * L_lambda).sum(axis=0)  # the SED without dust
-    observed = (w * L_lambda * transmission_by_age(k, age_yr, p)).sum(axis=0)  # each age dimmed by its transmission
+    observed = (w * L_lambda * _transmission(k, age_yr, p)).sum(axis=0)  # each age dimmed by its transmission
     return attenuation(observed / intrinsic)  # A = -2.5 log10(L_obs / L_int)
 
 
 def transmission_lines(k, age_yr, Q_ion, weights, p):
-    """What nebular lines see: the transmission averaged over ages with the ionizing photons as weights (n_wavelength,)."""
+    """What nebular lines see: the transmission averaged over ages with the ionizing photons as weights (n_wavelength,).
+
+    p is a DustParams or an array of transmissions, as in galaxy_attenuation.
+    """
     Q_relative = Q_ion / Q_ion.max()  # photon rates near 1e46 would overflow in the 32-bit default of JAX
     w = namespace(weights, Q_ion).asarray(weights) * Q_relative  # line luminosity of each age is proportional to its ionizing photons
-    return (w[:, None] * transmission_by_age(k, age_yr, p)).sum(axis=0) / w.sum()  # the photon-weighted mean of T
+    return (w[:, None] * _transmission(k, age_yr, p)).sum(axis=0) / w.sum()  # the photon-weighted mean of T
 
 
 @dataclass(frozen=True)
@@ -173,7 +187,7 @@ class GalaxySummary:
 
 
 def summarize(k, grid, ssp, weights, p):
-    """Evaluate the galaxy attenuation curve on the paper grid and summarize it."""
+    """Evaluate the galaxy attenuation curve on the paper grid and summarize it; p is as in galaxy_attenuation."""
     A = galaxy_attenuation(k, ssp.age_yr, ssp.L_lambda, weights, p)  # the galaxy curve
     i = grid.index  # positions of the landmark wavelengths
     A_lines = attenuation(transmission_lines(k, ssp.age_yr, ssp.Q_ion, weights, p))  # what the lines see

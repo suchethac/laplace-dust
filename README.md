@@ -6,11 +6,15 @@
 [![Tests](https://github.com/suchethac/laplace-dust/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/suchethac/laplace-dust/actions/workflows/tests.yml)
 [![License](https://img.shields.io/pypi/l/laplace-dust)](https://github.com/suchethac/laplace-dust/blob/main/LICENSE)
 
-A dust attenuation model for galaxies. The attenuation curve follows from the geometry of the stars and the dust, the grains, and the
-star formation history, so you do not choose a curve beforehand. The package is in Python, needs only numpy, and also works with JAX.
+laplace-dust computes the dust attenuation of a galaxy from its star-dust geometry. It takes **any distribution of dust columns at each
+stellar age**: a histogram from a simulation, particle columns, or a closed form. The attenuation curve is a result, so you do not choose one
+beforehand. The package is in Python, needs only numpy, and also works with JAX.
 
-It can be used in **CIGALE**, **BAGPIPES** and **Prospector** ([how to](#use-it-in-cigale-bagpipes-or-prospector)), or in
-[your own code](#use-it-in-your-own-code).
+There are two ways to use it:
+
+- **The formulation**, for any geometry: [from a simulation or your own column distribution](#any-column-distribution).
+- **The Laplace dust model**, the paper's fiducial choice for fitting SEDs, in **CIGALE**, **BAGPIPES** and **Prospector**
+  ([how to](#use-it-in-cigale-bagpipes-or-prospector)) or in [your own code](#use-it-in-your-own-code).
 
 This is the companion code of the paper "A Laplace-Transform Formulation of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review).
 To see what each parameter does without installing anything, open the [interactive explorer](https://suchethacooray.com/laplace-dust-explorer/).
@@ -23,6 +27,8 @@ pip install "laplace-dust[jax]"       # with JAX, for gradients and jit
 ```
 
 ## Quick start
+
+The attenuation curve of a galaxy with the Laplace dust model:
 
 ```python
 from laplace_dust import FIDUCIAL, effective_opacity, load_ssp, load_wd01, paper_grid, sfh_constant, sfh_weights, summarize
@@ -39,20 +45,64 @@ print(galaxy.S)      # UV-to-optical slope, A_1500 / A_V
 print(galaxy.curve)  # A_lambda / A_V from 1250 to 10000 A
 ```
 
-## How the model works
+## How it works
 
-1. Stars of one age are seen through many different dust columns. The light that escapes is the average of
-   $e^{-\hat\kappa_\lambda\tau_V}$ over those columns, which is the Laplace transform of their distribution.
-2. Each stellar age has two layers of dust: diffuse dust, and birth clouds that disappear in about 10 Myr. Both have gamma
-   distributed columns, so the average has a closed form.
-3. The galaxy SED is the sum over stellar ages. $A_V$ and the shape of the curve are results of that sum.
+1. Stars of one age are seen through many different dust columns. The fraction of their light that escapes is the average of
+   $e^{-\hat\kappa_\lambda\tau_V}$ over those columns, which is the Laplace transform of their distribution $P(\tau_V\,|\,t)$.
+2. The galaxy SED is the sum over stellar ages, each dimmed by its own transmission. $A_V$ and the shape of the curve are results of that sum.
+3. Scattering enters through an effective opacity with one index, $\eta$.
 
-This has one practical consequence: **the dust is applied to each stellar age before the ages are summed.** A single curve
-multiplied onto the final spectrum cannot do this. The equations and parameters are [below](#the-model).
+This holds for any $P(\tau_V\,|\,t)$. The **Laplace dust model** is one choice of it: gamma distributions for the diffuse dust and for birth
+clouds that disappear in about 10 Myr, which give a closed form. Its equations and parameters are [below](#the-laplace-dust-model).
+
+## Any column distribution
+
+Each function returns the transmission $T$ at the opacities `k`:
+
+| Column distribution | Function |
+|---|---|
+| a histogram, for one or for all stellar ages | `histogram(k, tau_edges, fractions)` |
+| the columns of star particles, with their light as weights | `laplace_numeric(k, tau, weights)` |
+| uniform screen, covering fraction | `screen`, `covering` |
+| stars mixed with dust: slab, sphere, beta distribution | `slab`, `sphere`, `beta` |
+| clumps: Poisson, gamma, gamma plus unobscured, mega-grains, a spectrum of clump depths | `poisson_clumps`, `gamma`, `gamma_unobscured`, `mega_grains`, `clump_spectrum` |
+| lognormal | `lognormal` |
+| layers one behind the other, or a mixture of geometries | `layers`, `mixture` |
+
+`galaxy_attenuation`, `transmission_lines` and `summarize` take the transmissions of any of these, as an array of shape `(n_age, n_wavelength)`.
+
+For a simulated galaxy, you need the age, mass and V-band dust column of each star particle. The dust column is a sum along the line of
+sight, so no radiative transfer is run:
+
+```python
+import numpy as np
+from laplace_dust import effective_opacity, histogram, load_ssp, load_wd01, paper_grid, scattering_index, summarize
+
+# star particles: replace these three arrays with your simulation
+rng = np.random.default_rng(1)
+age_yr = 10 ** rng.uniform(6, 10, 100_000)
+mass = age_yr / age_yr.sum()                              # a constant star formation rate
+tau_V = rng.gamma(1.0, np.where(age_yr < 1e8, 1.5, 0.5))  # V-band optical depth in front of each star
+
+age_edges = np.geomspace(1e6, 1e10, 21)
+tau_edges = np.concatenate([[0], np.geomspace(1e-3, 50, 200)])
+P, _, _ = np.histogram2d(age_yr, tau_V, bins=[age_edges, tau_edges], weights=mass)  # P(tau_V | t), one row per age bin
+
+grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")
+k = effective_opacity(grains, grid.wavelength_A, eta=scattering_index(cos_i=0.5))
+row = np.digitize(ssp.age_yr, age_edges[1:-1])            # the age bin of each SSP
+T = histogram(k, tau_edges, P)[row]                       # (n_age, n_wavelength)
+
+mass_formed = np.histogram(age_yr, np.concatenate([[0], np.sqrt(ssp.age_yr[1:] * ssp.age_yr[:-1]), [2e10]]), weights=mass)[0]
+galaxy = summarize(k, grid, ssp, mass_formed, T)
+print(galaxy.A_V, galaxy.S)
+```
+
+`tau_V` is the optical depth at the effective opacity. If your columns are extinction optical depths, multiply them by $(1-\omega_V)^\eta$ first.
 
 ## Use it in CIGALE, BAGPIPES or Prospector
 
-There is one file for each code in [`sed_codes/`](https://github.com/suchethac/laplace-dust/tree/main/sed_codes). It replaces the attenuation step of that code. The star
+These use the Laplace dust model. There is one file for each code in [`sed_codes/`](https://github.com/suchethac/laplace-dust/tree/main/sed_codes). It replaces the attenuation step of that code. The star
 formation history, stellar and nebular models, dust emission templates, filters and fitting are those of the code you already use.
 No existing file of these codes is changed.
 
@@ -171,7 +221,15 @@ k = effective_opacity(grains, grid.wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.
 T = transmission_by_age(k, ssp.age_yr, FIDUCIAL)                       # (n_age, n_wavelength)
 light = mass_formed[:, None] * ssp.L_lambda
 L_observed = (light * T).sum(axis=0)                                   # the attenuated SED
-L_absorbed = (light * (1 - T)).sum(axis=0)                             # the energy for your dust emission model
+```
+
+The light that heats the dust uses the absorption opacity, because scattered light is not absorbed:
+
+```python
+from laplace_dust import absorption_opacity
+
+k_abs = absorption_opacity(grains, grid.wavelength_A, eta=FIDUCIAL.eta, f_C=FIDUCIAL.f_C)
+L_absorbed = (light * (1 - transmission_by_age(k_abs, ssp.age_yr, FIDUCIAL))).sum(axis=0)
 ```
 
 For nebular lines, `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)` weights the ages by their ionizing photons.
@@ -214,7 +272,7 @@ paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper
 
 `pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 3 to 5 also need the SED code itself.
 
-## The model
+## The Laplace dust model
 
 The transmission of stars of age $t$ is the product of two gamma layers, with width $\theta(t) = {\rm Var}(\tau_V)/\langle\tau_V\rangle$:
 
