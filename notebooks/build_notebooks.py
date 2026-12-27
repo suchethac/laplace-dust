@@ -28,16 +28,14 @@ def cells(source):
             yield nbformat.v4.new_code_cell(body.strip())
 
 
-def keep_images(nb):
-    """Replace each slider plot by the image it shows at its starting values; the sliders return when the cell is run."""
-    state = nb.metadata.pop("widgets", {}).get("application/vnd.jupyter.widget-state+json", {}).get("state", {})
-    for cell in nb.cells:
-        for output in cell.get("outputs", []):
-            view = output.get("data", {}).pop("application/vnd.jupyter.widget-view+json", None)
-            if view:
-                children = [state[ref.removeprefix("IPY_MODEL_")] for ref in state[view["model_id"]]["state"]["children"]]
-                shown = [o for child in children for o in child["state"].get("outputs", [])]
-                output["data"] = next(o["data"] for o in shown if "image/png" in o.get("data", {}))
+# Runs before the notebook and is not saved: each slider plot is drawn once, at its starting values.  The real widgets can
+# make the notebook runner hang, and GitHub shows only images anyway.  The sliders appear when a reader runs the cell.
+DRAW_ONCE = """
+import ipywidgets
+def draw_once(function, **controls):
+    function(**{name: control.value if hasattr(control, "value") else control[0] for name, control in controls.items()})
+ipywidgets.interact = draw_once
+"""
 
 
 def main(wanted):
@@ -46,8 +44,13 @@ def main(wanted):
             continue
         nb = nbformat.v4.new_notebook(cells=list(cells((HERE / name).read_text())))
         nb.metadata["kernelspec"] = {"name": "python3", "display_name": "Python 3", "language": "python"}
-        ExecutePreprocessor(timeout=1200, store_widget_state=True).preprocess(nb, {"metadata": {"path": str(HERE)}})
-        keep_images(nb)
+        nb.cells.insert(0, nbformat.v4.new_code_cell(DRAW_ONCE if name == "cells_01.py" else ""))
+        ExecutePreprocessor(timeout=1200).preprocess(nb, {"metadata": {"path": str(HERE)}})
+        del nb.cells[0]
+        for cell in nb.cells:
+            for item in [cell, *cell.get("outputs", [])]:
+                if item.get("execution_count"):
+                    item["execution_count"] -= 1  # the cell above is not saved
         nbformat.write(nb, HERE / notebook)
         print(f"wrote {notebook}")
 
