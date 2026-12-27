@@ -24,7 +24,8 @@ from importlib.resources import files
 
 import numpy as np
 
-from .families import gamma
+from ._array import namespace
+from .families import attenuation, gamma
 
 T_REF_YR = 1.0e9  # reference age of m0: the column at 1 Gyr
 T_BC_YR = 1.0e7  # e-folding time of the birth-cloud column
@@ -68,7 +69,15 @@ class DustParams:
 
     @property
     def R(self):
-        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the paper's inference."""
+        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the paper's inference.
+
+        Above R_RANGE it raises ValueError; for JAX parameters, which may be traced, it is NaN instead.
+        """
+        xp = namespace(self.s_old, self.theta_rel)
+        if xp is not np:
+            on = self.theta_rel != 0
+            R = self.s_old**2 / xp.where(on, self.theta_rel, 1.0)
+            return xp.where(on, xp.where(R > R_RANGE[1], xp.nan, xp.maximum(R, R_RANGE[0])), R_RANGE[0])
         if self.theta_rel == 0:  # theta0 = 0: the width is zero for every R
             return R_RANGE[0]
         R = self.s_old**2 / self.theta_rel  # so that theta(old) / m(old) = s_old^2 at 1 Gyr
@@ -106,19 +115,22 @@ def load_posterior():
 
 def mean_column(age_yr, p):
     """The mean V-band column m(t) of the diffuse dust of stars of age t in years (equation 23)."""
-    t = np.asarray(age_yr, dtype=float)  # ages in years
-    return p.m0 * (np.maximum(t, AGE_FLOOR_YR) / T_REF_YR) ** (-p.beta_age)  # (t / 1 Gyr)^(-beta), floored at 1 Myr
+    xp = namespace(age_yr, p.m0, p.beta_age)
+    t = xp.asarray(age_yr, dtype=float)  # ages in years
+    return p.m0 * (xp.maximum(t, AGE_FLOOR_YR) / T_REF_YR) ** (-p.beta_age)  # (t / 1 Gyr)^(-beta), floored at 1 Myr
 
 
 def birth_column(age_yr, p):
     """The mean V-band column m_bc e^(-t / 10 Myr) of the birth clouds of stars of age t in years."""
-    return p.m_bc * np.exp(-np.asarray(age_yr, dtype=float) / T_BC_YR)  # gone after a few 10 Myr
+    xp = namespace(age_yr, p.m_bc)
+    return p.m_bc * xp.exp(-xp.asarray(age_yr, dtype=float) / T_BC_YR)  # gone after a few 10 Myr
 
 
 def column_width(age_yr, p):
     """The width theta(t) = Var(tau_V) / <tau_V> of the diffuse columns of stars of age t in years (equation 25)."""
-    t = np.asarray(age_yr, dtype=float)  # ages in years
-    growth = 1.0 - np.exp(-t / T_THETA_YR)  # the fraction of the transition completed at age t
+    xp = namespace(age_yr)
+    t = xp.asarray(age_yr, dtype=float)  # ages in years
+    growth = 1.0 - xp.exp(-t / T_THETA_YR)  # the fraction of the transition completed at age t
     return p.theta0 * (1.0 + (p.R - 1.0) * growth)  # from theta0 to theta0 R
 
 
@@ -127,7 +139,7 @@ def transmission_by_age(k, age_yr, p):
     m = mean_column(age_yr, p)[:, None]  # (n_age, 1): mean diffuse column of each age
     theta = column_width(age_yr, p)[:, None]  # (n_age, 1): width of each age
     m_bc = birth_column(age_yr, p)[:, None]  # (n_age, 1): mean birth-cloud column of each age
-    k = np.asarray(k)[None, :]  # (1, n_wavelength)
+    k = namespace(k).asarray(k)[None, :]  # (1, n_wavelength)
     return gamma(k, m, theta) * gamma(k, m_bc, p.theta_bc)  # diffuse transmission times birth-cloud transmission
 
 
@@ -136,15 +148,16 @@ def galaxy_attenuation(k, age_yr, L_lambda, weights, p):
 
     L_lambda has shape (n_age, n_wavelength) and weights (n_age,) is the mass formed in each age bin.
     """
-    w = np.asarray(weights)[:, None]  # ready to broadcast over wavelength
+    w = namespace(weights).asarray(weights)[:, None]  # ready to broadcast over wavelength
     intrinsic = (w * L_lambda).sum(axis=0)  # the SED without dust
     observed = (w * L_lambda * transmission_by_age(k, age_yr, p)).sum(axis=0)  # each age dimmed by its transmission
-    return -2.5 * np.log10(observed / intrinsic)  # A = -2.5 log10(L_obs / L_int)
+    return attenuation(observed / intrinsic)  # A = -2.5 log10(L_obs / L_int)
 
 
 def transmission_lines(k, age_yr, Q_ion, weights, p):
     """What nebular lines see: the transmission averaged over ages with the ionizing photons as weights (n_wavelength,)."""
-    w = np.asarray(weights) * np.asarray(Q_ion)  # line luminosity of each age is proportional to its ionizing photons
+    Q_relative = Q_ion / Q_ion.max()  # photon rates near 1e46 would overflow in the 32-bit default of JAX
+    w = namespace(weights, Q_ion).asarray(weights) * Q_relative  # line luminosity of each age is proportional to its ionizing photons
     return (w[:, None] * transmission_by_age(k, age_yr, p)).sum(axis=0) / w.sum()  # the photon-weighted mean of T
 
 
@@ -163,7 +176,7 @@ def summarize(k, grid, ssp, weights, p):
     """Evaluate the galaxy attenuation curve on the paper grid and summarize it."""
     A = galaxy_attenuation(k, ssp.age_yr, ssp.L_lambda, weights, p)  # the galaxy curve
     i = grid.index  # positions of the landmark wavelengths
-    A_lines = -2.5 * np.log10(transmission_lines(k, ssp.age_yr, ssp.Q_ion, weights, p))  # what the lines see
+    A_lines = attenuation(transmission_lines(k, ssp.age_yr, ssp.Q_ion, weights, p))  # what the lines see
     balmer_mag = A_lines[i["Hbeta"]] - A_lines[i["Halpha"]]  # the Balmer decrement in magnitudes
     tau_V_gas = balmer_mag / (k[i["Hbeta"]] - k[i["Halpha"]])  # divided by the opacity difference: V-band depth of the gas
     ebv_neb = tau_V_gas * (k[i["B"]] - k[i["V"]])  # times k_B - k_V: E(B-V) of the gas

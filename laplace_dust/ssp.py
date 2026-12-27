@@ -12,6 +12,7 @@ from importlib.resources import files
 
 import numpy as np
 
+from ._array import namespace
 from .grid import paper_grid
 
 LSUN_ERG_S = 3.828e33  # the solar luminosity in erg/s
@@ -117,18 +118,20 @@ def age_bin_widths(age_yr: np.ndarray) -> np.ndarray:
 
 def sfh_constant(age_yr: np.ndarray, duration_yr: float) -> np.ndarray:
     """A constant star formation rate of 1 Msun/yr over the last ``duration_yr`` years."""
-    return (np.asarray(age_yr) < duration_yr).astype(float)  # 1 inside the episode, 0 before it
+    xp = namespace(age_yr, duration_yr)
+    return (xp.asarray(age_yr) < duration_yr).astype(float)  # 1 inside the episode, 0 before it
 
 
 def sfh_delayed(age_yr: np.ndarray, age_gal_yr: float, tau_yr: float) -> np.ndarray:
     """A delayed exponential, psi proportional to t exp(-t/tau) with t the time since the galaxy formed."""
-    since_formation = age_gal_yr - np.asarray(age_yr, dtype=float)  # time from formation to when the stars formed
-    return np.where(since_formation > 0, since_formation * np.exp(-since_formation / tau_yr), 0.0)  # zero before formation
+    xp = namespace(age_yr, age_gal_yr, tau_yr)
+    since_formation = age_gal_yr - xp.asarray(age_yr, dtype=float)  # time from formation to when the stars formed
+    return xp.where(since_formation > 0, since_formation * xp.exp(-since_formation / tau_yr), 0.0)  # zero before formation
 
 
 def sfh_weights(age_yr: np.ndarray, psi: np.ndarray) -> np.ndarray:
     """The mass formed in each age bin, w_t = psi(t) dt: the weights of the sum over SSPs."""
-    return np.asarray(psi, dtype=float) * age_bin_widths(age_yr)  # rate times bin width
+    return namespace(psi).asarray(psi, dtype=float) * age_bin_widths(age_yr)  # rate times bin width
 
 
 def halpha_luminosity(ssp: SSPTable) -> np.ndarray:

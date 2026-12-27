@@ -14,6 +14,8 @@ from importlib.resources import files
 
 import numpy as np
 
+from ._array import namespace
+
 V_BAND_A = 5500.0  # every opacity is normalized to 1 here
 COMPONENTS = ("small_carbonaceous", "graphite", "silicate")  # the three grain populations of the tables
 
@@ -35,23 +37,27 @@ def mix(grains, f_C=1.0):
     ext = sum(scale[c] * grains[c]["ext"] for c in COMPONENTS)  # total extinction per H
     sca = sum(scale[c] * grains[c]["sca"] for c in COMPONENTS)  # total scattering per H
     gsca = sum(scale[c] * grains[c]["gsca"] for c in COMPONENTS)  # total g-weighted scattering
-    return ext, sca / ext, gsca / np.maximum(sca, 1e-300)  # extinction, albedo, asymmetry parameter
+    return ext, sca / ext, gsca / sca  # extinction, albedo, asymmetry parameter
 
 
 def effective_opacity(grains, wavelength_A, eta=0.5, f_C=1.0):
     """The effective opacity of the scattering model normalized to 1 at V, interpolated log-log from the table to wavelength_A [A].
 
-    Raises ValueError outside the wavelength range of the table: np.interp would hold the edge value there.
+    Raises ValueError outside the wavelength range of the table: np.interp would hold the edge value there.  With JAX
+    wavelengths, which may be traced, the opacity is NaN there instead.
     """
-    lam = np.asarray(wavelength_A, dtype=float)  # the requested wavelengths [A]
+    xp = namespace(wavelength_A, eta, f_C)
+    lam = xp.asarray(wavelength_A, dtype=float)  # the requested wavelengths [A]
     lo, hi = 1e4 * grains["wavelength_um"].min(), 1e4 * grains["wavelength_um"].max()  # the table range [A]
-    if np.any((lam < lo) | (lam > hi)):
+    if namespace(wavelength_A) is np and np.any((np.asarray(wavelength_A) < lo) | (np.asarray(wavelength_A) > hi)):
         raise ValueError(f"wavelengths outside the grain table ({lo:.0f} to {hi:.0f} A): the opacity would be held at its edge")
     ext, albedo, _ = mix(grains, f_C)  # the mixture for this f_C
-    log_k = np.log(ext) + eta * np.log1p(-albedo)  # log[kappa (1 - omega)^eta] on the table grid
+    log_k = xp.log(ext) + eta * xp.log1p(-albedo)  # log[kappa (1 - omega)^eta] on the table grid
     log_lam = np.log(grains["wavelength_um"] * 1e4)  # the table grid in log(Angstrom)
-    k = np.exp(np.interp(np.log(lam), log_lam, log_k))  # at the requested wavelengths
-    k_v = np.exp(np.interp(np.log(V_BAND_A), log_lam, log_k))  # at V
+    k = xp.exp(xp.interp(xp.log(lam), log_lam, log_k))  # at the requested wavelengths
+    if namespace(wavelength_A) is not np:
+        k = xp.where((lam < lo) | (lam > hi), xp.nan, k)  # a traced wavelength cannot raise
+    k_v = xp.exp(xp.interp(np.log(V_BAND_A), log_lam, log_k))  # at V
     return k / k_v  # so that tau_lambda = k_eff tau_V
 
 

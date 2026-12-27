@@ -378,9 +378,9 @@ Before you use it on real data:
 - **Wavelengths.** The grain tables cover 0.1 to 3 µm, and the package raises an error outside this range. The SSP table shipped here covers only 1250 Å to 1 µm
   and solar metallicity. Use your own SSPs for a real fit, and do the energy balance on a grid that includes the light below 1250 Å.
 - **$A_V$ is a result.** Put your prior on $m_0$, and look at the prior on $A_V$ that this implies before you compare with fits that use $A_V$ directly.
-- **`s_old`.** The width for old stars has a floor. At the paper's value of 0.05 it sits on that floor, so its gradient is zero. Keep it fixed.
-- **Gradients.** The derivatives of $\ln T$ of a gamma layer with respect to its mean and width are in `dlnT_dtau` and `dlnT_dtheta`. If you replace `numpy` with
-  `jax.numpy` in the model, `grad` works, but `jit` fails for $\theta_0/m_0$ and $s_{\rm old}$ because of a Python comparison in `DustParams.R`.
+- **`s_old`.** The width for old stars has a floor. At the paper's value of 0.05 it sits on that floor, and small changes have no effect. Keep it fixed.
+- **Gradients.** The functions also accept JAX arrays, and then work with `jit`, `grad` and `vmap`, so you can use a gradient-based sampler such as NUTS. The README has
+  an example. Turn on 64-bit numbers in JAX.
 
 To go further, change `truth` in Section 7 to a young burst, or remove the FUV band, and see which of the three fits still recovers the star formation rate."""),
 ]

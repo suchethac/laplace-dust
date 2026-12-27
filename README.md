@@ -22,11 +22,13 @@ the version meant to be read.
 ## Install
 
 ```bash
-pip install git+https://github.com/suchethac/laplace-dust            # the package: numpy only
-pip install "laplace-dust[figures] @ git+https://github.com/suchethac/laplace-dust"   # plus matplotlib, scipy, scienceplots for the figures
+pip install laplace-dust              # needs only numpy
+pip install "laplace-dust[jax]"       # with JAX, for gradients and jit
+pip install "laplace-dust[figures]"   # with matplotlib, scipy and scienceplots, for the tutorial and the figures
 ```
 
-Start with `notebooks/01_laplace_dust_tutorial.ipynb`, which builds the model step by step in the order of the paper.
+Start with [the tutorial notebook](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_laplace_dust_tutorial.ipynb),
+written for people who fit SEDs. It ends with a fit to mock photometry, compared with two common dust laws.
 An interactive explorer of the model is at https://suchethacooray.com/laplace-dust-explorer/ .
 
 ## Using the model in your SED code
@@ -46,10 +48,33 @@ L_absorbed = (mass_formed[:, None] * ssp.L_lambda * (1 - T)).sum(axis=0)        
 
 Nebular lines see `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)`, the transmission weighted by
 the ionizing photons of each age.  The gradients of $\ln T$ with respect to the gamma parameters are closed forms
-(`dlnT_dtau`, `dlnT_dtheta`).  With numpy replaced by `jax.numpy` in the model, `jit` and `grad` work for $m_0$ and
-$\beta_{\rm age}$.  `jit` fails for $\theta_0/m_0$ and $s_{\rm old}$, because `DustParams.R` applies a Python comparison and
-`max` to traced values (`TracerBoolConversionError`).  The gradient with respect to $s_{\rm old}$ is zero at the paper's
-$s_{\rm old} = 0.05$, because $R$ sits on its floor.
+(`dlnT_dtau`, `dlnT_dtheta`).
+
+### With JAX
+
+The same functions accept JAX values. They use `jax.numpy` when an input is a JAX array and numpy otherwise, so `jit`, `grad` and
+`vmap` work for every parameter, and JAX is not needed if you do not use it.
+
+```python
+import jax
+from laplace_dust import FIDUCIAL, effective_opacity, galaxy_attenuation, load_ssp, load_wd01, paper_grid, sfh_constant, sfh_weights
+
+jax.config.update("jax_enable_x64", True)                       # recommended: JAX uses 32-bit numbers by default
+grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")
+mass_formed = sfh_weights(ssp.age_yr, sfh_constant(ssp.age_yr, 1e9))
+
+
+def A_1500(m0, eta):
+    k = effective_opacity(grains, grid.wavelength_A, eta=eta, f_C=FIDUCIAL.f_C)
+    return galaxy_attenuation(k, ssp.age_yr, ssp.L_lambda, mass_formed, FIDUCIAL.replace(m0=m0, eta=eta))[grid.index["1500"]]
+
+
+value_and_gradient = jax.jit(jax.value_and_grad(A_1500, argnums=(0, 1)))
+print(value_and_gradient(0.5, 0.5))
+```
+
+Inside `jit` a function cannot raise an error, so a wavelength outside the grain table or an $s_{\rm old}$ outside the range of the
+paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper's value of 0.05, where $R$ is at its lower limit.
 
 ## The model
 
