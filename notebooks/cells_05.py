@@ -152,13 +152,14 @@ ax.set(xscale="log", yscale="log", xlim=(0.1, 500), ylim=(0.3 * observed.min(), 
 r"""
 ## 5.4 Fit instructions
 
-A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are those of the paper, `PRIOR_SUPPORT`.
+A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are the broad ranges of the paper, `PRIOR_SUPPORT`, except for `eta`, which has the range that
+the paper recommends for one galaxy of unknown inclination, 0.1 to 1.6.
 The paper's prior on the birth-cloud width is on `theta_bc` itself, so we fit that one.
 """
 # %%
 dust = {"type": "Laplace"}
 for name in ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc", "f_C", "eta"):
-    kind, low, high = PRIOR_SUPPORT[name]
+    kind, low, high = PRIOR_SUPPORT[name] if name != "eta" else ("linear", 0.1, 1.6)
     if kind == "log":
         dust[name], dust[name + "_prior"] = (10**low, 10**high), "log_10"
     else:
@@ -173,6 +174,7 @@ for key, value in dust.items():
 # %% [markdown]
 r"""
 Fitting all seven dust parameters is possible, but photometry does not constrain all of them. In notebook 2 the birth-cloud column returns its prior even with Hα and Hβ. A fixed number in place of a tuple fixes a parameter, and leaving it out keeps the fiducial value.
+Do not use the fitted ranges of the paper as priors: they describe the average of many galaxies.
 
 The dust emission parameters `qpah`, `umin` and `gamma` are BAGPIPES's own. They are fixed here (at 2, 1 and 0.01); fit them as you usually would.
 
@@ -196,8 +198,8 @@ for label, x in (("true values", true_x), ("half the dust", np.where(np.array(mo
 r"""
 ## 5.6 A best fit
 
-Here we fit six parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, `m0` and `eta`. The other dust parameters stay at the paper's values, because these 16 bands constrain them weakly.
-For `eta` we use a flat prior from 0.1 to 1.6, the range the paper recommends for one galaxy of unknown inclination.
+Here we fit six parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, `m0` and `eta`. The other dust parameters stay at the paper's values. This is the cheap option: these 16 bands constrain them weakly,
+but the result is biased if the galaxy is far from those values (notebook 4 shows how much).
 
 BAGPIPES has samplers but no optimizer, so we maximize its likelihood with `scipy`. The search runs in the unit cube that BAGPIPES gives its sampler, and `prior.transform` turns a point of the cube into parameters.
 The limits and the logarithmic prior on `m0` are then the same as in a full fit. All priors are flat in the cube, so the point of highest likelihood is also the point of highest posterior density there.

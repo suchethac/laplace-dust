@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scienceplots  # noqa: F401  (the plotting style)
 from prospect.fitting import lnprobfn
-from prospect.models import SpecModel, priors
+from prospect.models import SpecModel
 from prospect.models.templates import TemplateLibrary
 from prospect.utils.obsutils import fix_obs
 from scipy.optimize import least_squares
@@ -57,7 +57,7 @@ with `isfree=False`, or give it another prior.
 | `f_C` | strength of the 2175 Å bump |
 | `eta` | scattering index, changes the UV slope |
 
-The priors are those of the paper.
+The priors are the broad ranges of the paper, and 0.1 to 1.6 for `eta`, which the paper recommends for one galaxy of unknown inclination. Do not use the fitted ranges of the paper as priors: they describe the average of many galaxies.
 """
 # %%
 model_params = TemplateLibrary["continuity_sfh"]      # binned SFH
@@ -164,8 +164,8 @@ output = fit_model(obs, model, sps, lnprobfn=lnprobfn, dynesty=True)
 
 ## 6.7 A best fit
 
-A best fit is the maximum of the posterior. We free the metallicity, the stellar mass, the two SFR ratios, `m0` and `eta`. The other dust parameters stay at the paper's values, because
-14 bands are too few to constrain all eleven parameters well. The prior of `eta` is flat from 0.1 to 1.6, as the paper recommends for one galaxy of unknown inclination.
+A best fit is the maximum of the posterior. We free the metallicity, the stellar mass, the two SFR ratios, `m0` and `eta`. The other dust parameters stay at the paper's values. This is the cheap
+option: 14 bands are too few to constrain all eleven parameters well, but the result is biased if the galaxy is far from those values (notebook 4 shows how much).
 
 Prospector's own `lm` optimizer ignores the priors, so we use `least_squares` from scipy. It minimizes the sum of the squared residuals of `lnprobfn`, plus one more term for the prior.
 We start it from six random draws from the priors.
@@ -174,7 +174,6 @@ We start it from six random draws from the priors.
 fit_params = {name: dict(p) for name, p in model_params.items()}
 for name in ("beta_age", "theta_rel", "m_bc", "theta_bc", "f_C"):
     fit_params[name]["isfree"] = False
-fit_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)
 fit = SpecModel(fit_params)
 true = fit.theta.copy()
 data = dict(model=fit, obs=obs, sps=sps)

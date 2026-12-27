@@ -11,7 +11,7 @@ from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams, absorption_opacity
 GRAINS = load_wd01("MW")
 CLIGHT = 2.998e18  # A/s
 
-# The dust parameters as Prospector model parameters, with the priors of the paper. theta_bc is the absolute
+# The dust parameters as Prospector model parameters, with the broad priors of the paper; eta has its range for one galaxy. theta_bc is the absolute
 # birth-cloud width, as in the paper's prior; the package's theta_bc_rel is theta_bc / m_bc.
 UNITS = {"m0": "V optical depth, diffuse dust at 1 Gyr", "beta_age": "age slope of the diffuse column",
          "theta_rel": "theta0 / m0", "m_bc": "V optical depth, birth clouds", "theta_bc": "birth-cloud width",
@@ -21,7 +21,7 @@ UNITS = {"m0": "V optical depth, diffuse dust at 1 Gyr", "beta_age": "age slope 
 def laplace_model_params():
     """model_params entries for the seven Laplace parameters, all free."""
     out = {}
-    for name, (kind, lo, hi) in PRIOR_SUPPORT.items():
+    for name, (kind, lo, hi) in {**PRIOR_SUPPORT, "eta": ("linear", 0.1, 1.6)}.items():
         prior = priors.LogUniform(mini=10**lo, maxi=10**hi) if kind == "log" else priors.TopHat(mini=lo, maxi=hi)
         out[name] = {"N": 1, "isfree": True, "init": getattr(FIDUCIAL, name), "prior": prior, "units": UNITS[name]}
     return out

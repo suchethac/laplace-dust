@@ -217,7 +217,7 @@ curl -O https://raw.githubusercontent.com/suchethac/laplace-dust/main/sed_codes/
 Use `LaplaceStepBasis` in place of `FastStepBasis`, and the Laplace parameters in place of `dust2`:
 
 ```python
-from prospect.models import SpecModel, priors
+from prospect.models import SpecModel
 from prospect.models.templates import TemplateLibrary
 from prospector_laplace import LaplaceStepBasis, laplace_model_params
 
@@ -225,8 +225,7 @@ model_params = TemplateLibrary["continuity_sfh"]
 model_params.update(TemplateLibrary["nebular"])
 model_params.update(TemplateLibrary["dust_emission"])
 del model_params["dust2"]
-model_params.update(laplace_model_params())                       # seven dust parameters with the priors of the paper
-model_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)  # for one galaxy of unknown inclination
+model_params.update(laplace_model_params())                       # seven dust parameters with broad priors
 
 model = SpecModel(model_params)
 sps = LaplaceStepBasis(zcontinuous=1)
@@ -236,24 +235,27 @@ Pass `model` and `sps` to `fit_model` as usual. It needs a binned star formation
 
 ### Which parameters to fit
 
-These are the recommendations of the paper for one galaxy without a spectrum. They come from a forecast of what each kind of data can constrain.
+Leave a parameter free, with a flat prior, if your data can constrain it. For the others, sample them over the prior too, so that the error bars
+include what is not known, or fix them at the default, which is cheaper. The default values are consistent with observed relations of galaxy populations; they are not
+measurements of the dust in your galaxy.
 
-| Parameter | Photometry, with or without the infrared | Photometry with Balmer lines |
+| Parameter | Prior for one galaxy | Default value |
 |---|---|---|
-| `m0` | free | free |
-| `eta` | free, with its prior | free, with its prior |
-| `m_bc` | fixed | free |
-| `f_C` | fixed at the value for the redshift | fixed at the value for the redshift |
-| `beta_age`, `theta_rel`, `theta_bc_rel` | fixed | fixed |
+| `m0` | log-uniform, 0.01 to 10 | 0.50 |
+| `eta` | flat, 0.1 to 1.6 (unknown inclination) | 0.50 |
+| `beta_age` | flat, 0 to 0.3 | 0.13 |
+| `theta_rel` | log-uniform, 0.25 to 8 | 1.7 |
+| `f_C` | flat, 0 to 1 | 0.037 |
+| `m_bc` | log-uniform, 0.003 to 30 | 2.7 |
+| `theta_bc` | log-uniform, 0.01 to 100 | 0.70 times `m_bc` |
 
-- "Fixed" means at the paper's values, which are the defaults. For `f_C` they are 0.037 at z ~ 0 and 0.43 at z ~ 1.
-- The prior on `eta` is flat from 0.1 to 1.6 when the inclination is unknown.
-- Photometry alone constrains none of the seven parameters well. `m0` stays free because it sets $A_V$, and the infrared luminosity is what constrains it best without a spectrum.
-- A spectrum with the Balmer lines constrains the other parameters too. `theta_rel` and `eta` need a resolution of about R = 1000.
-- Fixing parameters assumes that your galaxies are close to the paper's values. We tested this with CIGALE on mock galaxies with infrared data
-  (notebook 4). When the dust varied widely, the fit with `m0` and `eta` alone gave star formation rates too low by 0.14 dex on average, with error
-  bars that were too small. Freeing `beta_age`, `theta_rel` and `f_C` as well removed most of this. Do that if many of your galaxies have a poor
-  $\chi^2$, or if the error bars must include the unknown dust geometry.
+- **Do not use the paper's fitted ranges (`POSTERIOR`, `load_posterior()`) as priors for one galaxy.** They describe the average relations of
+  many galaxies, not how much single galaxies differ.
+- **A cheaper fit to photometry alone:** free only `m0` and `eta`, and fix the others at their default values. The paper's forecast gives a bias of at most
+  0.05 dex in stellar mass and 0.07 dex in age when one of them is wrong. The bias can be larger when several are. In a CIGALE test with mock galaxies
+  whose dust varied widely (notebook 4), it was 0.14 dex in the star formation rate, with error bars that were too small. Freeing `beta_age`, `theta_rel` and `f_C` removed most of it.
+- **What the data constrain:** photometry with the infrared luminosity constrains `m0`. The birth clouds (`m_bc`, `theta_bc`) need Balmer lines and a
+  spectrum, so with photometry they return their priors. A free parameter is not always a measured one.
 
 ## Use it in your own code
 
@@ -336,7 +338,7 @@ the WD01 grains with the small carbonaceous grains scaled by $f_C$.  The paper's
 linearly between mixtures tabulated every 0.05 in $f_C$; this package mixes the grains at $f_C$ itself, a difference of
 about $10^{-4}$ of $\hat\kappa_\lambda$.
 
-| Parameter | Symbol | Prior | Default | Posterior (median, 16% and 84% offsets) | Meaning |
+| Parameter | Symbol | Prior | Default | Fit to galaxy populations (median, 16% and 84% offsets) | Meaning |
 |---|---|---|---|---|---|
 | `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.50 | 0.50 +0.08 -0.08 | column at 1 Gyr |
 | `beta_age` | $\beta_{\rm age}$ | 0 to 0.3 | 0.13 | 0.13 +0.08 -0.08 | age slope of the diffuse column |
@@ -345,10 +347,11 @@ about $10^{-4}$ of $\hat\kappa_\lambda$.
 | `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | log-uniform prior on $\theta_{\rm bc}$, $10^{-2}$ to $10^{2}$ | 0.70 | 0.65 +0.18 -0.30 | birth-cloud clump depth in units of $m_{\rm bc}$; constant in age |
 | `sigma_bc` | $\sigma_{\rm bc}$ | $[0, 0.8]$ | not in `DustParams` | 0.44 +0.12 -0.09 | scatter of $\log_{10} m_{\rm bc}$ (galaxy to galaxy; not a field of `DustParams`) |
 | `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | fixed | relative scatter of the old-star columns, a nearly uniform screen |
-| `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | 0.04 +0.05 -0.03 (z ~ 0), 0.43 +0.04 -0.03 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
+| `f_C` | $f_C$ | 0 to 1 | 0.037 (`FIDUCIAL`), 0.43 (`FIDUCIAL_Z1`) | 0.04 +0.05 -0.03 (z ~ 0), 0.43 +0.04 -0.03 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
 | `eta` | $\eta$ | 0 to 1 (0.1 to 1.6 for one galaxy, see below) | 0.50 | 0.50 +0.12 -0.11 | scattering index of the effective opacity |
 
-`FIDUCIAL` has the default values, the paper's reference point; `FIDUCIAL_Z1` is the same with the z ~ 1 grains. `POSTERIOR` has the medians and the 16% and
+`FIDUCIAL` has the default values, the paper's reference point; `FIDUCIAL_Z1` is a second set of default values, with
+`f_C` = 0.43. The two values of `f_C` are defaults, not measured abundances. `POSTERIOR` has the medians and the 16% and
 84% values of the joint fit, and `load_posterior()` gives 2000 of its draws. The two differ only in $\theta_{\rm bc}/m_{\rm bc}$: 0.70 at the
 reference point, and 0.65 for the median of the ratio.
 

@@ -53,10 +53,12 @@ It has seven parameters, with the fiducial values of the paper as defaults:
 | `m0` | amount of diffuse dust (V-band optical depth at 1 Gyr) | 8 or so values from 0.1 to 3. Takes the place of `Av_ISM` or `E_BV_lines` |
 | `eta` | scattering, changes the UV slope | 0.1, 0.4, 0.7, 1.0, 1.3, 1.6 |
 | `m_bc` | amount of dust in the birth clouds | fixed, or 3 to 5 values from 0.5 to 12 if you fit Balmer lines |
-| `f_C` | strength of the 2175 Å bump | fixed at the value for the redshift: 0.037 at z ~ 0, 0.43 at z ~ 1 |
-| `beta_age`, `theta_rel`, `theta_bc_rel` | age slope and widths of the columns | fixed at the defaults |
+| `f_C` | strength of the 2175 Å bump | 2 to 4 values from 0 to 1, or fixed |
+| `beta_age`, `theta_rel` | age slope and width of the diffuse columns | 2 or 3 values each from 0 to 0.3 and from 0.5 to 5, or fixed |
+| `theta_bc_rel` | width of the birth-cloud columns | fixed, or 2 values if you fit Balmer lines |
 
-These suggestions follow the paper for fits to photometry. Section 4.8 tests them against a fit with all seven parameters free.
+"Fixed" means at the default, which is the value of the paper. Free `m0` and `eta` in every fit. Freeing `f_C`, `beta_age` and `theta_rel` too is safer and costs more models; section 4.8 compares the two.
+Do not use the fitted ranges of the paper as limits: they describe the average of many galaxies.
 """
 # %% [markdown]
 r"""
@@ -322,8 +324,8 @@ r"""
 
 **Precision.** This is what the infrared adds. It measures the energy that the dust absorbed, and the error bars on the SFR, $A_V$ and $m_0$ become about two to four times smaller.
 
-**What photometry cannot measure.** $m_{\rm bc}$ returns values near the middle of the grid, whatever its true value, and the infrared does not help. The paper fixes `m_bc` in fits to photometry and frees it only when Balmer lines are available.
-Fixing it also saves a factor of three in the number of models. $\eta$ follows the true values, but its error bars are wide, about two thirds of the spread of the grid. This holds when the other dust parameters are known, as they are here.
+**What photometry cannot measure.** $m_{\rm bc}$ returns values near the middle of the grid, whatever its true value, and the infrared does not help. You can fix it at the default in fits to photometry.
+This also saves a factor of three in the number of models. $\eta$ follows the true values, but its error bars are wide, about two thirds of the spread of the grid. This holds when the other dust parameters are known, as they are here.
 
 **Error bars and the grid.** With the infrared, the scatter of the SFR is somewhat larger than the error bars. The data are then so precise that few models of the grid fit, so use closely spaced values of `tau_main` and `m0` when you
 have infrared data.
@@ -332,7 +334,7 @@ The mock galaxies were made with the same model that fits them, so these numbers
 
 ## 4.8 All dust parameters free
 
-For photometry without a spectrum, the paper recommends to free only `m0` and `eta` and to fix the other five parameters. What does this cost if real galaxies differ in the other five? Here are two new sets of 40 mock galaxies in which all seven parameters vary:
+For photometry, the cheapest fit frees only `m0` and `eta` and fixes the other five parameters at the values of the paper. What does this cost if real galaxies differ in the other five? Here are two new sets of 40 mock galaxies in which all seven parameters vary:
 
 - **near the paper:** the other five parameters are drawn from the posterior of the paper, and `m_bc` also has its scatter between galaxies,
 - **wide:** the other five parameters are drawn from wide ranges, up to the full prior range for `beta_age`.
@@ -437,8 +439,8 @@ of about 0.25 dex, the mass is too high by 0.06 dex, and the error bars of 0.03 
 **Five or seven.** In the wide set, five free parameters remove most of the offset and the scatter then matches the error bars. Seven give the same result with four times as many models, so freeing the birth clouds gains nothing here.
 The grids cover the same ranges as the wide set, which favors these two fits.
 
-**Recommendation.** Start with `m0` and `eta` free, as in the paper. Look at the best $\chi^2$ of your galaxies. If many are poor, or if you need error bars that include the uncertainty of the dust geometry and grains, free `beta_age`, `theta_rel` and `f_C` too,
-with two or three values each. Keep `m_bc` and `theta_bc_rel` fixed unless you have Balmer lines. Freeing a parameter does not mean that you can measure it: read `beta_age`, `theta_rel` and `f_C` as part of the error budget.
+**Recommendation.** Free `m0`, `eta`, `beta_age`, `theta_rel` and `f_C`, with two or three values each for the last three. The fit with only `m0` and `eta` is a cheaper option for galaxies whose dust is close to the average of the paper.
+Many galaxies with a poor best $\chi^2$ are a sign that it is not enough, but it can also fail with a good $\chi^2$. Keep `m_bc` and `theta_bc_rel` fixed unless you have Balmer lines. Freeing a parameter does not mean that you can measure it: read `beta_age`, `theta_rel` and `f_C` as part of the error budget.
 
 ## Limits of the module
 

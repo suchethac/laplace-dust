@@ -6,7 +6,7 @@ Scattered light is restored as an effective opacity (equation 16),
     k_eff(lambda) = kappa_lambda (1 - omega_lambda)^eta / [kappa_V (1 - omega_V)^eta],
 
 with eta = 0 the extinction curve (all scattered light lost) and eta = 1 the absorption opacity (all scattered light
-escapes).  The paper's joint inference gives eta = 0.50.  The shipped tables are the Weingartner & Draine (2001)
+escapes).  The package default is eta = 0.50.  The shipped tables are the Weingartner & Draine (2001)
 MW and SMC-bar models rebuilt population by population, so that the abundance f_C of the small carbonaceous grains
 (which produce the 2175 A bump) scales together with their albedo.
 """

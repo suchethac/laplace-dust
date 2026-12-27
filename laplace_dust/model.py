@@ -54,7 +54,7 @@ class DustParams:
     m_bc: float = 2.7  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
     theta_bc_rel: float = 0.70  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc, as the paper reports it
     s_old: float = 0.05  # relative scatter of the old-star columns, fixed: a nearly uniform screen
-    f_C: float = 0.037  # small carbonaceous grains relative to the MW at z ~ 0 (0.43 at z ~ 1)
+    f_C: float = 0.037  # small carbonaceous grains relative to the MW (0.43 in FIDUCIAL_Z1)
     eta: float = 0.50  # scattering index: 0 = extinction, 1 = absorption opacity
 
     @property
@@ -90,10 +90,11 @@ class DustParams:
         return dataclasses.replace(self, **changes)
 
 
-FIDUCIAL = DustParams()  # the paper's fit with z ~ 0 grains (the reference point, values rounded to two figures)
-FIDUCIAL_Z1 = FIDUCIAL.replace(f_C=0.43)  # the same geometry with the z ~ 1 grains (the KC13 stacks)
+FIDUCIAL = DustParams()  # the default values: the paper's reference point, consistent with observed relations of galaxy populations
+FIDUCIAL_Z1 = FIDUCIAL.replace(f_C=0.43)  # a second set of default values, with more small carbonaceous grains
 
-POSTERIOR = {  # the joint inference of the final model: name -> (median, 16%, 84%), unrounded from its summary of 8250 draws
+# The paper's fit to galaxy populations, for reproducing its figures; not a prior for single galaxies.
+POSTERIOR = {  # name -> (median, 16%, 84%), unrounded from the summary of 8250 draws
     "m0": (0.498788, 0.417689, 0.581382),  # column at 1 Gyr
     "beta_age": (0.127304, 0.046672, 0.203830),  # age slope of the diffuse column
     "theta_rel": (1.656375, 1.065868, 2.536815),  # theta0 / m0
@@ -107,7 +108,10 @@ POSTERIOR = {  # the joint inference of the final model: name -> (median, 16%, 8
 
 
 def load_posterior():
-    """The 2000 shipped draws of the joint inference, float32: one array per name of POSTERIOR (see data/PROVENANCE.md)."""
+    """The 2000 shipped draws of the joint inference, float32: one array per name of POSTERIOR (see data/PROVENANCE.md).
+
+    They reproduce the paper's figures.  Do not use them as priors for single galaxies.
+    """
     with (files("laplace_dust") / "data" / "posterior" / "draws.npz").open("rb") as f:  # a numpy archive
         z = np.load(f)
         return {k: z[k] for k in z.files}  # read while the file is open
