@@ -35,7 +35,7 @@ https://halos.as.arizona.edu/suchethacooray/ssp-spectra/ .
 Rebuild: `python3 ssp/build_reduced_table.py <path to fsps_mist_c3k_a_chabrier.h5>` (needs h5py).
 
 Citations when you use it: FSPS (Conroy, Gunn & White 2009, ApJ 699, 486; Conroy & Gunn 2010, ApJ 712, 833);
-MIST isochrones (Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 2019); Chabrier (2003) IMF.
+MIST isochrones (Dotter 2016, ApJS 222, 8; Choi et al. 2016, ApJ 823, 102); C3K spectra (Conroy et al. 2019); Chabrier (2003) IMF.
 
 The full grid was built with FSPS (https://github.com/cconroy20/fsps) through python-fsps 0.4.7 (Johnson et al., doi:10.5281/zenodo.591505). FSPS distributes the MIST and C3K files it uses under the MIT license:
 
