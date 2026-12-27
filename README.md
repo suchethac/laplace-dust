@@ -1,7 +1,9 @@
 # laplace-dust
 
-Companion code for **A Laplace-Transform Formulation of Galaxy Dust Attenuation** (S. Cooray, *ApJ*, in review):
-a minimal, readable implementation of the model, a tutorial notebook, and the scripts behind the figures of the paper.
+laplace-dust computes galaxy dust attenuation as a Laplace transform of the star-dust geometry, with closed-form gamma
+distributions of the dust columns at each stellar age.  It is the companion code of the paper "A Laplace-Transform Formulation
+of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review), with a tutorial and the scripts behind its figures.
+
 The production implementation for SED inference is in the `tengri` code (Cooray, in preparation); this repository is
 the version meant to be read.
 
@@ -44,10 +46,10 @@ L_absorbed = (mass_formed[:, None] * ssp.L_lambda * (1 - T)).sum(axis=0)        
 
 Nebular lines see `transmission_lines(k, ssp.age_yr, ssp.Q_ion, mass_formed, FIDUCIAL)`, the transmission weighted by
 the ionizing photons of each age.  The gradients of $\ln T$ with respect to the gamma parameters are closed forms
-(`dlnT_dtau`, `dlnT_dtheta`).  The code is written in numpy.  Differentiating it with JAX needs more than replacing `np`:
-the model functions convert their inputs with `np.asarray`, and `DustParams.R` uses a Python comparison and `max`, which
-fail on traced values.  At the paper's $s_{\rm old} = 0.05$ the gradient with respect to $s_{\rm old}$ is zero, because $R$
-sits on its floor.
+(`dlnT_dtau`, `dlnT_dtheta`).  With numpy replaced by `jax.numpy` in the model, `jit` and `grad` work for $m_0$ and
+$\beta_{\rm age}$.  `jit` fails for $\theta_0/m_0$ and $s_{\rm old}$, because `DustParams.R` applies a Python comparison and
+`max` to traced values (`TracerBoolConversionError`).  The gradient with respect to $s_{\rm old}$ is zero at the paper's
+$s_{\rm old} = 0.05$, because $R$ sits on its floor.
 
 ## The model
 

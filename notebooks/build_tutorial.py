@@ -131,7 +131,10 @@ history, not a free parameter.  The package ships solar-metallicity MIST+C3K ste
 
 The panel below uses a 10 Gyr constant star formation rate, which has stars older than 1 Gyr, and changes the old-star spread.
 With the default $s_{\rm old} = 0.05$ the curve is $S = A_{1500}/A_V = 3.90$.  With $s_{\rm old} = 0.5$ it is 3.97, and with
-$s_{\rm old} = 1.48$ it is 4.46."""),
+$s_{\rm old} = 1.48$ it is 4.46.
+
+The small bumps and wiggles in the curve follow the stellar spectra, which are sampled at 140 wavelengths rather than smoothed to
+an instrument resolution, so the features appear coarsely."""),
     (CODE, """ssp = ld.load_ssp()                                                             # 107 ages x 146 wavelengths, Lsun/A per Msun formed
 w = ld.sfh_weights(ssp.age_yr, ld.sfh_constant(ssp.age_yr, 1e10))              # a constant star formation rate over the last 10 Gyr
 s = ld.summarize(k_eff, grid, ssp, w, p)                                        # the galaxy attenuation curve and its summary
@@ -145,16 +148,19 @@ plt.xlabel(r"$1/\\lambda$ [$\\mu$m$^{-1}$]"); plt.ylabel(r"$A_\\lambda / A_V$");
     (MD, r"""## 9. Your own SED code
 
 The model needs three inputs from your code: the wavelength grid, the SSP spectra with their ages, and the mass formed in
-each age bin.  Pass your own spectra to `summarize` or `transmission_by_age` in place of `load_ssp()`.  Nebular lines see the
-transmission weighted by the ionizing photons of each age, `transmission_lines`.  The gradients of $\ln T$ with respect to the
-mean column and the width have closed forms (`dlnT_dtau`, `dlnT_dtheta`).
+each age bin.  With your own spectra, use `galaxy_attenuation` (the attenuation curve on your grid) or `transmission_by_age` (the
+transmission of each age) in place of `load_ssp()`.  `summarize` also needs the landmark indices of `paper_grid`.  Nebular lines
+see the transmission weighted by the ionizing photons of each age, `transmission_lines`.  The gradients of $\ln T$ with respect to
+the mean column and the width have closed forms (`dlnT_dtau`, `dlnT_dtheta`).
 
-Porting to `jax.numpy` for automatic differentiation needs more than replacing `np`.  The model functions convert their inputs
-with `np.asarray`, and `DustParams.R` uses a Python comparison and `max`, which fail on traced values.  The gradient with respect
-to $s_{\rm old}$ is zero whenever $R$ sits on its floor, which is the case at the paper's $s_{\rm old} = 0.05$."""),
+With numpy replaced by `jax.numpy` in the model, `jit` and `grad` work for $m_0$ and $\beta_{\rm age}$.  `jit` fails for
+$\theta_0/m_0$ and $s_{\rm old}$, because `DustParams.R` applies a Python comparison and `max` to traced values
+(`TracerBoolConversionError`).  The gradient with respect to $s_{\rm old}$ is zero at the paper's $s_{\rm old} = 0.05$, because
+$R$ sits on its floor."""),
     (CODE, """wavelength_A, ssp_age_yr, L_ssp, mass_formed = ssp.wavelength_A, ssp.age_yr, ssp.L_lambda, w   # your grid, ages, SSPs, SFH weights
 L_lines = ld.transmission_lines(k_eff, ssp_age_yr, ssp.Q_ion, mass_formed, p)                       # nebular transmission, photon-weighted
-print(f"nebular transmission at H-alpha: {L_lines[grid.index['Halpha']]:.3f}; continuum at V: {ld.transmission_by_age(k_eff, ssp_age_yr, p).mean(axis=0)[grid.index['V']]:.3f}")"""),
+A_V = ld.galaxy_attenuation(k_eff, ssp_age_yr, L_ssp, mass_formed, p)[grid.index['V']]                # the light-weighted attenuation at V
+print(f"nebular transmission at H-alpha: {L_lines[grid.index['Halpha']]:.3f}; continuum transmission at V: {10**(-0.4 * A_V):.3f}")"""),
 ]
 
 
