@@ -1,4 +1,4 @@
-"""Recompute the data of Figure E1 (E1_grains, fig:grains), its grain panels: the WD01 dust grain model.
+"""Recompute the data of Figure E1 (E1_grains), its grain panels: the WD01 dust grain model.
 
 The eta band of panel (c), 0.1 to 1.6 across galaxies, is not recomputed here: it ships in E1_grains.json.
 

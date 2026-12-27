@@ -1,4 +1,4 @@
-"""Recompute the data of Figure 02 (02_laplace, fig:laplace): from the extinction curve and the geometry to the galaxy attenuation curve.
+"""Recompute the data of Figure 02 (02_laplace): from the extinction curve and the geometry to the galaxy attenuation curve.
 
 Writes figures/output/data/02_laplace.json: P(tau_V | t) of the synthetic galaxy, its Laplace transform T(k, t),
 A_lambda(t), the attenuation curves of two single ages and of the whole galaxy, and the numbers quoted in the text.

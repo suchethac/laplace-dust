@@ -64,22 +64,24 @@ linearly between mixtures tabulated every 0.05 in $f_C$; this package mixes the 
 about $10^{-4}$ of $\hat\kappa_\lambda$).  The galaxy SED is $L^{\rm obs}_\lambda = \sum_t w_t L_\lambda(t)
 T_\lambda(t)$, so $A_V$ is an outcome of the geometry and the star formation history.
 
-| Parameter | Symbol | Prior | Default | Meaning |
-|---|---|---|---|---|
-| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.50 | column at 1 Gyr |
-| `beta_age` | $\beta_{\rm age}$ | 0 to 0.3 | 0.13 | age slope of the diffuse column |
-| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 1.7 | relative width of the youngest stars' diffuse columns |
-| `m_bc` | $m_{\rm bc}$ | log-uniform, $10^{-2.5}$ to $10^{1.5}$ | 2.7 | mean birth-cloud column of the youngest stars (absolute V-band optical depth) |
-| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | log-uniform prior on $\theta_{\rm bc}$, $10^{-2}$ to $10^{2}$ | 0.70 | birth-cloud clump depth in units of $m_{\rm bc}$; constant in age |
-| `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | relative scatter of the old-star columns, a nearly uniform screen |
-| `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0 to 1 | 0.50 | scattering index of the effective opacity |
+| Parameter | Symbol | Prior | Default | Posterior (median, 16% and 84% offsets) | Meaning |
+|---|---|---|---|---|---|
+| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.50 | 0.50 +0.08 -0.08 | column at 1 Gyr |
+| `beta_age` | $\beta_{\rm age}$ | 0 to 0.3 | 0.13 | 0.13 +0.08 -0.08 | age slope of the diffuse column |
+| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 1.7 | 1.7 +0.9 -0.6 | relative width of the youngest stars' diffuse columns |
+| `m_bc` | $m_{\rm bc}$ | log-uniform, $10^{-2.5}$ to $10^{1.5}$ | 2.7 | 2.7 +1.9 -1.8 | mean birth-cloud column of the youngest stars (absolute V-band optical depth) |
+| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | log-uniform prior on $\theta_{\rm bc}$, $10^{-2}$ to $10^{2}$ | 0.70 | 0.65 +0.18 -0.30 | birth-cloud clump depth in units of $m_{\rm bc}$; constant in age |
+| `sigma_bc` | $\sigma_{\rm bc}$ | $[0, 0.8]$ | not in `DustParams` | 0.44 +0.12 -0.09 | scatter of $\log_{10} m_{\rm bc}$ (galaxy to galaxy; not a field of `DustParams`) |
+| `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | fixed | relative scatter of the old-star columns, a nearly uniform screen |
+| `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | 0.04 +0.05 -0.03 (z ~ 0), 0.43 +0.04 -0.03 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
+| `eta` | $\eta$ | 0 to 1 | 0.50 | 0.50 +0.12 -0.11 | scattering index of the effective opacity |
 
 `FIDUCIAL` is the paper's reference point, the point at which its figures are drawn, with values rounded to two significant
-figures; `FIDUCIAL_Z1` has the z ~ 1 grains. Table 3 of the paper prints posterior medians, which agree with `FIDUCIAL` except
-for the ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
+figures; `FIDUCIAL_Z1` has the z ~ 1 grains. `POSTERIOR` holds the joint inference of the final model (the medians and
+16% and 84% values of the paper's Table 3, unrounded from the chains). The medians agree with `FIDUCIAL` except for the
+ratio $\theta_{\rm bc}/m_{\rm bc}$ (0.70 at the reference point, 0.65 as the posterior median of the ratio).
 The priors are those of the paper's table of parameters (`PRIOR_SUPPORT`). They correspond to the manuscript at commit
-`8ff5a612` of the paper's repository, whose joint inference of the final model gives the reference point.
+`9d1857f4` of the paper's repository, whose joint inference of the final model gives the reference point.
 For one galaxy, the paper recommends an inclination prior on $\eta$ from the TNG50-SKIRT images:
 $\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line. When the inclination is unknown, the paper's
 fits use a flat prior from 0 to 1.
@@ -108,7 +110,7 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 
 ## Reproducing the figures and tables
 
-`sh figures/make_all.sh` draws all 20 figures of the paper (20 PDFs) into `figures/output/`, each as printed. For each figure,
+`sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and

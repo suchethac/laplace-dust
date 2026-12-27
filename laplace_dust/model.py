@@ -20,6 +20,7 @@ the light-weighted average over ages (eq:Agal), so A_V is an outcome of the geom
 """
 import dataclasses
 from dataclasses import dataclass
+from importlib.resources import files
 
 import numpy as np
 
@@ -80,6 +81,25 @@ class DustParams:
 
 FIDUCIAL = DustParams()  # the paper's fit with z ~ 0 grains (the reference point, values rounded to two figures)
 FIDUCIAL_Z1 = FIDUCIAL.replace(f_C=0.43)  # the same geometry with the z ~ 1 grains (the KC13 stacks)
+
+POSTERIOR = {  # the joint inference of the final model: name -> (median, 16%, 84%), unrounded from its summary of 8250 draws
+    "m0": (0.498788, 0.417689, 0.581382),  # column at 1 Gyr
+    "beta_age": (0.127304, 0.046672, 0.203830),  # age slope of the diffuse column
+    "theta_rel": (1.656375, 1.065868, 2.536815),  # theta0 / m0
+    "m_bc": (2.692888, 0.895368, 4.575132),  # birth-cloud column of the youngest stars
+    "theta_bc_rel": (0.649874, 0.351247, 0.831151),  # theta_bc / m_bc
+    "sigma_bc": (0.436180, 0.342115, 0.555523),  # scatter of log10 m_bc
+    "f_C": (0.036693, 0.010607, 0.084010),  # small carbonaceous grains at z ~ 0
+    "f_C_z1": (0.425745, 0.390977, 0.460994),  # the same at z ~ 1
+    "eta": (0.501370, 0.393368, 0.621513),  # scattering index
+}
+
+
+def load_posterior():
+    """The 2000 shipped draws of the joint inference, float32: one array per name of POSTERIOR (see data/PROVENANCE.md)."""
+    with (files("laplace_dust") / "data" / "posterior" / "draws.npz").open("rb") as f:  # a numpy archive
+        z = np.load(f)
+        return {k: z[k] for k in z.files}  # read while the file is open
 
 
 def mean_column(age_yr, p):
