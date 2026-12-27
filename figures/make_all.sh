@@ -10,4 +10,4 @@ done
 for p in plot_*.py; do
   echo "== $p"; python3 "$p"
 done
-echo "figures are in $(pwd)/output; recomputed data in output/data (compare with laplace_dust/data/figdata)"
+echo "figures are in $(pwd)/output; recomputed data in output/data (compare with figures/data)"

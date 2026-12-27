@@ -1,12 +1,12 @@
 """Shared helpers for the figures of the companion repository: the paper's style, font sizes and drawing helpers.
 
-Plot scripts read the shipped laplace_dust/data/figdata/<NN>_<label>.json through load_data and write figures/output/<NN>_<label>.pdf
+Plot scripts read the shipped figures/data/<NN>_<label>.json through load_data and write figures/output/<NN>_<label>.pdf
 through save_fig or save_fig_exact.  The helpers are those of the paper's figures, so each figure comes out as it is printed.
 """
 import json
 import os
 import sys
-from importlib.resources import files
+from pathlib import Path
 
 import matplotlib
 import numpy as np
@@ -23,7 +23,7 @@ import style as figstyle  # noqa: E402  (the paper's scienceplots style and font
 
 OUTPUT = os.path.join(HERE, "output")  # where the PDFs go (git-ignored)
 OUTPUT_DATA = os.path.join(OUTPUT, "data")  # where recomputed JSON goes (never overwrites the shipped data)
-SHIPPED = files("laplace_dust") / "data" / "figdata"  # the data behind the paper's figures
+SHIPPED = Path(HERE) / "data"  # the data behind the paper's figures
 FONT = dict(tick=10.0, label=10.5, legend=10.0, annot=10.0, title=10.5)  # font sizes in points at the printed size
 
 

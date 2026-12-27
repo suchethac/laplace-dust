@@ -4,7 +4,7 @@
 into `output/` (about a minute; the Monte Carlo of Figure D1 is most of it).
 
 Each figure has one plot script, `plot_<ID>_<label>.py`, with the IDs in the order of the paper (01 to 10, then C1, D1, D2,
-E1, F1 to F3, G1 and G2 for the appendix figures). It reads one shipped file, `laplace_dust/data/figdata/<ID>_<label>.json`, and
+E1, F1 to F3, G1 and G2 for the appendix figures). It reads one shipped file, `figures/data/<ID>_<label>.json`, and
 draws only what is in it, with the paper's style and colors (`style.py`, `palette.py`, `common.py`). Four figures also have a `prep_<ID>_<label>.py` that
 recomputes their data with this package and writes `output/data/<ID>_<label>.json`, so the shipped numbers can be checked.
 
@@ -35,7 +35,7 @@ Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version 
 The recomputed data agree with the shipped data to 1e-8 or better for Figures 01, 02 and D1 (the largest relative
 difference is 7e-9, for Figure 02), and to 2e-4 for the grain panels of Figure E1 (from the shipped grain tables).
 
-Note on Figure 06 (`fig:params`): its galaxy attenuation curves are evaluated on a 600-point wavelength grid with the stellar
+Note on Figure 06 (Figure 6): its galaxy attenuation curves are evaluated on a 600-point wavelength grid with the stellar
 light smoothed by 0.01 dex. The package's shipped SSP table is not smoothed, so `laplace_dust.summarize`
 gives a UV slope S = A_1500/A_V about 2% below the figure's for the same parameters and star formation history (0.4% for a
 30 Myr burst); A_V and the change of S with each parameter agree to better than 1%.
