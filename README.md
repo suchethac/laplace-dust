@@ -110,7 +110,7 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 
 ## Reproducing the figures and tables
 
-`sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/` at the paper's page sizes; `figures/README.md` says which of them are not yet identical to the printed PDFs. For each figure,
+`sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and

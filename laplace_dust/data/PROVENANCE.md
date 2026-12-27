@@ -49,6 +49,8 @@ are 10^ of the summary's log values). The medians of the shipped draws reproduce
 
 ## Figure data (`figdata/`)
 
+File names follow the paper's printed numbering; the copy step that refreshes them runs from a scratch folder (not in the repository) and maps the paper exporter's older names (07_local to 08_local, 08_scatter_logS to F3_scatter_logS, 09_lit to G2_lit, 10_n18pop to G1_n18pop, 11_sfh to 09_sfh, 12_irxb to 10_irxb, F1_ptau_age to F2_ptau_age, F2_joint_contours to F1_joint_contours, D3_tng50_skirt to 07_tng50_skirt), drops the column distribution D4 that the paper no longer prints, and copies 06_params, 07_tng50_skirt, D2_tng50_skirt_residuals and 10_irxb from the paper's own figure data, keeping only the keys the plot scripts read.
+
 One JSON file per figure of the paper, `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 10, then C1,
 D1, D2, E1, F1 to F3, G1 and G2 for the appendix figures). Each holds exactly what its plot script draws: the figure data written
 by the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
