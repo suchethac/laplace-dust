@@ -15,7 +15,7 @@ and its width changes in one transition over about 1 Gyr, from theta0 for the yo
 
     theta(t) = theta0 [1 + (R - 1)(1 - exp(-t / 1 Gyr))],   theta0 = m0 (theta0 / m0),   R = s_old^2 / (theta0 / m0),
 
-where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01; with the paper's fitted s_old = 0.05 the old-star width is far smaller than theta0, so the diffuse dust in front of old stars is nearly a uniform screen.  The galaxy attenuation curve is
+where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01; with the paper's fixed s_old = 0.05 the old-star width is far smaller than theta0, so the diffuse dust in front of old stars is nearly a uniform screen.  The galaxy attenuation curve is
 the light-weighted average over ages, so A_V is an outcome of the geometry and the star formation history.
 """
 import dataclasses
@@ -30,7 +30,7 @@ T_REF_YR = 1.0e9  # reference age of m0: the column at 1 Gyr
 T_BC_YR = 1.0e7  # e-folding time of the birth-cloud column
 T_THETA_YR = 1.0e9  # e-folding time of the transition from theta0 to theta0 R
 AGE_FLOOR_YR = 1.0e6  # ages below 1 Myr use the 1 Myr power-law value (the SSP grid starts near 0)
-R_RANGE = (0.01, 4.7)  # R of the fit: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
+R_RANGE = (0.01, 4.7)  # R of the paper's inference: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
 
 PRIOR_SUPPORT = {  # the priors of the paper's table of parameters ("log" = uniform in log10)
     "m0": ("log", -2.0, 1.0),  # diffuse column at 1 Gyr
@@ -68,7 +68,7 @@ class DustParams:
 
     @property
     def R(self):
-        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the fit."""
+        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the paper's inference."""
         if self.theta_rel == 0:  # theta0 = 0: the width is zero for every R
             return R_RANGE[0]
         R = self.s_old**2 / self.theta_rel  # so that theta(old) / m(old) = s_old^2 at 1 Gyr

@@ -21,12 +21,12 @@ XTICKS = [0.13, 0.2, 0.3, 0.5, 1.0]
 
 TITLES = {"m0": "$m_0$ column at 1 Gyr", "rel": r"$\theta_0/m_0$ relative width", "alpha": r"$\alpha$ clump index",
           "beta": r"$\beta_{\rm age}$ slope of the column with age", "R": r"$R$ clump-depth ratio", "nu": r"$s_{\rm old}$ old-star width",
-          "A_bc": r"$A_{\rm bc}$ birth-cloud column", "m_bc": r"$m_{\rm bc}$ birth-cloud column", "theta_bc": r"$\theta_{\rm bc}$ birth-cloud depth", "r_bc": r"$\theta_{\rm bc}/m_{\rm bc}$ birth-cloud relative width", "fC": r"$f_{\rm C}$ small carbonaceous grains", "eta": r"$\eta$ scattering index",
+          "m_bc": r"$m_{\rm bc}$ birth-cloud column", "theta_bc": r"$\theta_{\rm bc}$ birth-cloud depth", "r_bc": r"$\theta_{\rm bc}/m_{\rm bc}$ birth-cloud relative width", "fC": r"$f_{\rm C}$ small carbonaceous grains", "eta": r"$\eta$ scattering index",
           "sfh": "SFH: constant over the last"}
 
 
 _H = 5.0
-_FINAL = True                           # nine panels (m_bc and theta_bc replace A_bc), the rank key goes under the figure: 7.1 x 5.6 in, still landscape
+_FINAL = True                           # nine panels, the rank key goes under the figure: 7.1 x 5.6 in, still landscape
 if _FINAL: _H = 4.7
 fig, axs = plt.subplots(3, 3, figsize=(7.1, _H), sharex=True, sharey=True)
 fig.subplots_adjust(hspace=0.36 if _H == 4.6 else (0.30 if _FINAL else 0.45), wspace=0.10, left=0.075, right=0.99, top=0.95 if not _FINAL else 0.965, bottom=0.155 if _H == 4.6 else (0.155 if _FINAL else 0.11))   # 3.4 in: room between a row's tick labels and the next row's titles

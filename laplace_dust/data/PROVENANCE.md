@@ -79,7 +79,7 @@ posterior medians.
 | `D2_tng50_skirt_residuals` | D2 | the particle-column attenuation residuals against the radiative transfer in each band, for the 186 dusty TNG50-SKIRT images | the TNG50-SKIRT images (Baes et al. 2024) |
 | `07_tng50_skirt` | 07 | the shape-only scattering index against inclination for the dust-attenuated TNG50-SKIRT images, with the WD01 and THEMIS grains | the TNG50-SKIRT images (Baes et al. 2024) |
 | `E1_grains` | E1 | extinction, albedo and asymmetry parameter of the WD01 grains, and the effective extinction curves of the fitted scattering index (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
-| `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fitted values, with the s_old = 0.05 width | none |
+| `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fiducial values, with the s_old = 0.05 width | none |
 | `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (drawn from these stored histograms and grids; the posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the
