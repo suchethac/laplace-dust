@@ -1,0 +1,173 @@
+# %% [markdown]
+r"""
+# 5. Use the Laplace dust model in Prospector
+
+[Prospector](https://github.com/bd-j/prospector) (Johnson et al. 2021) fits SEDs by sampling a model built on FSPS. This notebook puts the Laplace dust model into it and stops
+where the fit would start: model, mock data, priors and likelihood.
+
+You need FSPS with `SPS_HOME` set, and `pip install laplace-dust astro-prospector fsps astro-sedpy`. The adapter is `sed_codes/prospector_laplace.py` in this repository.
+
+## 5.1 How it plugs in
+
+FSPS attenuates two spectra, young and old stars, with one curve each. In the Laplace dust model every stellar age has its own transmission, so the dust has to be applied before
+the ages are summed. `LaplaceStepBasis` is a subclass of Prospector's `FastStepBasis` (binned star formation history). At each call it
+
+1. gets the composite spectrum from Prospector with all FSPS dust off, and reads the SFH weights that FSPS used,
+2. gets the dust-free spectrum of the SSP at each age (with its nebular emission),
+3. multiplies each one by `transmission_by_age` and sums them with those weights,
+4. does the same for the emission line luminosities,
+5. adds dust emission: the absorbed energy, with the Draine & Li (2007) spectrum that comes with FSPS.
+
+No file of Prospector or FSPS is changed.
+"""
+# %%
+import sys
+import warnings
+
+import matplotlib.pyplot as plt
+import numpy as np
+import scienceplots  # noqa: F401  (the plotting style)
+from prospect.fitting import lnprobfn
+from prospect.models import SpecModel
+from prospect.models.templates import TemplateLibrary
+from prospect.utils.obsutils import fix_obs
+from sedpy.observate import load_filters
+
+plt.style.use(["science", "no-latex"])
+plt.rcParams.update({"figure.dpi": 150, "font.size": 11, "legend.fontsize": 10, "lines.linewidth": 1.5, "legend.frameon": False})
+sys.path.insert(0, "../sed_codes")                    # the folder with the adapter; not needed if the file is next to your script
+warnings.filterwarnings("ignore")
+
+from prospector_laplace import LaplaceStepBasis, laplace_model_params
+# %% [markdown]
+r"""
+## 5.2 The model and its priors
+
+Start from the usual Prospector templates. Remove `dust2` (and `dust1`, if your setup has it), and add the seven Laplace parameters. They are ordinary Prospector parameters: fix any of them
+with `isfree=False`, or give it another prior.
+
+| parameter | meaning |
+|---|---|
+| `m0` | amount of diffuse dust (V-band optical depth at 1 Gyr) |
+| `beta_age` | age slope of the diffuse dust |
+| `theta_rel` | relative width of the young stars' diffuse columns |
+| `m_bc` | amount of dust in the birth clouds |
+| `theta_bc` | width of the birth-cloud columns (the package's `theta_bc_rel` is `theta_bc / m_bc`) |
+| `f_C` | strength of the 2175 Å bump |
+| `eta` | scattering index, changes the UV slope |
+
+The priors are those of the paper.
+"""
+# %%
+model_params = TemplateLibrary["continuity_sfh"]      # binned SFH
+model_params.update(TemplateLibrary["nebular"])
+model_params.update(TemplateLibrary["dust_emission"])  # duste_umin, duste_qpah, duste_gamma (fixed)
+model_params["zred"]["init"] = 0.1
+del model_params["dust2"]
+model_params.update(laplace_model_params())
+
+model = SpecModel(model_params)
+model.set_parameters(model.theta)                     # fill in the masses of the age bins from logmass
+sps = LaplaceStepBasis(zcontinuous=1)
+
+print("free parameters:", model.theta_labels())
+for name in laplace_model_params():
+    prior = model_params[name]["prior"]
+    print(f"{name:10s} start {model_params[name]['init']:6.3g}   {type(prior).__name__:10s} {prior.range[0]:.3g} to {prior.range[1]:.3g}")
+# %% [markdown]
+r"""
+## 5.3 One spectrum, with and without dust
+"""
+# %%
+wave, spec, mfrac = sps.get_galaxy_spectrum(**model.params)            # L_sun/Hz per solar mass formed
+nu_L = 2.998e18 / wave * 10 ** model.params["logmass"]                 # to nu L_nu [L_sun]
+um = wave / 1e4
+
+before, after = nu_L * sps.spec_intrinsic, nu_L * spec
+fig, ax = plt.subplots(figsize=(7.4, 4.4))
+ax.fill_between(um, after, before, where=before > after, color="#c6dbef", lw=0, label="light absorbed by dust")
+ax.fill_between(um, before, after, where=after > before, color="#fdd0a2", lw=0, label="dust emission")
+ax.loglog(um, before, color="#2171b5", ls="--", lw=0.9, label="without dust")
+ax.loglog(um, after, color="k", lw=1.1, label="Laplace dust model")
+ax.set(xlim=(0.1, 1000), ylim=(1e7, 3e11), xlabel=r"rest wavelength [$\mu$m]", ylabel=r"$\nu L_\nu$ [L$_\odot$]"); ax.legend(ncols=2, loc="upper right");
+# %% [markdown]
+r"""
+The light removed in the UV and optical comes back in the infrared.
+
+## 5.4 The attenuation curve
+
+The curve is the ratio of the light with and without dust. It is not an input: it follows from the dust parameters and the star formation history. Here nebular emission is
+switched off, to get the curve of the stars alone.
+"""
+# %%
+def calzetti(um):
+    '''The Calzetti et al. (2000) curve divided by its value at 0.55 um.'''
+    def k(um):
+        return np.where(um < 0.63, 2.659 * (-2.156 + 1.509 / um - 0.198 / um**2 + 0.011 / um**3), 2.659 * (-1.857 + 1.040 / um)) + 4.05
+    return k(um) / k(0.55)
+
+
+fig, ax = plt.subplots(figsize=(6.6, 4.4))
+for m0, color, ls in ((0.2, "#9ecae1", "-."), (0.5, "#4292c6", "--"), (1.5, "#08306b", "-")):
+    sps.get_galaxy_spectrum(**dict(model.params, m0=m0, add_neb_emission=False))
+    use = (um > 0.125) & (um < 1.0)
+    A = -2.5 * np.log10(sps.spec_attenuated[use] / sps.spec_intrinsic[use])
+    A_V = np.interp(0.55, um[use], A)
+    ax.plot(1 / um[use], A / A_V, color=color, ls=ls, label=f"m0 = {m0}, $A_V$ = {A_V:.2f}")
+one_over = np.linspace(1, 8, 200)
+ax.plot(one_over, calzetti(1 / one_over), color="#e6550d", lw=1.2, label="Calzetti")
+ax.set(xlabel=r"$1/\lambda$ [$\mu$m$^{-1}$]", ylabel=r"$A_\lambda/A_V$"); ax.legend();
+# %% [markdown]
+r"""
+## 5.5 Mock photometry
+
+`SpecModel.predict` takes the model, the source object and a dictionary of data, as for any Prospector fit. We predict 14 bands from GALEX to Herschel and add 5% noise.
+"""
+# %%
+filters = load_filters(["galex_FUV", "galex_NUV", *[f"sdss_{b}0" for b in "ugriz"], "twomass_J", "twomass_H", "twomass_Ks",
+                        "herschel_pacs_100", "herschel_pacs_160", "herschel_spire_250", "herschel_spire_350"])
+obs = dict(filters=filters, wavelength=None, spectrum=None)
+truth = model.theta.copy()                                      # the starting values are our "true" galaxy
+_, true_maggies, _ = model.predict(truth, obs=obs, sps=sps)
+
+rng = np.random.default_rng(1)
+error = 0.05 * true_maggies
+obs.update(maggies=rng.normal(true_maggies, error), maggies_unc=error, unc=None)
+obs = fix_obs(obs)
+
+wave_eff = np.array([f.wave_effective for f in filters]) / 1e4
+fig, ax = plt.subplots(figsize=(7.4, 4.2))
+ax.errorbar(wave_eff, obs["maggies"], error, fmt="o", ms=5, color="#e6550d", mec="k", mew=0.5, capsize=2, zorder=5, label="mock photometry")
+spec_maggies, _, _ = model.predict(truth, obs=obs, sps=sps)
+ax.loglog(sps.wavelengths * (1 + model.params["zred"]) / 1e4, spec_maggies, color="k", lw=1, label="model")
+ax.set(xlim=(0.1, 500), ylim=(0.3 * obs["maggies"].min(), 3 * obs["maggies"].max()), xlabel=r"observed wavelength [$\mu$m]", ylabel="flux [maggies]"); ax.legend();
+# %% [markdown]
+r"""
+## 5.6 The posterior
+
+`lnprobfn` is the function that the samplers call: log prior plus log likelihood. We evaluate it at the true parameters, at three times the diffuse dust, and outside the prior.
+"""
+# %%
+for label, factor in (("true parameters", 1), ("m0 x 3", 3), ("m0 outside the prior", 1000)):
+    theta = truth.copy()
+    theta[model.theta_index["m0"]] *= factor
+    print(f"{label:22s} ln P = {lnprobfn(theta, model=model, obs=obs, sps=sps):.1f}")
+# %% [markdown]
+r"""
+That is all the setup. This one line would start a nested sampling fit (not run here):
+
+```python
+from prospect.fitting import fit_model
+output = fit_model(obs, model, sps, lnprobfn=lnprobfn, dynesty=True)
+```
+
+## Limits
+
+- Only the binned SFH of `FastStepBasis`. A parametric SFH (`CSPSpecBasis`) needs the same few lines in a subclass of that class.
+- One stellar metallicity per galaxy, as in `FastStepBasis`.
+- Nebular emission is FSPS's own, attenuated with the transmission of the age that emits it. Light below 912 Å is not attenuated.
+- Dust emission uses the energy balance and the Draine & Li spectrum of FSPS. Its shape is set by `duste_umin`, `duste_qpah` and `duste_gamma`, not by the Laplace parameters, and self-absorption in the infrared is neglected.
+- The grain opacities of the package cover 1000 Å to 3 µm. Between 912 and 1000 Å the value at 1000 Å is used; beyond 3 µm a power law.
+- AGN and IGM options of FSPS have not been tested with this class.
+- A model takes a few times longer than with the built-in FSPS dust, because the SSPs are attenuated one age at a time in Python.
+"""

@@ -22,6 +22,7 @@ dependencies = ["numpy>=1.24"]
 figures = ["matplotlib>=3.7", "scipy>=1.10", "scienceplots>=2.1"]
 ssp = ["h5py>=3.8"]
 jax = ["jax>=0.4.30"]
+notebooks = ["jupyter", "ipywidgets>=8", "matplotlib>=3.7", "scipy>=1.10", "jax>=0.4.30", "blackjax>=1.2", "corner>=2.2", "scienceplots>=2.1"]
 dev = ["pytest>=7", "jax>=0.4.30", "scipy>=1.10", "nbformat", "nbconvert", "jupyter", "ipykernel"]
 
 [project.urls]
