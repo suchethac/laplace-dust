@@ -164,6 +164,10 @@ def columns_by_age(star_age_yr, tau_V, mass, age_yr, tau_edges=None):
     star_age_yr, tau_V, mass, age_yr = (np.asarray(a, dtype=float) for a in (star_age_yr, tau_V, mass, age_yr))
     if np.any(tau_V < 0) or not np.all(np.isfinite(tau_V)):
         raise ValueError("tau_V must be finite and not negative")
+    if not np.all(np.isfinite(star_age_yr)) or not np.all(np.isfinite(mass) & (mass >= 0)):
+        raise ValueError("star_age_yr and mass must be finite, and mass not negative")
+    if not np.all(np.diff(age_yr) > 0):
+        raise ValueError("age_yr must increase")
     if tau_edges is None:  # 40 bins per decade from 1e-3; the first bin starts at zero
         top = max(1.001 * tau_V.max(), 1e-2)
         tau_edges = np.concatenate([[0.0], np.geomspace(1e-3, top, int(np.ceil(40 * np.log10(top / 1e-3))) + 1)])

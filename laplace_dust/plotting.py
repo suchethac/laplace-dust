@@ -8,7 +8,7 @@ from typing import Callable
 import numpy as np
 
 from . import families
-from .grains import extinction_curve, load_wd01
+from .grains import V_BAND_A, extinction_curve, load_wd01
 
 DARK, LIGHT, ORANGE = "#08306b", "#9ecae1", "#e6550d"
 
@@ -41,7 +41,7 @@ def _draw_clumps(rng, n, n_clumps, depths):
 
 
 def _draw_gamma(rng, n, tau_mean, theta):
-    return rng.gamma(tau_mean / theta, theta, n)
+    return rng.gamma(tau_mean / theta, theta, n) if theta > 0 else np.full(n, tau_mean)
 
 
 def _draw_mega_grains(rng, n, n_clumps, tau_clump, tau_icm):
@@ -51,7 +51,7 @@ def _draw_mega_grains(rng, n, n_clumps, tau_clump, tau_icm):
 def _draw_clump_spectrum(rng, n, tau_mean, theta, alpha):
     if alpha > 0:
         raise ValueError("the columns can be drawn only for alpha <= 0 (clump_spectrum itself takes any alpha < 1)")
-    if alpha == 0:
+    if alpha == 0 or theta == 0:
         return _draw_gamma(rng, n, tau_mean, theta)
     return _draw_clumps(rng, n, tau_mean / (-alpha * theta), lambda size: rng.gamma(-alpha, theta, size))
 
@@ -134,10 +134,12 @@ def plot_geometry(name, wavelength_A=None, extinction=None, axes=None, mean_colu
         raise ValueError(f"{name} does not use {sorted(unknown)}; its parameters are {', '.join(g.parameters)}")
     p = {**g.parameters, **parameters}
     tau = g.draw(np.random.default_rng(0), n, **p)
+    if tau.mean() == 0:
+        raise ValueError(f"{name} has no dust with these parameters")
     scale = 1.0 if mean_column is None else mean_column / tau.mean()
     if axes is None:
         _, axes = plt.subplots(1, 2, figsize=(9, 3.6), layout="constrained")
-    plot_columns(scale * tau, ax=axes[0], tau_max=4.0 * scale * tau.mean() if tau.mean() > 0 else 1.0)
+    plot_columns(scale * tau, ax=axes[0], tau_max=4.0 * scale * tau.mean())
     axes[0].text(0.97, 0.94, g.label, transform=axes[0].transAxes, ha="right", va="top")
     plot_curve(lambda k: g.transmission(scale * k, **p), wavelength_A, extinction, axes[1])
     return axes
@@ -174,4 +176,9 @@ def _opacity(wavelength_A, extinction):
     if wavelength_A is None:
         wavelength_A = np.geomspace(1250.0, 10000.0, 200)
         extinction = extinction_curve(load_wd01("MW"), wavelength_A)
-    return np.asarray(wavelength_A, dtype=float), np.asarray(extinction, dtype=float)
+    wavelength_A, extinction = np.asarray(wavelength_A, dtype=float), np.asarray(extinction, dtype=float)
+    order = np.argsort(wavelength_A)
+    at_V = np.interp(V_BAND_A, wavelength_A[order], extinction[order], left=np.nan, right=np.nan)
+    if not abs(at_V - 1) < 0.03:
+        raise ValueError(f"extinction must be 1 at 5500 A, and is {at_V:.3g} (nan: not covered); effective_opacity and extinction_curve give it so")
+    return wavelength_A, extinction

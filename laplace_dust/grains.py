@@ -51,13 +51,14 @@ def grain_table(wavelength_A, extinction, albedo=None, g=None):
         raise ValueError("a wavelength is repeated")
     if not lam.min() <= V_BAND_A <= lam.max():
         raise ValueError("the table must include 5500 A, where the opacity is normalized")
+    ext = ext / np.interp(V_BAND_A, lam[order], ext[order])  # any units: cross sections in cm^2 would underflow in 32 bits
     return {"wavelength_um": lam[order] / 1e4, "ext": ext[order], "sca": (ext * albedo)[order], "gsca": (ext * albedo * g)[order]}
 
 
 def mix(grains, f_C=1.0):
     """Sum the populations with the small carbonaceous grains scaled by f_C; return (ext, albedo, g) on the table grid."""
     if "ext" in grains:  # a single mixture from grain_table
-        if namespace(f_C) is np and f_C != 1.0:
+        if namespace(f_C) is not np or f_C != 1.0:  # a traced f_C would otherwise do nothing
             raise ValueError("f_C scales the small carbonaceous grains of the WD01 tables; leave it at 1 for your own grain table")
         ext, sca = grains["ext"], grains["sca"]
         return ext, sca / ext, grains["gsca"] / np.where(sca > 0, sca, 1.0)
@@ -82,11 +83,10 @@ def effective_opacity(grains, wavelength_A, eta=0.5, f_C=1.0):
     ext, albedo, _ = mix(grains, f_C)  # the mixture for this f_C
     log_k = xp.log(ext) + eta * xp.log1p(-albedo)  # log[kappa (1 - omega)^eta] on the table grid
     log_lam = np.log(grains["wavelength_um"] * 1e4)  # the table grid in log(Angstrom)
-    k = xp.exp(xp.interp(xp.log(lam), log_lam, log_k))  # at the requested wavelengths
+    k = xp.exp(xp.interp(xp.log(lam), log_lam, log_k) - xp.interp(np.log(V_BAND_A), log_lam, log_k))  # relative to V, so tau_lambda = k_eff tau_V
     if namespace(wavelength_A) is not np:
         k = xp.where((lam < lo) | (lam > hi), xp.nan, k)  # a traced wavelength cannot raise
-    k_v = xp.exp(xp.interp(np.log(V_BAND_A), log_lam, log_k))  # at V
-    return k / k_v  # so that tau_lambda = k_eff tau_V
+    return k
 
 
 def extinction_curve(grains, wavelength_A, f_C=1.0):

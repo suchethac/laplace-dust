@@ -71,6 +71,8 @@ def beta(k, tau_max, a, b, n_terms=600):
     Summed as M(a; a + b; -q) = e^-q M(b; a + b; q), whose terms are all positive.
     """
     xp = namespace(k, tau_max, a, b)
+    if xp is np and (a <= 0 or b <= 0):
+        raise ValueError("a and b must be positive")
     q = tau_max * xp.asarray(k, dtype=float)
     q_limit = n_terms - 10 * np.sqrt(n_terms)  # the terms peak at n = q with a width of sqrt(q)
     if xp is np and np.any(q > q_limit):
@@ -80,7 +82,7 @@ def beta(k, tau_max, a, b, n_terms=600):
     log_term = xp.concatenate([xp.zeros(1), xp.cumsum(log_ratio)[:-1]])
     safe = xp.where(q > 0, q, 1.0)
     total = xp.exp(log_term + n * xp.log(safe)[..., None] - safe[..., None]).sum(axis=-1)
-    T = xp.where(q > 0, total, 1.0)
+    T = xp.where(q > 0, total, 1.0 - a / (a + b) * q)  # its series at q = 0 keeps the gradient right
     return T if xp is np else xp.where(q > q_limit, xp.nan, T)
 
 
@@ -101,10 +103,15 @@ def mega_grains(k, n_clumps, tau_clump, tau_icm=0.0):
 def clump_spectrum(k, tau_mean, theta, alpha):
     """Poisson clumps with depths distributed as tau_c^(-1 - alpha) e^(-tau_c / theta), alpha < 1; alpha = 0 is the gamma distribution."""
     xp = namespace(k, tau_mean, theta, alpha)
-    log_x = xp.log1p(theta * xp.asarray(k, dtype=float))
+    if xp is np and alpha >= 1:
+        raise ValueError("alpha must be below 1")
+    k = xp.asarray(k, dtype=float)
+    x = theta * k
+    log_x = xp.log1p(x)
     y = alpha * log_x
     g = xp.where(y == 0, 1.0 + y / 2, xp.expm1(y) / xp.where(y == 0, 1.0, y))  # [(1 + theta k)^alpha - 1] / (alpha log_x)
-    return xp.exp(-(tau_mean / theta) * log_x * g)
+    per_x = xp.where(x > 0, log_x / xp.where(x > 0, x, 1.0), 1.0 - x / 2)  # as in gamma: theta = 0 is the uniform screen
+    return xp.exp(-tau_mean * k * per_x * g)
 
 
 def stable(k, a, p):
@@ -147,12 +154,18 @@ def histogram(k, tau_edges, fractions, f_u=0.0):
     xp = namespace(k, tau_edges, fractions, f_u)
     tau_edges, fractions = xp.asarray(tau_edges, dtype=float), xp.asarray(fractions, dtype=float)
     total = fractions.sum(axis=-1, keepdims=True)
+    if xp is np and (tau_edges[0] < 0 or np.any(np.diff(tau_edges) <= 0)):
+        raise ValueError("tau_edges must increase and start at zero or above")
+    if xp is np and not np.all(fractions >= 0):
+        raise ValueError("the fractions must not be negative")
     if xp is np and np.any(total <= 0):
         raise ValueError("a row of the histogram has no light: merge that age bin with its neighbor")
-    k = xp.asarray(k, dtype=float)[None, :]
+    k = xp.asarray(k, dtype=float)
+    shape = fractions.shape[:-1] + k.shape
+    k = k.reshape(1, -1)
     lower, width = tau_edges[:-1, None], xp.diff(tau_edges)[:, None]
     per_bin = screen(lower, k) * slab(k, width)  # each bin is a mixed slab behind a uniform screen
-    return f_u + (1 - f_u) * (fractions / total) @ per_bin
+    return (f_u + (1 - f_u) * (fractions / total) @ per_bin).reshape(shape)
 
 
 def layers(*transmissions):

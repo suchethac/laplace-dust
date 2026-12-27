@@ -55,6 +55,7 @@ def test_absorption_opacity():
     assert np.isclose(k_abs[1], (1 - omega_V) ** 0.5, rtol=1e-12)
     assert np.allclose(ld.absorption_opacity(grains, wave, eta=1.0), ld.effective_opacity(grains, wave, eta=1.0))
     assert np.isclose(ld.dust_surface_density(2.0, 1e4, grains, eta=0.5, f_C=0.1), 2e-4 / k_abs[1])
+    assert np.isclose(ld.dust_surface_density(2.0, 1e4, grains, eta=1.0, f_C=0.1), 2e-4 / (1 - omega_V))
 
 
 def test_general_functions_have_gradients():
@@ -120,3 +121,51 @@ def test_own_grain_table():
             ld.grain_table(**{"wavelength_A": 1e4 * wd01["wavelength_um"], "extinction": ext, **bad})
     with pytest.raises(ValueError):
         ld.effective_opacity(own, wave, f_C=0.1)
+
+
+def test_particles_go_to_the_nearest_age_and_bad_input_raises():
+    ages, good = [1e6, 1e8, 1e9], ([2e8, 5e8, 1e5, 1e12], [1.0, 2.0, 3.0, 4.0], [1.0, 1.0, 2.0, 5.0])
+    _, _, formed = ld.columns_by_age(*good, ages)             # 2e8 is nearer to 1e8 in log age, 5e8 to 1e9
+    assert np.array_equal(formed, [2.0, 1.0, 6.0])
+    for bad in ((*good, ages[::-1]), ([np.nan, 1, 1, 1], *good[1:], ages), (*good[:2], [-1.0, 1, 1, 1], ages), (good[0], [-1.0, 1, 1, 1], good[2], ages)):
+        with pytest.raises(ValueError):
+            ld.columns_by_age(*bad)
+
+
+def test_histogram_shapes_and_bad_edges():
+    edges, one = [0.0, 1.0, 2.0, 3.0], [0.2, 0.3, 0.5]
+    k = np.arange(9.0).reshape(3, 3)
+    assert np.allclose(ld.histogram(k, edges, one), [[ld.histogram(x, edges, one) for x in row] for row in k])
+    assert ld.histogram(1.0, edges, one).shape == () and ld.histogram(k, edges, [one, one]).shape == (2, 3, 3)
+    for bad in ((edges[::-1], one), ([-1.0, 1, 2, 3], one), (edges, [0.5, -0.1, 0.6])):
+        with pytest.raises(ValueError):
+            ld.histogram(k, *bad)
+
+
+def test_limits_and_invalid_parameters():
+    assert np.allclose(ld.clump_spectrum(K, 1.5, 0.0, 0.3), ld.screen(K, 1.5))
+    for call in (lambda: ld.clump_spectrum(K, 1.0, 1.0, 1.5), lambda: ld.beta(K, 1.0, -0.5, 1.0)):
+        with pytest.raises(ValueError):
+            call()
+
+
+def test_plots_refuse_an_unnormalized_curve():
+    pytest.importorskip("matplotlib").use("Agg")
+    from laplace_dust.plotting import plot_geometry
+
+    wave = np.geomspace(1250, 10000, 50)
+    k = ld.extinction_curve(ld.load_wd01("MW"), wave)
+    for bad in (dict(wavelength_A=wave, extinction=3 * k), dict(wavelength_A=wave[:20], extinction=k[:20]), dict(tau0=0.0)):
+        with pytest.raises(ValueError):
+            plot_geometry("screen", **bad)
+
+
+def test_jax_with_an_own_grain_table():
+    jax = pytest.importorskip("jax")
+    wave = np.geomspace(1000, 30000, 50)
+    own = ld.grain_table(wave, 1e-40 * (wave / 5500) ** -1.2, 0.5)
+    assert np.allclose(ld.effective_opacity(own, jax.numpy.asarray(wave[1:-1])), (wave[1:-1] / 5500) ** -1.2, rtol=1e-3)
+    with pytest.raises(ValueError):
+        jax.jit(lambda f_C: ld.effective_opacity(own, [2175.0], f_C=f_C))(0.037)
+    assert np.isclose(jax.grad(lambda t: ld.beta(1.0, t, 2.0, 3.0))(0.0), -0.4)
+    assert np.isfinite(jax.grad(lambda t: ld.clump_spectrum(1.0, 1.5, t, 0.3))(0.0))
