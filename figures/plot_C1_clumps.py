@@ -1,33 +1,26 @@
-"""Figure C1 (fig:clumps): four clumpy media of one family at equal mean column, <tau_V> = 0.5, and relative variance of the columns
-nu = Var(tau_V)/<tau_V>^2 = 1.3. (a) Sightlines for alpha = -3 (near-identical clouds), -1 (discrete clouds), 0 (gamma) and 1/2
-(inverse Gaussian). (b) Column distributions tau_V P(tau_V); left bars show unobscured light. (c) Unobscured fraction against
-nu = (1 - alpha) theta/m, for alpha < 0. (d) Normalized attenuation curves at eta = 1 (the absorption limit), with a screen (dotted).
-Reads laplace_dust/data/figdata/C1_clumps.json.
-"""
-import numpy as np
-import matplotlib.pyplot as plt
+"""Figure 02: from the extinction curve and the geometry to the galaxy attenuation curve: the column distribution, its Laplace transform, single ages and the galaxy."""
+
+import numpy as np, matplotlib.pyplot as plt
 from matplotlib.patches import Ellipse
-
-from common import CLUMPS_GREY, CLUMPS_TEXT, FONT, PALETTE, load_data, grid, panel_letter, save_fig, style
-
+from common import CLUMPS_GREY, CLUMPS_TEXT, FONT, paper_fonts, COL, PALETTE, load_data, save_fig, style, grid, panel_letter
 style(legend=FONT["legend"], lw=1.2, size=FONT["tick"], legend_boost=0)
+paper_fonts()
 d = load_data("C1_clumps")
-
-_blues = lambda v: plt.get_cmap("Blues")(v)  # alpha < 0 family: lightness rises with alpha
-PAL = {-3.0: _blues(1.0), -1.0: _blues(0.9), -0.5: _blues(0.78), -0.3: _blues(0.6), -0.1: _blues(0.42),
-       0.0: PALETTE["ink"], 0.5: PALETTE["data_single"]}  # gamma black, inverse Gaussian red
+# curves) and every line has its own style
+# the inverse Gaussian a dark orange-brown (was pale yellow); every series has its own line style
+_BL = lambda v: plt.get_cmap("Blues")(v)
+PAL = {-3.0: _BL(1.0), -1.0: _BL(0.9), -0.5: _BL(0.78), -0.3: _BL(0.6), -0.1: _BL(0.42), 0.0: PALETTE["ink"], 0.5: PALETTE["data_single"]}
 LSTY = {-3.0: "-", -1.0: (0, (4, 1.6)), -0.5: (0, (1.2, 1.4)), -0.3: (0, (5, 1.5, 1.2, 1.5)), -0.1: (0, (2.5, 1.2, 1, 1.2, 1, 1.2)),
-        0.0: (0, (1.2, 1.4)), 0.5: (0, (7, 2, 1, 2, 1, 2))}  # every series has its own line style
+        0.0: (0, (1.2, 1.4)), 0.5: (0, (7, 2, 1, 2, 1, 2))}
 NAMES = {-3.0: "near-identical clouds", -1.0: "discrete clouds", 0.0: "gamma", 0.5: "inverse Gaussian"}
-SHORT = {-3.0: "near-identical", -1.0: "discrete clouds", 0.0: "gamma", 0.5: "inverse Gaussian"}
+SHORT = {-3.0: "near-identical", -1.0: "discrete clouds", 0.0: "gamma", 0.5: "inverse Gaussian"}   # panel (b) legend: fits the 10 pt panel width
 MEMBERS = [-3.0, -1.0, 0.0, 0.5]
-DUST = PALETTE["dust_dark"]
-RNG = np.random.default_rng(3)  # the gamma strip's random offsets
+DUST = PALETTE["dust_dark"]; RNG = np.random.default_rng(3)
 
 
 def strip(ax, y0, al):
     """One horizontal strip of dust for member al, with three rays going up."""
-    h = 0.7
+    h = 0.75
     if al == -3.0:
         for x in (1.2, 4.6, 8.0):
             ax.add_patch(Ellipse((x, y0), 1.1, 0.55, color=DUST, alpha=0.85, lw=0))
@@ -46,77 +39,72 @@ def strip(ax, y0, al):
 
 
 def panel_a(ax):
-    """Panel (a): the sightlines of the four members."""
-    ax.set_xlim(0, 10)
-    ax.set_ylim(0.2, 10.4)
-    ax.axis("off")
+    """Draw panel (a), the schematic of what a sightline crosses for each clump member, on `ax`."""
+    ax.set_xlim(0, 10); ax.set_ylim(0.2, 10.4); ax.axis("off")
     for i, al in enumerate(MEMBERS):
-        strip(ax, 7.4 - 2.05 * i, al)
-    panel_letter(ax, "a")
+        strip(ax, 7.6 - 2.2 * i, al)
+    panel_letter(ax, "a")                                  # schematic: no grid (axis off)
 
 
 def panel_b(ax):
-    """Panel (b): tau_V P(tau_V) for each member, with the no-cloud atom as a bar."""
-    grid(ax)
-    tau = np.array(d["tau"])
+    """Draw panel (b), tau_V P(tau_V) against tau_V for each member; the no-cloud atom is a bar in its own slot at tau_V = 0."""
+    pos = ax.get_position(); w0 = 0.13 * pos.width                      # narrow zero-column slot left of the log axis
+    ax0 = ax.figure.add_axes([pos.x0, pos.y0, w0, pos.height])
+    ax.set_position([pos.x0 + w0 + 0.004, pos.y0, pos.width - w0 - 0.004, pos.height])
+    grid(ax); grid(ax0); tau = np.array(d["tau"])
     for m in d["members"]:
         if m["alpha"] not in MEMBERS:
             continue
         c = PAL[m["alpha"]]
-        ax.plot(tau, m["tauP"], color=c, lw=1.5, ls=LSTY[m["alpha"]], label=SHORT[m["alpha"]])
+        ax.plot(tau, m["tauP"], color=c, lw=1.5, ls=LSTY[m["alpha"]])
         if m["atom"] > 0:
-            x0 = {-3.0: 1.4e-3, -1.0: 2.0e-3}[m["alpha"]]
-            ax.bar(x0, m["atom"], width=x0 * 0.3, color=c, lw=0)
-    ax.text(1.05e-3, 0.48, "no cloud", fontsize=FONT["annot"], color=CLUMPS_TEXT, ha="left", va="bottom")
-    ax.set_xscale("log")
-    ax.set_xlim(1e-3, 20)
-    ax.set_ylim(0, 2.0)
-    ax.set_xlabel(r"$\tau_V$")
-    ax.set_ylabel(r"$\tau_V\,P(\tau_V)$")
-    ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.80), frameon=False, handlelength=1.4, handletextpad=0.3, labelspacing=0.1, borderaxespad=0.0)
-    panel_letter(ax, "b", x=0.07)
+            ax0.bar({-3.0: -0.2, -1.0: 0.2}[m["alpha"]], m["atom"], width=0.34, color=c, lw=0)
+    ax.set_xscale("log"); ax.set_xlim(3e-3, 20); ax.set_ylim(0, 0.45); ax0.set_ylim(0, 0.45)   # natural range: curves peak 0.41, bars 0.36
+    ax0.set_xlim(-0.4, 0.4); ax0.set_xticks([0]); ax0.set_xticklabels(["0"])
+    ax.set_yticklabels([]); ax.tick_params(axis="y", length=0)
+    ax.spines["left"].set_linestyle((0, (2, 2))); ax0.spines["right"].set_visible(False)
+    ax.set_xlabel(r"$\tau_V$"); ax0.set_ylabel(r"$\tau_V\,P(\tau_V)$")
+    panel_letter(ax, "b", x=0.07)   # clear of the y axis spine
 
 
 def panel_c(ax):
-    """Panel (c): the unobscured fraction f_u against the relative variance nu, for the alpha < 0 members."""
+    """Draw panel (c), the unobscured fraction f_u against relative variance nu, on `ax`."""
     grid(ax)
     for f in d["fu_curves"]:
-        ax.plot(d["nu_grid"], f["fu"], color=PAL[f["alpha"]], lw=1.3, ls=LSTY[f["alpha"]], label=rf"$\alpha={f['alpha']:g}$")
-    ax.set_xscale("log")
-    ax.set_yscale("log")
-    ax.set_xlim(1e-3, 10)
-    ax.set_ylim(1e-4, 1)
-    ax.set_xlabel(r"relative variance $\nu$")
-    ax.set_ylabel(r"$f_u$")
-    ax.legend(loc="upper left", bbox_to_anchor=(0.0, 0.86), frameon=False, handlelength=2.2, handletextpad=0.3, labelspacing=0.0,
-              borderaxespad=0.0, borderpad=0.0)
-    panel_letter(ax, "c")
-
-
-def panel_d(ax):
-    """Panel (d): A_lambda/A_V against wavelength in micron, for each member and the screen."""
-    grid(ax)
-    lam = np.array(d["lam"]) / 1e4
-    ax.plot(lam, d["screen_curve"], color=CLUMPS_GREY, lw=0.9, ls=(0, (2, 1.5)), label="screen")
-    for m in d["members"]:
-        if m["alpha"] in MEMBERS:
-            ax.plot(lam, m["curve"], color=PAL[m["alpha"]], lw=1.5, ls=LSTY[m["alpha"]])
-    ax.set_xscale("log")
-    ax.set_xlim(0.125, 1.0)
-    ax.set_xticks([0.2, 0.3, 0.5, 1.0])
-    ax.set_xticklabels(["0.2", "0.3", "0.5", "1"])
-    ax.minorticks_off()
-    ax.set_xlabel(r"$\lambda$ [$\mu$m]")
-    ax.set_ylabel(r"$A_\lambda/A_V$")
-    ax.set_ylim(top=ax.get_ylim()[1] * 1.12)
-    ax.legend(loc="upper right", frameon=False, handlelength=1.4)
+        if f["alpha"] not in (-3.0, -1.0):
+            continue
+        ax.plot(d["nu_grid"], f["fu"], color=PAL[f["alpha"]], lw=1.5, ls=LSTY[f["alpha"]])
+    ax.set_xscale("log"); ax.set_yscale("log"); ax.set_xlim(0.08, 14); ax.set_ylim(1e-4, 1)
+    ax.set_xticks([0.1, 1, 10]); ax.set_xticklabels(["0.1", "1", "10"]); ax.minorticks_off(); ax.set_xlabel(r"relative variance $\nu$"); ax.set_ylabel(r"$f_{\rm u}$", labelpad=1)
     panel_letter(ax, "d")
 
 
-fig, axs = plt.subplots(1, 4, figsize=(7.1, 2.25), gridspec_kw=dict(width_ratios=[1.45, 1, 1, 1]))
-plt.subplots_adjust(left=0.01, right=0.995, top=0.88, bottom=0.2, wspace=0.42)
-panel_a(axs[0])
-panel_b(axs[1])
-panel_c(axs[2])
-panel_d(axs[3])
+def panel_d(ax):
+    """Draw panel (d), the attenuation curve A_lambda/A_V against wavelength in micron for each member and the screen, on `ax`."""
+    grid(ax); lam = np.array(d["lam"]) / 1e4
+    ax.plot(lam, d["screen_curve"], color=CLUMPS_GREY, lw=0.9, ls=(0, (2, 1.5)))
+    for m in d["members"]:
+        if m["alpha"] in MEMBERS:
+            ax.plot(lam, m["curve"], color=PAL[m["alpha"]], lw=1.5, ls=LSTY[m["alpha"]])
+    ax.set_xscale("log"); ax.set_xlim(0.125, 1.0)
+    ax.set_xticks([0.2, 0.3, 0.5, 1.0]); ax.set_xticklabels(["0.2", "0.3", "0.5", "1"]); ax.minorticks_off()
+    ax.set_xlabel(r"$\lambda$ [$\mu$m]"); ax.set_ylabel(r"$A_\lambda/A_V$")
+    ax.set_ylim(top=ax.get_ylim()[1] * 1.05)                    # headroom for the member key above the curves
+    panel_letter(ax, "c")
+
+
+H = 1.95   # in: 0.42 bottom + 1.53 panels
+fig, axs = plt.subplots(1, 4, figsize=(7.1, H), gridspec_kw=dict(width_ratios=[1.45, 1, 1, 1]))   # wide (a): names + alpha at 10 pt
+bot = 0.42 / H
+plt.subplots_adjust(left=0.005, right=0.985, top=bot + 1.53 / H, bottom=bot, wspace=0.36)
+panel_a(axs[0]); panel_b(axs[1]); panel_d(axs[2]); panel_c(axs[3])
+KEY = [(-3.0, r"$\alpha=-3$"), (-1.0, r"$\alpha=-1$"), (0.0, r"$\alpha=0$"), (0.5, r"$\alpha=1/2$")]
+hs = [plt.Line2D([], [], color=PAL[k], lw=1.5, ls=LSTY[k], label=t) for k, t in KEY]
+hs.append(plt.Line2D([], [], color=CLUMPS_GREY, lw=0.9, ls=(0, (2, 1.5)), label="screen"))
+axs[2].legend(handles=hs, loc="upper right", bbox_to_anchor=(1.0, 0.97), frameon=False, handlelength=1.2, handletextpad=0.3, labelspacing=0.2, borderaxespad=0.0, borderpad=0.0)
+fig.canvas.draw(); rd = fig.canvas.get_renderer(); inv = fig.transFigure.inverted()
+gl = inv.transform((axs[2].get_tightbbox(rd).x0, 0))[0] - axs[1].get_position().x1
+gr = inv.transform((axs[3].get_tightbbox(rd).x0, 0))[0] - axs[2].get_position().x1
+pc = axs[2].get_position(); axs[2].set_position([pc.x0 + (gr - gl) / 2, pc.y0, pc.width, pc.height])
 save_fig(fig, "C1_clumps")
+

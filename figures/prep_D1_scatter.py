@@ -1,4 +1,4 @@
-"""Recompute the data of Figure D1 (D1_scatter, fig:scatter): scattering as an effective absorption.
+"""Recompute the data of Figure D1 (D1_scatter): scattering as an effective absorption.
 
 Writes figures/output/data/D1_scatter.json: the Monte Carlo attenuation curves of mixed and screen slabs, the best
 effective-absorption fit (scattering index eta*), the eta = 0 extinction treatment, and eta* against inclination.

@@ -1,11 +1,7 @@
-"""Shared paths, colors and helpers for the paper figures.
+"""Shared helpers for the figures of the companion repository: the paper's style, font sizes and drawing helpers.
 
-Layout
-    figures/plot_<NN>_<label>.py   reads the shipped laplace_dust/data/figdata/<NN>_<label>.json and draws figure NN of the paper
-    figures/prep_<NN>_<label>.py   (some figures) recomputes that data with this package into figures/output/data/<NN>_<label>.json
-The plot scripts contain no physics: everything they draw is in the JSON.  They find the data through the installed
-package, so they run from any working directory.  The style, colors and helpers are those of the paper, so each figure
-comes out as it is printed.
+Plot scripts read the shipped laplace_dust/data/figdata/<NN>_<label>.json through load_data and write figures/output/<NN>_<label>.pdf
+through save_fig or save_fig_exact.  The helpers are those of the paper's figures, so each figure comes out as it is printed.
 """
 import json
 import os
@@ -23,6 +19,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))  # the figures/ folder of the 
 if HERE not in sys.path:
     sys.path.insert(0, HERE)  # so that palette.py and style.py are found from any working directory
 from palette import *  # noqa: E402,F401,F403  (PALETTE, OBS, CAT, COL and the per-figure colors)
+import style as figstyle  # noqa: E402  (the paper's scienceplots style and font sizes)
 
 OUTPUT = os.path.join(HERE, "output")  # where the PDFs go (git-ignored)
 OUTPUT_DATA = os.path.join(OUTPUT, "data")  # where recomputed JSON goes (never overwrites the shipped data)
@@ -57,7 +54,7 @@ def _arrays(obj):
 
 
 def load_data(name):
-    """Read the shipped data of figure ``name`` (e.g. "08_params"); numeric lists come back as numpy arrays."""
+    """Read the shipped data of figure ``name`` (e.g. "08_local"); numeric lists come back as numpy arrays."""
     return _arrays(json.loads((SHIPPED / f"{name}.json").read_text()))
 
 
@@ -71,38 +68,24 @@ def save_data(name, payload):
     return path
 
 
-def _finish(fig, show):
-    """Show the figure inline (in a notebook, or when asked) or close it."""
-    if show or "ipykernel" in sys.modules:
-        plt.show()
-    else:
-        plt.close(fig)
+def save_fig(fig, name, pad=0.02):
+    """Save figures/output/<name>.pdf cropped to its content (``pad`` inches of margin)."""
+    os.makedirs(OUTPUT, exist_ok=True)  # create the output folder on first use
+    fig.savefig(os.path.join(OUTPUT, f"{name}.pdf"), bbox_inches="tight", pad_inches=pad)  # tight crop, as printed
+    plt.close(fig)
 
 
-def save_fig(fig, name, pad=0.02, show=False):
-    """Save figures/output/<name>.pdf cropped to its content (``pad`` inches of margin) and return the path."""
-    os.makedirs(OUTPUT, exist_ok=True)
-    path = os.path.join(OUTPUT, f"{name}.pdf")
-    fig.savefig(path, bbox_inches="tight", pad_inches=pad)  # tight crop, as in the paper
-    _finish(fig, show)
-    return path
-
-
-def save_fig_exact(fig, name, show=False):
+def save_fig_exact(fig, name):
     """Save figures/output/<name>.pdf at the figure's own size (no crop), so a 3.35 in figure prints at scale 1."""
-    os.makedirs(OUTPUT, exist_ok=True)
-    path = os.path.join(OUTPUT, f"{name}.pdf")
+    os.makedirs(OUTPUT, exist_ok=True)  # create the output folder on first use
     with plt.rc_context({"savefig.bbox": None}):  # the style crops by default; this figure keeps its size
-        fig.savefig(path)
-    _finish(fig, show)
-    return path
+        fig.savefig(os.path.join(OUTPUT, f"{name}.pdf"))
+    plt.close(fig)
 
 
 def style(**kw):
-    """Apply the paper's style (style.py), its font sizes and the light grid; keyword overrides (legend=, lw=, size=) go to style.use."""
-    from style import use
-
-    use(**kw)  # the scienceplots style, line widths and fonts
+    """Apply the paper's style; keyword overrides (legend=, lw=, size=) go to figstyle.use."""
+    figstyle.use(**kw)  # the scienceplots style, line widths and fonts
     paper_fonts()  # one set of font sizes for every figure
     plt.rcParams.update({"axes.grid": True, "grid.color": PALETTE["grid"], "grid.linewidth": 0.5, "grid.linestyle": "-",
                          "axes.axisbelow": True})  # light grid on every axis (turn off on image axes)
@@ -115,52 +98,49 @@ def paper_fonts():
 
 
 def panel_label(ax, text, x=0.97, y=0.04, ha="right", **kw):
-    """Put a panel label such as "(a)" inside the axes (default lower right)."""
+    """Put the panel label text on ax in axes coordinates (default lower right)."""
     ax.text(x, y, text, transform=ax.transAxes, ha=ha, **kw)
 
 
 def panel_letter(ax, letter, x=0.03, y=0.97, **kw):
-    """A bare panel letter "(a)" in the top-left corner of ax, with no title text."""
+    """A bare "(a)" inside the top-left corner, no title text."""
     kw = dict(dict(fontsize=FONT["title"], ha="left", va="top", color=PALETTE["ink"], zorder=10), **kw)
     return ax.text(x, y, f"({letter})", transform=ax.transAxes, **kw)
 
 
 def grid(ax):
-    """A light grid behind the data."""
-    ax.grid(True, color=COL["grid"], lw=0.5)  # the paper's light grey grid
-    ax.set_axisbelow(True)  # grid lines under the data
+    """Turn on the standard light grid on ax, below the data."""
+    ax.grid(True, color=COL["grid"], lw=0.5)
+    ax.set_axisbelow(True)
 
 
 def density_contours(ax, x, y, color, xlog=False, bins=(40, 36), xrange=None, yrange=None, levels=(0.95, 0.68),
                      smooth=0.8, fill_alpha=0.12, line_alpha=0.7, lw=0.7, zorder=0):
-    """Draw the 68% and 95% contours of the 2-d density of the points (x, y); xlog bins x in log10."""
+    """68% and 95% contours of the 2-d density of the points (x, y)."""
     from scipy.ndimage import gaussian_filter
-
-    xx = np.log10(x) if xlog else x  # the coordinate that is binned
-    xr = (xx.min(), xx.max()) if xrange is None else xrange  # the histogram covers all the points unless a range is given
+    xx = np.log10(x) if xlog else x
+    xr = (xx.min(), xx.max()) if xrange is None else xrange
     yr = (y.min(), y.max()) if yrange is None else yrange
-    counts, x_edges, y_edges = np.histogram2d(xx, y, bins=bins, range=(xr, yr))  # the 2-d histogram
-    densest_first = np.sort(counts.ravel())[::-1]  # bin counts from the densest down
-    enclosed = np.cumsum(densest_first) / densest_first.sum()  # the fraction of points enclosed so far
-    level_counts = sorted(densest_first[np.searchsorted(enclosed, f)] for f in levels)  # counts that enclose each level
-    smoothed = gaussian_filter(counts, smooth)  # smoothed for drawing
-    x_centers = 0.5 * (x_edges[1:] + x_edges[:-1])  # bin centers
-    y_centers = 0.5 * (y_edges[1:] + y_edges[:-1])
+    H, xe, ye = np.histogram2d(xx, y, bins=bins, range=(xr, yr))
+    Hs = np.sort(H.ravel())[::-1]
+    cum = np.cumsum(Hs) / Hs.sum()
+    lv = sorted(Hs[np.searchsorted(cum, f)] for f in levels)
+    Hf = gaussian_filter(H, smooth)
+    xc = 0.5 * (xe[1:] + xe[:-1])
+    yc = 0.5 * (ye[1:] + ye[:-1])
     if xlog:
-        x_centers = 10**x_centers  # back to linear x for the axes
-    fill_levels = [level_counts[0], level_counts[-1], smoothed.max() + 1]  # shade everything inside the outer contour
-    ax.contourf(x_centers, y_centers, smoothed.T, levels=fill_levels, colors=[color], alpha=fill_alpha, zorder=zorder)
-    ax.contour(x_centers, y_centers, smoothed.T, levels=level_counts, colors=[color], linewidths=lw, alpha=line_alpha,
-               zorder=zorder)
+        xc = 10 ** xc
+    ax.contourf(xc, yc, Hf.T, levels=[lv[0], lv[-1], Hf.max() + 1], colors=[color], alpha=fill_alpha, zorder=zorder)
+    ax.contour(xc, yc, Hf.T, levels=lv, colors=[color], linewidths=lw, alpha=line_alpha, zorder=zorder)
 
 
 def running_mean(x, c, v=None, w=0.2):
-    """Running mean of c over a window of width w in x, using only the points where the mask v is True (NaN elsewhere)."""
+    """Running mean of c over a window of width w in x, using only the points where the mask v is True; NaN where v is False."""
     x = np.asarray(x, float)
     c = np.asarray(c, float)
-    v = np.ones(c.shape, bool) if v is None else np.asarray(v, bool)  # all points by default
+    v = np.ones(c.shape, bool) if v is None else np.asarray(v, bool)
     out = np.full(c.shape, np.nan)
     for i in np.flatnonzero(v):
-        window = v & (np.abs(x - x[i]) <= w / 2)  # the points within w/2 of point i
-        out[i] = c[window].mean()
+        m = v & (np.abs(x - x[i]) <= w / 2)
+        out[i] = c[m].mean()
     return out

@@ -1,70 +1,62 @@
-"""Figure 03 (fig:tng50_skirt_views): Five TNG50-SKIRT images of one galaxy and their attenuation. Top: five V-band thumbnails of the
-galaxy, ordered by increasing inclination; each frame is coloured like its line. Bottom: the measured attenuation A_corr in 16 bands
-(points) and, for each image, the attenuation predicted from its own particle columns at eta(i) (lines). Nothing is fitted.
-Reads laplace_dust/data/figdata/03_tng50_skirt_views.json.
-"""
+"""Figure 03: five dust-attenuated TNG50-SKIRT images of one galaxy at five inclinations, and the attenuation of the radiative
+transfer in 16 bands (points) against the attenuation predicted from the particle columns (lines)."""
 import base64
 import io
 
-import matplotlib.image as mpimg
 import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.image import imread
 from matplotlib.lines import Line2D
 
 from common import load_data, save_fig_exact, seq_colors, style
 
-NAME = "03_tng50_skirt_views"  # data file and PDF name
-MARK = ["o", "s", "^", "D", "v"]  # one marker per image, so the images do not rely on colour alone
-LSTY = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1))]  # one line style per image (greyscale-readable)
-MODEL_COLOUR = "#b0203a"  # crimson model lines
-LAM_TICKS = [0.15, 0.2, 0.3, 0.5, 1, 2]  # wavelength ticks in micron
+style(size=8.5)  # the paper's style for this figure
+plt.rcParams.update({"font.size": 10, "axes.labelsize": 10, "xtick.labelsize": 10, "ytick.labelsize": 10, "legend.fontsize": 10,
+                     "axes.grid": False})  # no grid on the image figure, 10 pt text
 
-style(size=8.5)
-plt.rcParams.update({"font.size": 8, "axes.labelsize": 9, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8})
-plt.rcParams.update({"axes.grid": False})  # no house-style grid on this figure
+d = load_data("03_tng50_skirt_views")
+views = d["views"]
+LSTY = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1))]  # one line style per inclination
+MARK = ["o", "s", "^", "D", "v"]  # one marker per inclination
+MODEL = "#b0203a"  # crimson model lines
+cols = seq_colors(len(views), 0.45, 0.95)  # blue data, lighter for the face-on image
+lab = [w["label"] for w in views]  # "$i$ = 12 deg" and so on
+thumb_lab = [l.replace(" (", "\n(") for l in lab]  # two-line labels under the thumbnails
+thumb_lab[0] += "\nface-on"  # the lowest inclination is face-on
+lab_fs, ms, mew, lw = 10, 3.0, 0.5, 0.9  # column layout: 3.35 in wide
 
-D = load_data(NAME)
-views = D["views"]  # the five images in order of inclination
-cols = seq_colors(len(views), 0.45, 0.95)  # blue shades: lighter = more face-on
-
-fig = plt.figure(figsize=(3.35, 3.0))  # one column
+fig = plt.figure(figsize=(3.35, 3.0))
 gs = fig.add_gridspec(2, 1, height_ratios=[0.9, 2.0], hspace=0.12, left=0.15, right=0.985, top=0.985, bottom=0.135)
-gt = gs[0].subgridspec(1, 5, wspace=0.08)  # the thumbnails in one row
-lab_fs, leg_ncol, leg_fs = 8, 2, 8
-ms, mew, lw = 3.0, 0.5, 0.9  # marker size, marker edge width, line width
-
-for k, v in enumerate(views):  # one thumbnail per image
+gt = gs[0].subgridspec(1, 5, wspace=0.08)  # five thumbnails in a row
+for k, w in enumerate(views):
     ax = fig.add_subplot(gt[k])
-    # the 8-bit grey indices of the thumbnail (PNG, shipped as base64)
-    indices = mpimg.imread(io.BytesIO(base64.b64decode(v["thumbnail_png"])))
-    indices = np.rint(np.asarray(indices, float) * 255).astype(np.uint8)
-    ax.imshow(indices, origin="lower", cmap="gray", vmin=0, vmax=255, interpolation="nearest")
+    thumb = imread(io.BytesIO(base64.b64decode(w["thumbnail_png"])))  # the stored 8-bit image, read back
+    if thumb.ndim == 3:  # a colour PNG of a grey image: one channel
+        thumb = thumb[..., 0]
+    ax.imshow(thumb, origin="lower", cmap="gray", vmin=0, vmax=1, interpolation="nearest")
     ax.set_xticks([])
     ax.set_yticks([])
-    for sp in ax.spines.values():  # the frame takes the colour of its line
+    for sp in ax.spines.values():  # a frame in the colour of the curve
         sp.set_edgecolor(cols[k])
         sp.set_linewidth(1.6)
-    ax.set_xlabel(v["label"], fontsize=lab_fs, labelpad=1.5, linespacing=1.0)
+    ax.set_xlabel(thumb_lab[k], fontsize=lab_fs, labelpad=1.5, linespacing=0.95)
 
-ax = fig.add_subplot(gs[1])  # the attenuation panel
-lam_um = D["wavelength_um"]
-for k, v in enumerate(views):
-    ax.plot(lam_um, v["curve"], ls=LSTY[k], color=MODEL_COLOUR, lw=lw, zorder=2)
-    ax.plot(v["pivot_um"], v["A_corr"], ls="", marker=MARK[k], ms=ms, mfc=cols[k], mec=cols[k], mew=mew, zorder=3)
-top = D["ymax"]
+ax = fig.add_subplot(gs[1])
+lam_um = np.asarray(d["wavelength_um"])  # the fine wavelength grid of the curves
+for k, w in enumerate(views):
+    ax.plot(lam_um, w["curve"], ls=LSTY[k], color=MODEL, lw=lw, zorder=2)  # model: the particle-column prediction
+    ax.plot(w["pivot_um"], w["A_corr"], ls="", marker=MARK[k], ms=ms, mfc=cols[k], mec=cols[k], mew=mew, zorder=3)  # the radiative transfer
 ax.set_xscale("log")
 ax.set_xlim(0.13, 2.5)
-ax.set_ylim(0, top)
-ax.set_xticks(LAM_TICKS)
+ax.set_ylim(0, d["ymax"])  # 1.1 times the largest curve
+ax.set_xticks([0.15, 0.2, 0.3, 0.5, 1, 2])
 ax.set_xticklabels(["0.15", "0.2", "0.3", "0.5", "1", "2"])
 ax.minorticks_off()
-ax.tick_params(labelsize=8)
-ax.set_xlabel(r"wavelength [$\mu$m]", labelpad=1, fontsize=9)
-ax.set_ylabel(r"$A_\lambda$ [mag]", labelpad=2, fontsize=9)
-
-h = [Line2D([], [], ls=LSTY[k], color=MODEL_COLOUR, lw=lw, marker=MARK[k], ms=ms, mfc=cols[k], mec=cols[k], mew=mew, label=v["label"])
-     for k, v in enumerate(views)]
-ax.legend(handles=h, loc="upper right", ncol=leg_ncol, fontsize=leg_fs,
-          title=r"points: radiative transfer; lines: prediction, $\eta(i)$", title_fontsize=leg_fs,
-          handlelength=2.0, handletextpad=0.4, columnspacing=0.8, labelspacing=0.25, borderaxespad=0.2, frameon=False)
-save_fig_exact(fig, NAME)
+ax.tick_params(labelsize=10)
+ax.set_xlabel(r"wavelength [$\mu$m]", labelpad=1, fontsize=10)
+ax.set_ylabel(r"$A_\lambda$ [mag]", labelpad=2, fontsize=10)
+h = [Line2D([], [], ls=LSTY[k], color=MODEL, lw=lw, marker=MARK[k], ms=ms, mfc=cols[k], mec=cols[k], mew=mew, label=lab[k])
+     for k in range(len(views))]
+ax.legend(handles=h, loc="upper right", ncol=1, fontsize=10, handlelength=2.0, handletextpad=0.4, columnspacing=0.8,
+          labelspacing=0.25, borderaxespad=0.2, frameon=False)
+save_fig_exact(fig, "03_tng50_skirt_views")

@@ -1,4 +1,4 @@
-"""Recompute the data of Figure 01 (01_galaxy_age, fig:schematic), its face-on maps: where the dust and the stars of different ages sit.
+"""Recompute the data of Figure 01 (01_galaxy_age), its face-on maps: where the dust and the stars of different ages sit.
 
 Writes figures/output/data/01_galaxy_age.json: the V-band dust column map of the synthetic galaxy, and the mass maps of
 its stars younger than 100 Myr and older than 1 Gyr (the keys tau_d, young, old of the shipped 01_galaxy_age.json;
