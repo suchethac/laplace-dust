@@ -25,7 +25,7 @@ from .families import (  # noqa: E402
 from .grains import effective_opacity, extinction_curve, load_wd01, mix  # noqa: E402
 from .grid import paper_grid  # noqa: E402
 from .model import (  # noqa: E402
-    FIDUCIAL, FIDUCIAL_Z1, PRIOR_SUPPORT, DustParams, birth_column, column_width, galaxy_attenuation, mean_column, summarize,
-    transmission_by_age, transmission_lines,
+    FIDUCIAL, FIDUCIAL_Z1, POSTERIOR, PRIOR_SUPPORT, DustParams, birth_column, column_width, galaxy_attenuation, load_posterior,
+    mean_column, summarize, transmission_by_age, transmission_lines,
 )
 from .ssp import load_ssp, load_ssp_grid, sfh_constant, sfh_delayed, sfh_weights  # noqa: E402

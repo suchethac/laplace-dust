@@ -25,3 +25,14 @@ def test_grain_landmarks_quoted_in_the_paper():
     lam = np.array([1500.0, 2175.0])
     assert np.allclose(extinction_curve(MW, lam), [2.8, 3.1], atol=0.15)  # WD01 MW, f_C = 1
     assert np.isclose(effective_opacity(MW, lam, eta=1.0)[0], 5.5, atol=0.3)  # the eta = 1 evaluation
+
+
+def test_shipped_draws_reproduce_the_posterior_medians():
+    """The 2000 shipped draws have the posterior medians of the paper's table, to the table's last digit."""
+    from laplace_dust import POSTERIOR, load_posterior
+
+    draws = load_posterior()
+    decimals = {"m0": 2, "beta_age": 2, "theta_rel": 1, "m_bc": 1, "theta_bc_rel": 2, "sigma_bc": 2, "f_C": 2, "f_C_z1": 2, "eta": 2}
+    for name, d in decimals.items():
+        assert draws[name].dtype == np.float32 and len(draws[name]) == 2000
+        assert round(float(np.median(draws[name])), d) == round(POSTERIOR[name][0], d), name
