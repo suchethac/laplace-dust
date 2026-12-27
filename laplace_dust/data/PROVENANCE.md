@@ -60,7 +60,7 @@ are 10^ of the summary's log values). The medians of the shipped draws reproduce
 
 ## Figure data (`figures/data/`)
 
-One JSON file per figure of the paper, `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 10, then C1,
+One JSON file per figure of the paper (and `attenuation_curves.json`, below), `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 10, then C1,
 D1, D2, E1, F1 to F3, G1 and G2 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
 the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
 data tables), only the numbers it draws, computed the same way. Every plot script reproduces its figure as printed. Every number was
@@ -92,6 +92,10 @@ posterior medians rounded to two figures, except theta_bc/m_bc, which is 0.70 th
 | `E1_grains` | E1 | extinction, albedo and asymmetry parameter of the WD01 grains, and the effective extinction curves of the fitted scattering index (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
 | `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fiducial values, with the s_old = 0.05 width | none |
 | `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (drawn from these stored histograms and grids; the posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
+
+`attenuation_curves.json` holds the 36 published attenuation curves the paper compares with, eight of which are drawn in
+Figure G2: name, reference, formula, published wavelength range, and A_lambda/A_V at 140 wavelengths from 1250 to 10000 A.
+The authors evaluated them from the published formulas and coefficients. Please cite the original papers.
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the
 original figures are not reproduced here. When you use these comparisons, cite the original papers.

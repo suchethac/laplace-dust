@@ -32,6 +32,9 @@ Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version 
 | F2_ptau_age | the column distribution P(tau_V given t) of the model against stellar age at the fitted values, on a logarithmic color scale | no | none |
 | F1_joint_contours | the joint posterior of the geometry and grain parameters from the z ~ 0 data (GSWLC) and the z ~ 1 stacks (KC13), with contours at 68% and 95% (the contours are stored, not the chains) | no | GSWLC (Salim et al. 2016, 2018), KC13 stacks (Kriek & Conroy 2013) |
 
+`data/attenuation_curves.json` has all 36 published attenuation curves used in the paper, with their references and formulas;
+Figure G2 draws eight of them.
+
 The recomputed data agree with the shipped data to 1e-8 or better for Figures 01, 02 and D1 (the largest relative
 difference is 7e-9, for Figure 02), and to 2e-4 for the grain panels of Figure E1 (from the shipped grain tables).
 
