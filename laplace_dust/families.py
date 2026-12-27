@@ -10,10 +10,13 @@ mixture of geometries is a weighted sum (``mixture``), and attenuation in magnit
 """
 import numpy as np
 
+from ._array import namespace
+
 
 def screen(k, tau0):
     """Uniform screen: every star behind the same column tau0, so attenuation equals extinction."""
-    return np.exp(-tau0 * np.asarray(k))  # T = exp(-tau0 k)
+    xp = namespace(k, tau0)
+    return xp.exp(-tau0 * xp.asarray(k))  # T = exp(-tau0 k)
 
 
 def covering(k, tau0, f_u):
@@ -27,9 +30,11 @@ def gamma(k, tau_mean, theta):
     T = (1 + theta k)^(-tau_mean / theta) = exp(-tau_mean k * log1p(x) / x) with x = theta k, so that theta = 0 gives the
     uniform screen exp(-tau_mean k) and tau_mean = 0 gives T = 1; no division by theta.
     """
-    x = theta * np.asarray(k, dtype=float)  # the product theta k
-    g = np.where(x > 0, np.log1p(x) / np.where(x > 0, x, 1.0), 1.0)  # log1p(x)/x, which is 1 at x = 0
-    return np.exp(-tau_mean * np.asarray(k, dtype=float) * g)  # exp(-<tau> k g)
+    xp = namespace(k, tau_mean, theta)
+    k = xp.asarray(k, dtype=float)
+    x = theta * k  # the product theta k
+    g = xp.where(x > 0, xp.log1p(x) / xp.where(x > 0, x, 1.0), 1.0 - x / 2)  # log1p(x)/x; its series at x = 0 keeps the gradient right
+    return xp.exp(-tau_mean * k * g)  # exp(-<tau> k g)
 
 
 def gamma_unobscured(k, tau_mean, theta, f_u):
@@ -39,39 +44,45 @@ def gamma_unobscured(k, tau_mean, theta, f_u):
 
 def poisson_clumps(k, n_clumps, tau_clump):
     """Poisson-distributed clumps (Natta & Panagia 1984): on average n_clumps clumps of depth tau_clump per sightline."""
-    return np.exp(-n_clumps * (1 - np.exp(-tau_clump * np.asarray(k))))  # T = exp[-N (1 - exp(-tau_c k))]
+    xp = namespace(k, n_clumps, tau_clump)
+    return xp.exp(-n_clumps * (1 - xp.exp(-tau_clump * xp.asarray(k))))  # T = exp[-N (1 - exp(-tau_c k))]
 
 
 def slab(k, tau0):
     """Stars mixed uniformly in a dust slab of total column tau0: tau_V uniform on [0, tau0] (Hahn et al. 2021)."""
-    x = tau0 * np.asarray(k, dtype=float)  # the slab optical depth at this wavelength
-    return np.where(x > 0, -np.expm1(-x) / np.where(x > 0, x, 1), 1.0)  # T = (1 - e^-x)/x, and 1 at x = 0
+    xp = namespace(k, tau0)
+    x = tau0 * xp.asarray(k, dtype=float)  # the slab optical depth at this wavelength
+    return xp.where(x > 0, -xp.expm1(-x) / xp.where(x > 0, x, 1), 1.0 - x / 2)  # T = (1 - e^-x)/x, and 1 at x = 0
 
 
 def sphere(k, tau0):
     """Stars mixed uniformly in a dusty sphere of radial column tau0 (Osterbrock 1989; Varosi & Dwek 1999)."""
-    x = tau0 * np.asarray(k, dtype=float)  # the radial optical depth at this wavelength
-    safe = np.where(x > 0.02, x, 1.0)  # the closed form cancels catastrophically near x = 0
-    closed = 3 * (2 * safe**2 - 1 + (2 * safe + 1) * np.exp(-2 * safe)) / (8 * safe**3)
+    xp = namespace(k, tau0)
+    x = tau0 * xp.asarray(k, dtype=float)  # the radial optical depth at this wavelength
+    safe = xp.where(x > 0.02, x, 1.0)  # the closed form cancels catastrophically near x = 0
+    closed = 3 * (2 * safe**2 - 1 + (2 * safe + 1) * xp.exp(-2 * safe)) / (8 * safe**3)
     series = 1 - 0.75 * x + 0.4 * x**2 - x**3 / 6  # its Taylor series about x = 0
-    return np.where(x > 0.02, closed, series)  # T = 3[2x^2 - 1 + (2x + 1) e^-2x] / (8 x^3)
+    return xp.where(x > 0.02, closed, series)  # T = 3[2x^2 - 1 + (2x + 1) e^-2x] / (8 x^3)
 
 
 def stable(k, a, p):
     """One-sided stable distribution of columns: a power-law attenuation curve, T = exp(-a k^p) with 0 < p <= 1."""
-    return np.exp(-a * np.asarray(k) ** p)
+    xp = namespace(k, a, p)
+    return xp.exp(-a * xp.asarray(k) ** p)
 
 
 def tempered_stable(k, a, b, p):
     """Tempered stable columns: the stable form with a maximum column of order 1/b, T = exp{-a[(k + b)^p - b^p]}."""
-    return np.exp(-a * ((np.asarray(k) + b) ** p - b**p))
+    xp = namespace(k, a, b, p)
+    return xp.exp(-a * ((xp.asarray(k) + b) ** p - b**p))
 
 
 def lognormal(k, mu, sigma, n_nodes=40):
     """Lognormal columns (turbulent screens; Fischera & Dopita 2003), by Gauss-Hermite quadrature."""
+    xp = namespace(k, mu, sigma)
     x, w = np.polynomial.hermite.hermgauss(n_nodes)  # nodes and weights for the integral of exp(-x^2) f(x)
-    tau = np.exp(mu + np.sqrt(2) * sigma * x)  # the column at each node: ln tau ~ Normal(mu, sigma)
-    return (np.exp(-np.asarray(k)[..., None] * tau) * w).sum(axis=-1) / np.sqrt(np.pi)  # the quadrature sum
+    tau = xp.exp(mu + np.sqrt(2) * sigma * x)  # the column at each node: ln tau ~ Normal(mu, sigma)
+    return (xp.exp(-xp.asarray(k)[..., None] * tau) * w).sum(axis=-1) / np.sqrt(np.pi)  # the quadrature sum
 
 
 def laplace_numeric(k, tau, weights):
@@ -79,14 +90,16 @@ def laplace_numeric(k, tau, weights):
 
     T(k) = sum_i w_i exp(-k tau_i) / sum_i w_i; k keeps its shape, tau and weights are 1-d.
     """
-    weights = np.asarray(weights)
-    transmitted = weights * np.exp(-np.asarray(k)[..., None] * np.asarray(tau))  # light escaping along each sightline
+    xp = namespace(k, tau, weights)
+    weights = xp.asarray(weights)
+    transmitted = weights * xp.exp(-xp.asarray(k)[..., None] * xp.asarray(tau))  # light escaping along each sightline
     return transmitted.sum(axis=-1) / weights.sum()  # the light-weighted mean transmission (equation 6)
 
 
 def layers(*transmissions):
     """Independent dust layers multiply: a birth cloud and then the diffuse dust give T = T_bc T_d."""
-    return np.prod(transmissions, axis=0)  # the columns add, so the transmissions multiply
+    xp = namespace(*transmissions)
+    return xp.prod(xp.asarray(transmissions), axis=0)  # the columns add, so the transmissions multiply
 
 
 def mixture(weights, *transmissions):
@@ -96,15 +109,17 @@ def mixture(weights, *transmissions):
 
 def attenuation(transmission):
     """Attenuation in magnitudes, A = -2.5 log10 T (equation 1)."""
-    return -2.5 * np.log10(transmission)
+    return -2.5 * namespace(transmission).log10(transmission)
 
 
 def dlnT_dtau(k, tau_mean, theta):
     """Derivative of ln T of the gamma family with respect to the mean column (closed form, for gradient codes)."""
-    return -np.log1p(theta * np.asarray(k)) / theta
+    xp = namespace(k, theta)
+    return -xp.log1p(theta * xp.asarray(k)) / theta
 
 
 def dlnT_dtheta(k, tau_mean, theta):
     """Derivative of ln T of the gamma family with respect to the clumpiness theta."""
-    k = np.asarray(k)
-    return (tau_mean / theta**2) * np.log1p(theta * k) - (tau_mean / theta) * k / (1 + theta * k)
+    xp = namespace(k, tau_mean, theta)
+    k = xp.asarray(k)
+    return (tau_mean / theta**2) * xp.log1p(theta * k) - (tau_mean / theta) * k / (1 + theta * k)
