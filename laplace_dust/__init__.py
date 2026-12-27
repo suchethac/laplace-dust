@@ -6,7 +6,7 @@ The idea in five lines:
 2. The fraction of their light that escapes at wavelength lambda is the Laplace transform of that distribution,
    evaluated at the opacity normalized at V: T_lambda(t) = <exp(-k_lambda tau_V)>.  Gamma distributions give closed forms.
 3. In the Laplace dust model the diffuse columns at each age are gamma distributed, with a mean m(t) that falls with age
-   and a width theta(t) that grows from the youngest to the old stars; the birth clouds are a second, independent gamma
+   and a width theta(t) that changes in one transition from the youngest to the old stars; the birth clouds are a second, independent gamma
    layer with its own mean and width.
 4. The galaxy SED is the sum over stellar ages weighted by the star formation history, so it stays linear in the SFH,
    and A_V is an outcome of the geometry rather than a parameter.

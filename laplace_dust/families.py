@@ -4,7 +4,7 @@ Stars seen through a distribution P(tau_V) of V-band optical depths transmit the
 
     T(k) = <exp(-k tau_V)> = integral of P(tau_V) exp(-k tau_V) dtau_V,
 
-the Laplace transform of P evaluated at the opacity k = kappa_lambda / kappa_V normalized at V (eq:T, eq:Tlaplace).
+the Laplace transform of P evaluated at the opacity k = kappa_lambda / kappa_V normalized at V (equations 6 and 11).
 Each function returns T for one family, with k any array of opacities.  Independent layers multiply (``layers``), a
 mixture of geometries is a weighted sum (``mixture``), and attenuation in magnitudes is -2.5 log10 T (``attenuation``).
 """
@@ -24,13 +24,16 @@ def covering(k, tau0, f_u):
 def gamma(k, tau_mean, theta):
     """Gamma distribution of columns with mean tau_mean and clumpiness theta = Var(tau_V) / <tau_V>.
 
-    T = (1 + theta k)^(-tau_mean / theta), written with log1p so that theta -> 0 recovers the screen exactly.
+    T = (1 + theta k)^(-tau_mean / theta) = exp(-tau_mean k * log1p(x) / x) with x = theta k, so that theta = 0 gives the
+    uniform screen exp(-tau_mean k) and tau_mean = 0 gives T = 1; no division by theta.
     """
-    return np.exp(-(tau_mean / theta) * np.log1p(theta * np.asarray(k)))  # (1 + theta k)^(-<tau>/theta)
+    x = theta * np.asarray(k, dtype=float)  # the product theta k
+    g = np.where(x > 0, np.log1p(x) / np.where(x > 0, x, 1.0), 1.0)  # log1p(x)/x, which is 1 at x = 0
+    return np.exp(-tau_mean * np.asarray(k, dtype=float) * g)  # exp(-<tau> k g)
 
 
 def gamma_unobscured(k, tau_mean, theta, f_u):
-    """Gamma columns plus a fraction f_u of light at zero column: the diffuse dust of the fiducial model (eq:Td)."""
+    """Gamma columns plus a fraction f_u of light at zero column (a covering fraction of unobscured light)."""
     return f_u + (1 - f_u) * gamma(k, tau_mean, theta)  # the spike at tau_V = 0 transmits everything
 
 
@@ -78,7 +81,7 @@ def laplace_numeric(k, tau, weights):
     """
     weights = np.asarray(weights)
     transmitted = weights * np.exp(-np.asarray(k)[..., None] * np.asarray(tau))  # light escaping along each sightline
-    return transmitted.sum(axis=-1) / weights.sum()  # the light-weighted mean transmission (eq:T)
+    return transmitted.sum(axis=-1) / weights.sum()  # the light-weighted mean transmission (equation 6)
 
 
 def layers(*transmissions):
@@ -92,7 +95,7 @@ def mixture(weights, *transmissions):
 
 
 def attenuation(transmission):
-    """Attenuation in magnitudes, A = -2.5 log10 T (eq:Adef)."""
+    """Attenuation in magnitudes, A = -2.5 log10 T (equation 1)."""
     return -2.5 * np.log10(transmission)
 
 

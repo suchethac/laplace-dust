@@ -1,12 +1,12 @@
 """Dust grain tables and the effective opacity that enters the Laplace transform.
 
 Only two tables of a grain model are needed: the extinction opacity kappa_lambda and the albedo omega_lambda.
-Scattered light is restored as an effective opacity (eq:eta),
+Scattered light is restored as an effective opacity (equation 16),
 
     k_eff(lambda) = kappa_lambda (1 - omega_lambda)^eta / [kappa_V (1 - omega_V)^eta],
 
-with eta = 0 the extinction curve (all scattered light lost), eta = 1 the absorption opacity (all scattered light
-escapes), and eta = 1 adopted for orientation-averaged light.  The shipped tables are the Weingartner & Draine (2001)
+with eta = 0 the extinction curve (all scattered light lost) and eta = 1 the absorption opacity (all scattered light
+escapes).  The paper's joint inference gives eta = 0.50.  The shipped tables are the Weingartner & Draine (2001)
 MW and SMC-bar models rebuilt population by population, so that the abundance f_C of the small carbonaceous grains
 (which produce the 2175 A bump) scales together with their albedo.
 """
@@ -38,12 +38,19 @@ def mix(grains, f_C=1.0):
     return ext, sca / ext, gsca / np.maximum(sca, 1e-300)  # extinction, albedo, asymmetry parameter
 
 
-def effective_opacity(grains, wavelength_A, eta=1.0, f_C=1.0):
-    """The effective opacity of eq:eta normalized to 1 at V, interpolated log-log from the table to wavelength_A [A]."""
+def effective_opacity(grains, wavelength_A, eta=0.5, f_C=1.0):
+    """The effective opacity of the scattering model normalized to 1 at V, interpolated log-log from the table to wavelength_A [A].
+
+    Raises ValueError outside the wavelength range of the table: np.interp would hold the edge value there.
+    """
+    lam = np.asarray(wavelength_A, dtype=float)  # the requested wavelengths [A]
+    lo, hi = 1e4 * grains["wavelength_um"].min(), 1e4 * grains["wavelength_um"].max()  # the table range [A]
+    if np.any((lam < lo) | (lam > hi)):
+        raise ValueError(f"wavelengths outside the grain table ({lo:.0f} to {hi:.0f} A): the opacity would be held at its edge")
     ext, albedo, _ = mix(grains, f_C)  # the mixture for this f_C
     log_k = np.log(ext) + eta * np.log1p(-albedo)  # log[kappa (1 - omega)^eta] on the table grid
     log_lam = np.log(grains["wavelength_um"] * 1e4)  # the table grid in log(Angstrom)
-    k = np.exp(np.interp(np.log(wavelength_A), log_lam, log_k))  # at the requested wavelengths
+    k = np.exp(np.interp(np.log(lam), log_lam, log_k))  # at the requested wavelengths
     k_v = np.exp(np.interp(np.log(V_BAND_A), log_lam, log_k))  # at V
     return k / k_v  # so that tau_lambda = k_eff tau_V
 

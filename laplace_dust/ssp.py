@@ -1,7 +1,7 @@
 """Simple stellar population spectra and star formation histories.
 
 The galaxy SED is a sum over stellar ages, L_obs(lambda) = sum_t w_t L_lambda(t) T_lambda(t), with w_t = psi(t) dt
-the mass formed in each age bin (eq:Lobs).  This module loads the SSP luminosities L_lambda(t) and builds the weights
+the mass formed in each age bin (equation 9).  This module loads the SSP luminosities L_lambda(t) and builds the weights
 w_t.  A reduced solar-metallicity table (107 ages on the paper's 146-point wavelength grid) ships with the package;
 the full FSPS MIST+C3K grid can be read with ``load_ssp_grid`` when h5py is installed.
 """
