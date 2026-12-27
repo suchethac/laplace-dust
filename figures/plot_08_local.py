@@ -2,7 +2,7 @@
 and band). (a) Median log10 S against A_V at z~0 for GSWLC (circles; bars show the range of the galaxies in each bin), the TNG50-SKIRT
 images (squares), and the Laplace transform of their particle columns at eta = 1 (open triangles), with EAGLE-SKIRT, the Calzetti et al.
 (2000) attenuation curve, and the relation of Salim & Narayanan (2020) for comparison. (b, c) Slope and bump amplitude of the KC13
-stacks at z~1 against the H-alpha equivalent width. Reads load_data("07_local") and writes figures/output/07_local.pdf.
+stacks at z~1 against the H-alpha equivalent width. Reads load_data("08_local") and writes figures/output/08_local.pdf.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -126,9 +126,9 @@ def draw_local(a, z):
 style(legend=LEGEND, lw=1.4)
 plt.rcParams.update({"xtick.labelsize": TICK, "ytick.labelsize": TICK, "legend.fontsize": LEGEND, "axes.labelsize": LABEL,
                      "font.size": TICK})
-d = load_data("07_local")
+d = load_data("08_local")
 J, D = d["fig_local_joint"], d["fig_sav_sources"]
-fig, ax = plt.subplots(1, 3, figsize=(7.1, 2.9), constrained_layout=True, gridspec_kw=dict(width_ratios=[1.25, 1, 1]))
+fig, ax = plt.subplots(1, 3, figsize=(7.1, 2.75), constrained_layout=True, gridspec_kw=dict(width_ratios=[1.25, 1, 1]))
 draw_sav(ax[0], D)
 panel_letter(ax[0], "a")
 ax[0].text(0.2, 0.97, r"$z\sim0$", transform=ax[0].transAxes, ha="left", va="top", fontsize=FONT["title"], color=PALETTE["ink"], zorder=10)
@@ -140,4 +140,4 @@ ax[0].fill_between(xs, [b["p16"] for b in xb] + [M0["lo"]], [b["p84"] for b in x
                    color=PALETTE["model_pale"], alpha=0.5, lw=0, zorder=1)
 ax[0].set_xlim(-1.22, ax[0].get_xlim()[1])
 draw_kc(ax[1:], J["z1"])
-save_fig(fig, "07_local", pad=0.02)
+save_fig(fig, "08_local", pad=0.02)

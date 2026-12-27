@@ -32,7 +32,7 @@ def axes(ax, ylab, ylim, yt):
     ax.set_ylabel(ylab)
 
 
-fig, (a, b) = plt.subplots(2, 1, figsize=(3.35, 3.3), sharex=True)
+fig, (a, b) = plt.subplots(2, 1, figsize=(3.35, 3.1), sharex=True); plt.subplots_adjust(left=0.19, right=0.975, top=0.77, bottom=0.19, hspace=0.0)
 plt.subplots_adjust(left=0.19, right=0.975, top=0.87, bottom=0.2, hspace=0.0)
 
 axes(a, r"$m(t)/m(3\,\mathrm{Gyr})$", (0.4, max(8.0, 1.12 * float(np.max(AC["power_law_birth_cloud"])))), [0.5, 1, 2, 4])

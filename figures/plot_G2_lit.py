@@ -1,6 +1,6 @@
 """Figure 9 (fig:lit): Model fits to published attenuation curves. The solid lines are eight published attenuation curves (Lo Faro et al.
 2017; Calzetti et al. 2000; Kriek and Conroy 2013; Salim et al. 2018; Reddy et al. 2015; Conroy et al. 2010; Shivaei et al. 2020), and the
-dashed lines are the model fits at the posterior median eta of the joint fit. Reads laplace_dust/data/figdata/09_lit.json.
+dashed lines are the model fits at the posterior median eta of the joint fit. Reads laplace_dust/data/figdata/G2_lit.json.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +12,7 @@ style(size=FONT["label"], legend=FONT["legend"], legend_boost=0.0, lw=1.3)
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"]})
 
-D = load_data("09_lit")
+D = load_data("G2_lit")
 DATA_C, MODEL_C = PALETTE["data"], PALETTE["model"]
 NC, NR = 4, 2
 PW, PH = 1.575, 0.80  # landscape panel [in]
@@ -45,4 +45,4 @@ handles = [Line2D([], [], color=DATA_C, lw=1.3, label="published attenuation cur
            Line2D([], [], color=MODEL_C, ls=(0, (4, 2)), lw=1.0, label=r"model fit, $\eta=%.2f$" % D["eta"])]
 fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1 - H_TOP / H + 0.01), ncol=2, frameon=False,
            fontsize=FONT["legend"], handlelength=2.4, columnspacing=2.0)
-save_fig_exact(fig, "09_lit")
+save_fig_exact(fig, "G2_lit")

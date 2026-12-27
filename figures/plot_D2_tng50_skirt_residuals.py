@@ -54,7 +54,7 @@ def panel_resid(a):
     a.tick_params(labelsize=TICK)
 
 
-fig, a = plt.subplots(figsize=(7.1, 2.3))
+fig, a = plt.subplots(figsize=(7.1, 1.95))
 plt.subplots_adjust(left=0.075, right=0.993, top=0.9, bottom=0.27)
 panel_resid(a)
 save_fig_exact(fig, "D2_tng50_skirt_residuals")

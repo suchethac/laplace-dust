@@ -1,7 +1,7 @@
 """Figure F1 (fig:ptau_age): column distribution P(tau_V | t) of the Laplace dust model against stellar age. The colour is the density
 on a logarithmic scale over three decades, normalized to the peak density; columns below tau_V = 0.05 are left blank. The dashed line is
 the mean column of the diffuse dust, and the dash-dotted line the mean column of the birth clouds. Reads
-laplace_dust/data/figdata/F1_ptau_age.json.
+laplace_dust/data/figdata/F2_ptau_age.json.
 """
 import numpy as np
 import matplotlib.patheffects as pe
@@ -61,7 +61,7 @@ def draw_map(ax, D, gpeak):
 
 def main():
     """Draw the map with its colour bar and save the figure at its printed size."""
-    D = load_data("F1_ptau_age")
+    D = load_data("F2_ptau_age")
     tau = np.asarray(D["tau_lin"], float)
     gpeak = float(np.asarray(D["p_lin"], float)[:, tau >= TAU_MIN].max())  # one peak over tau_V >= 0.05 and all ages
     style(size=10, legend=10)
@@ -80,7 +80,7 @@ def main():
     cbar.outline.set_linewidth(0.5)
     cbar.ax.tick_params(labelsize=10, length=2.5, pad=1.5)
     cbar.set_label("density / global peak", fontsize=10.5, labelpad=2)
-    save_fig_exact(fig, "F1_ptau_age")
+    save_fig_exact(fig, "F2_ptau_age")
 
 
 if __name__ == "__main__":

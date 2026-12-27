@@ -15,7 +15,7 @@ COLOURS = [CAT[0], CAT[1], PALETTE["data_single"], "#7a1a1a", "#7a8291", "#9a9ea
 MARKERS = ["o", "s", "^", "D", "v", "P"]  # distinct markers, so the runs do not rely on colour alone
 DASH = ["--", (0, (6, 2)), (0, (3, 1.5)), (0, (5, 1.5, 1, 1.5)), (0, (1.5, 1.5)), (0, (8, 2, 1.5, 2, 1.5, 2))]  # one dash pattern per run (greyscale)
 
-fig, ax = plt.subplots(2, 1, figsize=(3.35, 4.6))
+fig, ax = plt.subplots(2, 1, figsize=(3.35, 4.2))
 for r, c, m, dsh in zip(d["runs"], COLOURS, MARKERS, DASH):
     ax[0].plot(x, r["mc_curve"], m, ms=3.5, color=c, label=r["label"].replace("stars mixed with dust", "mixed").replace("dust screen above stars", "layer").replace("dust layer above stars", "layer"))
     ax[0].plot(x, r["fit_curve"], "-", color=c, lw=1)

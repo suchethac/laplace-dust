@@ -49,7 +49,7 @@ def old_star_cells(panels):
 
 
 PANELS = old_star_cells(d["panels"])
-fig, axs = plt.subplots(3, 3, figsize=(7.1, 5.6), sharex=True, sharey=True)  # 7.1 in = full text width
+fig, axs = plt.subplots(3, 3, figsize=(7.1, 4.7), sharex=True, sharey=True); fig.subplots_adjust(hspace=0.30, wspace=0.10, left=0.075, right=0.99, top=0.965, bottom=0.155)  # 7.1 in = full text width
 fig.subplots_adjust(hspace=0.45, wspace=0.10, left=0.075, right=0.99, top=0.95, bottom=0.165)
 for ax, panel in zip(axs.flat, PANELS):
     ax.set_xscale("log")

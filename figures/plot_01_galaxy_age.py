@@ -106,7 +106,7 @@ def edge_on(fig, gs):
     ax.set_title("(d) Edge-on", pad=1, fontsize=8.5)
 
 
-fig = plt.figure(figsize=(3.4, 2.6))  # one column, compact
+fig = plt.figure(figsize=(3.4, 2.7))  # one column, compact
 gs = fig.add_gridspec(2, 3, left=0.01, right=0.99, top=0.94, bottom=0.01, height_ratios=[1.0, 1.0], wspace=0.04, hspace=0.12)
 face_on(fig, gs)
 edge_on(fig, gs)

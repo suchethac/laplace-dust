@@ -1,7 +1,7 @@
 """Figure 12 (fig:irxb): The IRX--beta_UV relation of the fitted model against data not used in the fit. (a) At z~0, the starbursts of
 Takeuchi et al. (2012) (circles) and the model (band). (b) At z~1, the galaxies of Bourne et al. (2017) (circles; model: filled band)
 and the stacks of Heinis et al. (2013) (squares; model: hatched band). The bands span two distributions of log m0: a normal distribution
-with width 0.3 dex centred on the fitted median, and a uniform distribution over [-1.5, 0.8]. Reads laplace_dust/data/figdata/12_irxb.json.
+with width 0.3 dex centred on the fitted median, and a uniform distribution over [-1.5, 0.8]. Reads laplace_dust/data/figdata/10_irxb.json.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +12,7 @@ style()
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "font.size": FONT["tick"], "lines.linewidth": 1.0})
 
-D = load_data("12_irxb")
+D = load_data("10_irxb")
 N_MIN = int(D["n_min_pale"])  # model bins with fewer galaxies are drawn pale
 PALE_ALPHA = 0.4
 INK, MODEL = PALETTE["ink"], PALETTE["model"]
@@ -81,8 +81,8 @@ def panel_z0(ax):
 
 
 def main():
-    """Draw the two stacked panels (3.35 in wide) and save figures/output/12_irxb.pdf."""
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(3.35, 3.4))
+    """Draw the two stacked panels (3.35 in wide) and save figures/output/10_irxb.pdf."""
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(3.35, 3.95))
     panel_z0(a1)
     panel_z1(a2)
     for a, xl in ((a1, r"$\beta_\mathrm{GLX}$ (GALEX FUV$-$NUV)"), (a2, r"$\beta_\mathrm{UV}$")):
@@ -94,7 +94,7 @@ def main():
         a.set_ylabel(r"IRX $= L_\mathrm{IR}/L_\mathrm{FUV}$")
     a2.text(0.97, 0.96, f"pale: $<{N_MIN}$ model galaxies", transform=a2.transAxes, ha="right", va="top", fontsize=FONT["annot"], color=PALETTE["ref"])
     fig.tight_layout(pad=0.3, h_pad=0.5)
-    save_fig_exact(fig, "12_irxb")
+    save_fig_exact(fig, "10_irxb")
 
 
 if __name__ == "__main__":

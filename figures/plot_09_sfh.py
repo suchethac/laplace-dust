@@ -1,7 +1,7 @@
 """Figure 11 (fig:sfh): one dust model under named and stochastic star formation histories (A_V in the legend), with the reference
 curves, the full-prior band and the eta band of the delayed tau = 3 Gyr history. Each series is distinct by colour and line style.
-The eta band is drawn between the two band-edge runs (eta = 0.1 and eta = 1.6). Reads load_data("11_sfh") and writes
-figures/output/11_sfh.pdf.
+The eta band is drawn between the two band-edge runs (eta = 0.1 and eta = 1.6). Reads load_data("09_sfh") and writes
+figures/output/09_sfh.pdf.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -75,10 +75,10 @@ def band_fill(ax, x, q, colour, alpha_outer, alpha_inner):
 style(size=FONT["label"], lw=1.2, legend=FONT["legend"], legend_boost=0.0)
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "axes.titlesize": FONT["title"]})
-D = load_data("11_sfh")
+D = load_data("09_sfh")
 TOP, BOT, PH = 1.25, 0.5, 2.0  # inches: legend block above, x label below, panel height
 H = TOP + PH + BOT
 fig, ax = plt.subplots(figsize=(3.35, H))
 fig.subplots_adjust(left=0.23, right=0.97, bottom=BOT / H, top=1 - TOP / H)
 draw_sfh(ax, D["fig_sfh"], D["fig_sfh_eta0p1"], D["fig_sfh_eta1p6"])
-save_fig_exact(fig, "11_sfh")
+save_fig_exact(fig, "09_sfh")

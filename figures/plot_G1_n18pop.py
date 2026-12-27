@@ -1,7 +1,7 @@
 """Figure 10 (fig:n18pop): attenuation curves normalised at 3000 A, at one extinction curve, the WD01 Milky Way mixture of N18 (f_C = 1).
 The gray band and black line are the N18 median and the +/-1 sigma range (their Figure 9). The filled band is the 16-84% range of the
 model with only the SFHs varying, and the hatched band adds the geometry drawn over the prior ranges of the fit, including those of the
-birth-cloud column and clump depth. Reads load_data("10_n18pop") and writes figures/output/10_n18pop.pdf.
+birth-cloud column and clump depth. Reads load_data("G1_n18pop") and writes figures/output/G1_n18pop.pdf.
 """
 import matplotlib
 import matplotlib.pyplot as plt
@@ -21,7 +21,7 @@ MODEL_PALE = PALETTE["model_pale"]
 N18_GREY = PALETTE["grey"]
 N18_X0 = 1e4 / 3000.0  # 1/um: normalisation point
 
-d = load_data("10_n18pop")
+d = load_data("G1_n18pop")
 lam = np.asarray(d["lam"]) / 1e4  # um
 xq = np.asarray(d["wavelength_um_inv"])  # 1/um
 n18_med = np.asarray(d["n18"]["median"])
@@ -31,7 +31,7 @@ ok = xq >= N18_X0 - 1e-9  # the N18 band and median are drawn from 3000 A bluewa
 FC = float(d["f_C"])
 row_i, row_ii = d["rows"]["i"], d["rows"]["iv"]
 
-fig, ax = plt.subplots(figsize=(3.35, 2.75))
+fig, ax = plt.subplots(figsize=(3.35, 2.45))
 grid(ax)
 n18_band = ax.fill_between(lam[ok], n18_lo[ok], n18_hi[ok], facecolor=N18_GREY, edgecolor=PALETTE["ref"], alpha=0.4, linewidth=0.4, zorder=1)
 n18_line, = ax.plot(lam[ok], n18_med[ok], color="black", lw=1.3, zorder=6)
@@ -55,4 +55,4 @@ ax.legend(handles, labels, handler_map={tuple: HandlerTuple(ndivide=None)}, loc=
           title_fontsize=FONT["legend"], frameon=True, facecolor="white", edgecolor="none", framealpha=0.9,
           handlelength=2.0, borderaxespad=0.3)
 fig.tight_layout(pad=0.3)
-save_fig_exact(fig, "10_n18pop")
+save_fig_exact(fig, "G1_n18pop")

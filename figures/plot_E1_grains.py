@@ -30,7 +30,7 @@ def draw_effext(e):
     e.legend(loc="upper left", labelspacing=0.25, handlelength=1.6)
 
 
-fig, ax = plt.subplots(3, 1, figsize=(3.35, 6.5), gridspec_kw=dict(height_ratios=[1.45, 1.0, 1.1]))
+fig, ax = plt.subplots(3, 1, figsize=(3.35, 5.75), gridspec_kw=dict(height_ratios=[1.35, 1.0, 1.1]))
 # (a) extinction by component
 ax[0].plot(x, E["MW_total"], color=PALETTE["data_single"], lw=1.6, label="MW total")
 ax[0].plot(x, E["silicate"], color=PALETTE["ref"], lw=1.1, label="silicate")

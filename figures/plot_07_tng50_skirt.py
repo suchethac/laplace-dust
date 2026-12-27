@@ -3,7 +3,7 @@ fitted with the WD01 grains of the model.  Circles, squares, and triangles show 
 lines: their fits), and diamonds show the medians in inclination bins.  The solid line and band are the fit to all the images,
 and the long-dashed line is that for the THEMIS grains.  The gray strip is the range 0.1-1.6 for an unknown inclination, with the
 averages over inclination for WD01 (filled) and THEMIS (open); the thin dashed line is eta = 1.
-Reads laplace_dust/data/figdata/D3_tng50_skirt.json.
+Reads laplace_dust/data/figdata/07_tng50_skirt.json.
 """
 import matplotlib.pyplot as plt
 import numpy as np
@@ -27,7 +27,7 @@ AVG_WD01 = dict(marker="o", ms=5.5, mfc=PRIOR_LINE, mec="white", mew=0.8)  # WD0
 AVG_THEMIS = dict(marker="o", ms=5.5, mfc="white", mec=PALETTE["data_single"], mew=1.2)  # THEMIS orientation average: open
 TICK, LEG, LAB = FONT["tick"], FONT["legend"], FONT["label"]  # pt: ticks, legends, axis labels
 LEGEND_H, LEGEND_GAP, LEGEND_BLOCK = 3.6, 0.95, 1.55  # figure height (in), second legend top (in below the figure top), legend block (in)
-d = load_data("D3_tng50_skirt")
+d = load_data("07_tng50_skirt")
 
 
 def fmt(x):
@@ -105,4 +105,4 @@ fig, b = plt.subplots(figsize=(3.35, LEGEND_H))
 fig.subplots_adjust(left=0.42 / 3.35, right=0.97, top=(LEGEND_H - LEGEND_BLOCK) / LEGEND_H, bottom=0.7 / LEGEND_H)
 panel_shape(b)
 legend_top(fig)
-save_fig_exact(fig, "D3_tng50_skirt")
+save_fig_exact(fig, "07_tng50_skirt")

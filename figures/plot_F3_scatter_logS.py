@@ -1,7 +1,7 @@
 """Figure 08 (fig:scatter_logS): the scatter of log10 S at fixed A_V for GSWLC (dotted), the SFHs alone (dashed), the model with
 galaxy-to-galaxy scatter (solid), and one SFH for every galaxy with the same inference and noise (dash-dotted). Each value is half the
-16-84% width of log10 S in a GSWLC A_V bin, against the bin's median A_V. Reads load_data("08_scatter_logS") and writes
-figures/output/08_scatter_logS.pdf.
+16-84% width of log10 S in a GSWLC A_V bin, against the bin's median A_V. Reads load_data("F3_scatter_logS") and writes
+figures/output/F3_scatter_logS.pdf.
 """
 import matplotlib.pyplot as plt
 
@@ -40,8 +40,8 @@ def draw_scatter(ax, DB):
 style(size=FONT["label"], lw=1.2, legend=FONT["legend"], legend_boost=0.0)
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "axes.titlesize": FONT["title"]})
-d = load_data("08_scatter_logS")["fig_sfh"]
+d = load_data("F3_scatter_logS")["fig_sfh"]
 fig, ax = plt.subplots(figsize=(3.35, 2.3))
 fig.subplots_adjust(left=0.23, right=0.97, bottom=0.22, top=0.96)
 draw_scatter(ax, d)
-save_fig_exact(fig, "08_scatter_logS")
+save_fig_exact(fig, "F3_scatter_logS")

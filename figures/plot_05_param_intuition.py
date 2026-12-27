@@ -143,7 +143,7 @@ def peak_of(panel):
 SHOWN = sorted(d["panels"], key=lambda p: ORDER.index(p["key"]))
 XR = tau_range(SHOWN)
 print("tau_V range:", XR)
-H = 2.8
+H = 2.65
 fig = plt.figure(figsize=(7.1, H))  # 7.1 in exactly (two columns)
 outer = fig.add_gridspec(1, len(SHOWN), left=0.03, right=0.998, top=0.886, bottom=0.203, wspace=0.1)
 for n, panel in enumerate(SHOWN):

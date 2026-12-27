@@ -2,7 +2,7 @@
 stacks (KC13), with contours at 68% and 95%.  The panels are log m0, beta_age, log(theta0/m0), log m_bc, log(theta_bc/m_bc)
 with m_bc the mean birth-cloud column, f_C at z~0 (filled) and at z~1 (hatched), and eta.  The star and the dotted lines show
 the smoothed maximum-likelihood fit, and the dashed lines show the posterior median.
-Reads laplace_dust/data/figdata/F2_joint_contours.json.
+Reads laplace_dust/data/figdata/F1_joint_contours.json.
 """
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -22,7 +22,7 @@ LABELS = {"log_m0": r"$\log m_0$", "beta": r"$\beta_{\rm age}$", "log_rel": r"$\
 plt.rcParams["hatch.color"] = HATCH_C
 plt.rcParams["hatch.linewidth"] = 0.6
 
-D = load_data("F2_joint_contours")
+D = load_data("F1_joint_contours")
 P = D["params"]
 N = len(P)
 COMBOS = {(p["row"], p["col"]): p["combos"] for p in D["pairs"]}
@@ -92,4 +92,4 @@ hs = [Patch(fc=FILL_C, alpha=0.45, ec=FILL_C, label=r"joint posterior; $f_{\rm C
       Line2D([], [], marker="*", ls="", color=INK, ms=7, label="best fit (dotted on the diagonal)"),
       Line2D([], [], color=INK, ls="--", lw=0.8, label="posterior median (diagonal)")]
 fig.legend(handles=hs, loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=FONT["legend"], frameon=False)
-save_fig_exact(fig, "F2_joint_contours")
+save_fig_exact(fig, "F1_joint_contours")
