@@ -13,7 +13,9 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python-version }}
-      - run: pip install -e ".[figures,dev]"
+      - run: pip install -e ".[figures,notebooks,dev]"
       - run: python -m pytest -q
       - run: sh figures/make_all.sh
-      - run: python notebooks/build_tutorial.py && jupyter nbconvert --to notebook --execute notebooks/01_laplace_dust_tutorial.ipynb --output executed.ipynb
+      - run: python notebooks/build_notebooks.py 01
+      - run: python notebooks/build_notebooks.py 02  # several minutes of sampling
+        if: matrix.python-version == '3.12'

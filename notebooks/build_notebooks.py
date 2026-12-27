@@ -1,6 +1,6 @@
 """Build the notebooks from cells_01.py, cells_02.py, ... (so that their content is reviewable as plain text).
 
-Run:  python3 build_notebooks.py 01        (writes and executes notebook 01; without a number, all of them)
+Run:  python3 build_notebooks.py 01        (writes and executes notebook 01; without a number, all of them; 03 needs CIGALE)
 
 In a cells file, "# %% [markdown]" starts a text cell and "# %%" a code cell; text lines are plain Markdown inside triple quotes.
 """
@@ -12,7 +12,8 @@ import nbformat
 from nbconvert.preprocessors import ExecutePreprocessor
 
 HERE = Path(__file__).resolve().parent
-NOTEBOOKS = {"cells_01.py": "01_from_extinction_to_sed.ipynb", "cells_02.py": "02_fit_a_spectrum_with_jax.ipynb"}
+NOTEBOOKS = {"cells_01.py": "01_from_extinction_to_sed.ipynb", "cells_02.py": "02_fit_a_spectrum_with_jax.ipynb",
+             "cells_03.py": "03_use_in_cigale.ipynb"}
 
 
 def cells(source):

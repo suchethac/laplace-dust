@@ -24,11 +24,14 @@ the version meant to be read.
 ```bash
 pip install laplace-dust              # needs only numpy
 pip install "laplace-dust[jax]"       # with JAX, for gradients and jit
-pip install "laplace-dust[figures]"   # with matplotlib, scipy and scienceplots, for the tutorial and the figures
+pip install "laplace-dust[notebooks]" # with what the notebooks need
 ```
 
-Start with [the tutorial notebook](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_laplace_dust_tutorial.ipynb),
-written for people who fit SEDs. It ends with a fit to mock photometry, compared with two common dust laws.
+Start with the notebooks:
+
+1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
+2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): constrain the dust parameters of one galaxy.
+
 An interactive explorer of the model is at https://suchethacooray.com/laplace-dust-explorer/ .
 
 ## Using the model in your SED code
@@ -128,7 +131,7 @@ laplace_dust/
   model.py      the model of the paper: DustParams, FIDUCIAL, m(t) and theta(t), the transmissions by age, the galaxy
                 attenuation curve
   data/         grain tables, the SSP table, the posterior draws, and PROVENANCE.md (where every number comes from)
-notebooks/      01_laplace_dust_tutorial.ipynb (built by build_tutorial.py)
+notebooks/      the two notebooks, built from cells_*.py by build_notebooks.py
 figures/        prep_* recompute a figure's data with this package; plot_* draw the figures from the shipped data;
                 make_all.sh runs everything; README.md says what each figure needs
 tests/          the numbers that pin the implementation to the paper, and the model against the paper's analysis code
@@ -137,7 +140,7 @@ tests/          the numbers that pin the implementation to the paper, and the mo
 
 ## Reproducing the figures and tables
 
-`sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, 17 of them are pixel-identical to the printed figures at 100 dpi, and Figures 8 and 9 differ in under 1% of pixels (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
