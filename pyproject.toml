@@ -19,11 +19,12 @@ classifiers = [
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
+plot = ["matplotlib>=3.7"]
 figures = ["matplotlib>=3.7", "scipy>=1.10", "scienceplots>=2.1"]
 ssp = ["h5py>=3.8"]
 jax = ["jax>=0.4.30"]
 notebooks = ["jupyter", "ipywidgets>=8", "matplotlib>=3.7", "scipy>=1.10", "jax>=0.4.30", "blackjax>=1.2", "corner>=2.2", "scienceplots>=2.1"]
-dev = ["pytest>=7", "jax>=0.4.30", "scipy>=1.10", "nbformat", "nbconvert", "jupyter", "ipykernel"]
+dev = ["pytest>=7", "matplotlib>=3.7", "jax>=0.4.30", "scipy>=1.10", "nbformat", "nbconvert", "jupyter", "ipykernel"]
 
 [project.urls]
 Repository = "https://github.com/suchethac/laplace-dust"

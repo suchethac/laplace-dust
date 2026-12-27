@@ -66,3 +66,57 @@ def test_general_functions_have_gradients():
                      (lambda f_u: ld.histogram(k, np.linspace(0, 3, 9), np.ones(8), f_u), 0.2)):
             exact = jax.jacfwd(f)(x)
             assert np.allclose(exact, (f(x + 1e-5) - f(x - 1e-5)) / 2e-5, atol=1e-7)
+
+
+def test_drawn_columns_match_the_transmission_of_every_geometry():
+    from laplace_dust.plotting import GEOMETRIES
+
+    k = np.array([0.3, 1.0, 3.0])
+    for name, g in GEOMETRIES.items():
+        tau = g.draw(np.random.default_rng(1), 400_000, **g.parameters)
+        assert np.isclose(tau.mean(), 1.0, atol=0.01), name
+        assert np.allclose(np.exp(-k[:, None] * tau).mean(axis=1), g.transmission(k, **g.parameters), atol=3e-3), name
+
+
+def test_plots():
+    matplotlib = pytest.importorskip("matplotlib")
+    matplotlib.use("Agg")
+    from laplace_dust.plotting import plot_geometry, plot_table1
+
+    fig = plot_table1()
+    assert len(fig.axes) == 24
+    A_V = [float(ax.get_legend().get_texts()[1].get_text().split("=")[1]) for ax in fig.axes[1::2]]
+    assert max(A_V) == A_V[0] == 1.09                         # at equal mean column the uniform screen has the largest A_V
+    assert len(plot_geometry("gamma", theta=2.0)) == 2
+    with pytest.raises(ValueError):
+        plot_geometry("gamma", tau0=2.0)
+    matplotlib.pyplot.close("all")
+
+
+def test_columns_by_age_matches_the_sum_over_particles():
+    rng = np.random.default_rng(3)
+    grid, ssp = ld.paper_grid(), ld.load_ssp()
+    index = rng.integers(20, 90, 20_000)                      # particles exactly at SSP ages; none at the youngest or oldest ones
+    tau, mass = rng.gamma(0.8, 1.0, index.size), rng.random(index.size)
+    edges, P, formed = ld.columns_by_age(ssp.age_yr[index], tau, mass, ssp.age_yr)
+    assert P.shape == (ssp.age_yr.size, edges.size - 1) and np.allclose(P.sum(axis=1), 1)
+    assert np.array_equal(P[0], P[20]) and np.array_equal(P[-1], P[89])
+    k = ld.extinction_curve(ld.load_wd01("MW"), grid.wavelength_A)
+    assert np.allclose(formed, np.bincount(index, weights=mass, minlength=ssp.age_yr.size))
+    direct = ((mass * np.exp(-k[:, None] * tau)) * ssp.L_lambda[index].T).sum(axis=1)
+    assert np.allclose(ld.galaxy_sed(k, ssp.age_yr, ssp.L_lambda, formed, ld.histogram(k, edges, P)), direct, rtol=1e-3)
+
+
+def test_own_grain_table():
+    wd01, wave = ld.load_wd01("MW"), ld.paper_grid().wavelength_A
+    ext, albedo, g = ld.mix(wd01)
+    own = ld.grain_table(1e4 * wd01["wavelength_um"][::-1], 7.0 * ext[::-1], albedo[::-1], g[::-1])
+    assert np.allclose(ld.effective_opacity(own, wave, eta=0.5), ld.effective_opacity(wd01, wave, eta=0.5), rtol=1e-12)
+    assert np.allclose(ld.absorption_opacity(own, wave, eta=0.5), ld.absorption_opacity(wd01, wave, eta=0.5), rtol=1e-12)
+    no_albedo = ld.grain_table(1e4 * wd01["wavelength_um"], ext)
+    assert np.allclose(ld.effective_opacity(no_albedo, wave, eta=0.5), ld.extinction_curve(wd01, wave), rtol=1e-12)
+    for bad in ({"albedo": 1.0}, {"extinction": -ext}, {"wavelength_A": 1e2 * wd01["wavelength_um"]}):
+        with pytest.raises(ValueError):
+            ld.grain_table(**{"wavelength_A": 1e4 * wd01["wavelength_um"], "extinction": ext, **bad})
+    with pytest.raises(ValueError):
+        ld.effective_opacity(own, wave, f_C=0.1)

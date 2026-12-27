@@ -178,5 +178,5 @@ def build():
     ssp_L = ssp_luminosity(xg, log_age_centers)  # (age, lambda) SSP luminosities
     Wl = mass_per_dex[:, None] * ssp_L  # the light of each age at each wavelength
     Agal = -2.5 * np.log10((Wl * Tl).sum(0) / Wl.sum(0))  # the galaxy attenuation curve
-    return dict(n=n, tau_d=tau_d, lt_p=lt_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=log_age_centers, lt_edges=log_age_edges,
+    return dict(n=n, tau_d=tau_d, lt_p=lt_p, tau_p=tau_p, x_p=x_p, y_p=y_p, mass_p=mass_p, lt_c=log_age_centers, lt_edges=log_age_edges,
                 tau_edges=tau_edges, P2=P2, kgrid=kgrid, Tk=Tk, xg=xg, kh=kh, Tl=Tl, Agal=Agal, Wl=Wl)

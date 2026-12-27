@@ -31,8 +31,36 @@ def load_wd01(name="MW"):
     return grains
 
 
+def grain_table(wavelength_A, extinction, albedo=None, g=None):
+    """Your own grain model, for use wherever load_wd01() is: its extinction and albedo on a wavelength grid [A].
+
+    The units of extinction do not matter, only its shape is used (kappa, a cross section, A_lambda / A_V, ...).  Without an
+    albedo the grains only absorb, so the scattering index has no effect.  g, the asymmetry parameter, is not used by the model.
+    """
+    lam, ext = np.asarray(wavelength_A, dtype=float), np.asarray(extinction, dtype=float)
+    albedo = np.broadcast_to(0.0 if albedo is None else np.asarray(albedo, dtype=float), lam.shape)
+    g = np.broadcast_to(0.0 if g is None else np.asarray(g, dtype=float), lam.shape)
+    if lam.ndim != 1 or ext.shape != lam.shape:
+        raise ValueError("wavelength_A and extinction must be 1-d arrays of the same length")
+    if not np.all(np.isfinite(lam) & np.isfinite(ext) & (lam > 0) & (ext > 0)):
+        raise ValueError("wavelengths and extinction must be finite and positive")
+    if not np.all((albedo >= 0) & (albedo < 1)):
+        raise ValueError("the albedo must be at least 0 and below 1")
+    order = np.argsort(lam)
+    if np.any(np.diff(lam[order]) == 0):
+        raise ValueError("a wavelength is repeated")
+    if not lam.min() <= V_BAND_A <= lam.max():
+        raise ValueError("the table must include 5500 A, where the opacity is normalized")
+    return {"wavelength_um": lam[order] / 1e4, "ext": ext[order], "sca": (ext * albedo)[order], "gsca": (ext * albedo * g)[order]}
+
+
 def mix(grains, f_C=1.0):
     """Sum the populations with the small carbonaceous grains scaled by f_C; return (ext, albedo, g) on the table grid."""
+    if "ext" in grains:  # a single mixture from grain_table
+        if namespace(f_C) is np and f_C != 1.0:
+            raise ValueError("f_C scales the small carbonaceous grains of the WD01 tables; leave it at 1 for your own grain table")
+        ext, sca = grains["ext"], grains["sca"]
+        return ext, sca / ext, grains["gsca"] / np.where(sca > 0, sca, 1.0)
     scale = {"small_carbonaceous": f_C, "graphite": 1.0, "silicate": 1.0}  # f_C = 1 is the WD01 MW abundance
     ext = sum(scale[c] * grains[c]["ext"] for c in COMPONENTS)  # total extinction per H
     sca = sum(scale[c] * grains[c]["sca"] for c in COMPONENTS)  # total scattering per H
