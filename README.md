@@ -250,6 +250,10 @@ These are the recommendations of the paper for one galaxy without a spectrum. Th
 - The prior on `eta` is flat from 0.1 to 1.6 when the inclination is unknown.
 - Photometry alone constrains none of the seven parameters well. `m0` stays free because it sets $A_V$, and the infrared luminosity is what constrains it best without a spectrum.
 - A spectrum with the Balmer lines constrains the other parameters too. `theta_rel` and `eta` need a resolution of about R = 1000.
+- Fixing parameters assumes that your galaxies are close to the paper's values. We tested this with CIGALE on mock galaxies with infrared data
+  (notebook 4). When the dust varied widely, the fit with `m0` and `eta` alone gave star formation rates too low by 0.14 dex on average, with error
+  bars that were too small. Freeing `beta_age`, `theta_rel` and `f_C` as well removed most of this. Do that if many of your galaxies have a poor
+  $\chi^2$, or if the error bars must include the unknown dust geometry.
 
 ## Use it in your own code
 
