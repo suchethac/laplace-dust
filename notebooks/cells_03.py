@@ -32,7 +32,7 @@ r"""
 A CIGALE module is one Python file. Copy `dustatt_laplace.py` from this repository next to the other modules.
 """
 # %%
-shutil.copy("../cigale/dustatt_laplace.py", Path(pcigale.__file__).parent / "sed_modules")
+shutil.copy("../sed_codes/dustatt_laplace.py", Path(pcigale.__file__).parent / "sed_modules")
 print("copied")
 # %% [markdown]
 r"""

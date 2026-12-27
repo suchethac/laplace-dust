@@ -31,6 +31,10 @@ Start with the notebooks:
 
 1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
 2. [Fit a spectrum with JAX and BlackJAX](https://github.com/suchethac/laplace-dust/blob/main/notebooks/02_fit_a_spectrum_with_jax.ipynb): constrain the dust parameters of one galaxy.
+3. [Use it in CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/03_use_in_cigale.ipynb): a CIGALE module, and fits of 40 mock galaxies with and without infrared data.
+4. [Use it in BAGPIPES](https://github.com/suchethac/laplace-dust/blob/main/notebooks/04_use_in_bagpipes.ipynb) and 5. [in Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/05_use_in_prospector.ipynb): the setup, up to the likelihood.
+
+The adapters for the three codes are single files in [`sed_codes/`](https://github.com/suchethac/laplace-dust/tree/main/sed_codes). None of them changes the code it plugs into.
 
 An interactive explorer of the model is at https://suchethacooray.com/laplace-dust-explorer/ .
 
@@ -131,7 +135,8 @@ laplace_dust/
   model.py      the model of the paper: DustParams, FIDUCIAL, m(t) and theta(t), the transmissions by age, the galaxy
                 attenuation curve
   data/         grain tables, the SSP table, the posterior draws, and PROVENANCE.md (where every number comes from)
-notebooks/      the two notebooks, built from cells_*.py by build_notebooks.py
+notebooks/      the notebooks, built from cells_*.py by build_notebooks.py
+sed_codes/      the model as a CIGALE module, a BAGPIPES dust type and a Prospector source
 figures/        prep_* recompute a figure's data with this package; plot_* draw the figures from the shipped data;
                 make_all.sh runs everything; README.md says what each figure needs
 tests/          the numbers that pin the implementation to the paper, and the model against the paper's analysis code

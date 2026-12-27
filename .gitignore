@@ -6,3 +6,7 @@ dist/
 .pytest_cache/
 .ipynb_checkpoints/
 figures/output/
+notebooks/filters/
+notebooks/pipes/
+notebooks/with_ir/
+notebooks/without_ir/
