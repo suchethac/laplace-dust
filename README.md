@@ -279,6 +279,9 @@ The tables of the paper map to the code as follows: the table of column distribu
 `laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `POSTERIOR` (medians and ranges) in
 `laplace_dust/model.py`. The joint inference behind the posterior is not rerun here.
 
+`figures/data/attenuation_curves.json` has the 36 published attenuation curves that the paper fits, with the reference, formula and
+wavelength range of each. Figure G2 draws eight of them (`figures/data/G2_lit.json`).
+
 ## Citing
 
 Please cite the paper and this repository (`CITATION.cff`). The grain tables derive from Weingartner & Draine (2001),
