@@ -47,14 +47,14 @@ L_ssp = np.array([np.interp(1e4 / wavelength, x_ssp, L) for L in ssp.L_lambda_sm
 L_halpha = halpha_luminosity(ssp)                                  # Halpha luminosity of each SSP, from its ionizing photons
 LINES = np.array([6563.0, 4861.0])                                 # Halpha, Hbeta [A]
 
-NAMES = ["log_mass", "log_tau", "log_m0", "beta_age", "log_theta_rel", "log_m_bc", "log_theta_bc", "f_C", "eta"]
+NAMES = ["log_mass", "log_tau", "log_m0", "beta_age", "log_theta_rel", "log_m_bc", "log_theta_bc_rel", "f_C", "eta"]
 
 
 def dust_params(q):
     '''The package's DustParams from the sampled parameters.'''
     return ld.FIDUCIAL.replace(
         m0=10 ** q["log_m0"], beta_age=q["beta_age"], theta_rel=10 ** q["log_theta_rel"], m_bc=10 ** q["log_m_bc"],
-        theta_bc_rel=10 ** (q["log_theta_bc"] - q["log_m_bc"]), f_C=q["f_C"], eta=q["eta"])
+        theta_bc_rel=10 ** q["log_theta_bc_rel"], f_C=q["f_C"], eta=q["eta"])
 
 
 def mass_formed(q):
@@ -84,9 +84,8 @@ We choose the true parameters, predict the data and add noise: S/N = 30 in each 
 The lines are fitted as two separate fluxes. In the plots they are added to the spectrum at R = 50, as an instrument would see them.
 """
 # %%
-fid = ld.FIDUCIAL
-truth = {"log_mass": 10.0, "log_tau": 9.6, "log_m0": np.log10(0.8), "beta_age": fid.beta_age, "log_theta_rel": np.log10(fid.theta_rel),
-         "log_m_bc": np.log10(fid.m_bc), "log_theta_bc": np.log10(fid.theta_bc), "f_C": 0.3, "eta": fid.eta}
+truth = {"log_mass": 10.0, "log_tau": 9.6, "log_m0": np.log10(0.8), "beta_age": 0.13, "log_theta_rel": np.log10(1.7),
+         "log_m_bc": np.log10(2.7), "log_theta_bc_rel": np.log10(0.7), "f_C": 0.3, "eta": 0.5}
 
 rng = np.random.default_rng(42)
 OBSERVABLES = {"spectrum": spectrum, "lines": line_luminosities}
@@ -131,10 +130,8 @@ print("Halpha/Hbeta =", round(data["lines"][0] / data["lines"][1], 2), "(2.86 wi
 r"""
 ## 2.3 Priors and posterior
 
-Each parameter has a broad prior, flat between two limits. The limits of the dust parameters are in `PRIOR_SUPPORT`. The one change is $\eta$, which is flat from 0.1 to 1.6, the range for one galaxy
-of unknown inclination. The amounts and widths of the dust are flat in the logarithm.
-
-The package also has the ranges that the paper fitted, in `POSTERIOR`. Do not use them as priors for one galaxy. They describe the average of many galaxies, not the spread between them.
+Each parameter has a flat prior between two limits. The limits of the dust parameters are in `RECOMMENDED_RANGES`, the ranges that the paper recommends for one galaxy. The amounts and
+widths of the dust are flat in the logarithm. The range of $\eta$, 0 to 1.6, is for a galaxy of unknown inclination.
 
 NUTS works best without hard edges, so each parameter is sampled as an unbounded
 number $u$ and mapped into its range with a sigmoid. The prior in terms of $u$ then includes the derivative of that map.
@@ -142,9 +139,8 @@ number $u$ and mapped into its range with a sigmoid. The prior in terms of $u$ t
 # %%
 limits = {"log_mass": (8.0, 12.0), "log_tau": (8.5, 10.5)}
 for name, key in {"log_m0": "m0", "beta_age": "beta_age", "log_theta_rel": "theta_rel", "log_m_bc": "m_bc",
-                  "log_theta_bc": "theta_bc", "f_C": "f_C", "eta": "eta"}.items():
-    limits[name] = ld.PRIOR_SUPPORT[key][1:]                       # the limits of the "log" parameters are already in log10
-limits["eta"] = (0.1, 1.6)                                         # one galaxy of unknown inclination
+                  "log_theta_bc_rel": "theta_bc_rel", "f_C": "f_C", "eta": "eta"}.items():
+    limits[name] = ld.RECOMMENDED_RANGES[key][1:]                  # the limits of the "log" parameters are already in log10
 low, high = np.array([limits[n] for n in NAMES]).T
 
 
@@ -205,7 +201,7 @@ def run_nuts(key, n_warmup=1000, n_samples=3000, n_chains=4):
     '''Posterior samples of u with shape (chain, sample, parameter), and the number of divergent steps.'''
     def one_chain(key, start):
         key_warmup, key_sample = jax.random.split(key)
-        warmup = blackjax.window_adaptation(blackjax.nuts, log_posterior_z, target_acceptance_rate=0.95)
+        warmup = blackjax.window_adaptation(blackjax.nuts, log_posterior_z, target_acceptance_rate=0.99)
         (state, tuned), _ = warmup.run(key_warmup, start, num_steps=n_warmup)
         step = blackjax.nuts(log_posterior_z, **tuned).step
 
@@ -237,7 +233,7 @@ Blue is the posterior, with 68% and 95% contours, and gray in the histograms is 
 the data say little about that parameter.
 """
 # %%
-LABELS = [r"$\log M$", r"$\log\tau$", r"$\log m_0$", r"$\beta_{\rm age}$", r"$\log\theta_0/m_0$", r"$\log m_{\rm bc}$", r"$\log\theta_{\rm bc}$", r"$f_{\rm C}$", r"$\eta$"]
+LABELS = [r"$\log M$", r"$\log\tau$", r"$\log m_0$", r"$\beta_{\rm age}$", r"$\log\theta_0/m_0$", r"$\log m_{\rm bc}$", r"$\log\theta_{\rm bc}/m_{\rm bc}$", r"$f_{\rm C}$", r"$\eta$"]
 ranges = [(9.6, 10.4), (9.0, 10.5)] + list(zip(low[2:], high[2:]))     # zoom in on the mass and tau only
 prior = rng.uniform(low, high, size=(20000, len(NAMES)))
 
@@ -250,33 +246,31 @@ for j, ax in enumerate(np.array(fig.axes).reshape(len(NAMES), -1).diagonal()):
 for ax in fig.axes:
     ax.tick_params(labelsize=9, which="major"); ax.minorticks_off()
 # %%
-print(f"{'':15s}{'truth':>8s}{'median':>9s}{'68% range':>19s}{'width / prior width':>22s}")
+print(f"{'':17s}{'truth':>8s}{'median':>9s}{'68% range':>19s}{'width / prior width':>22s}")
 for j, name in enumerate(NAMES):
     (a, m, b), (c, d) = np.percentile(samples[:, j], [16, 50, 84]), np.percentile(prior[:, j], [16, 84])
-    print(f"{name:15s}{truth[name]:8.2f}{m:9.2f}{a:10.2f} to {b:5.2f}{(b - a) / (d - c):22.2f}")
+    print(f"{name:17s}{truth[name]:8.2f}{m:9.2f}{a:10.2f} to {b:5.2f}{(b - a) / (d - c):22.2f}")
 # %% [markdown]
 r"""
-**Well measured:** the mass, the SFH timescale, the amount of diffuse dust $m_0$, and the bump strength $f_{\rm C}$. Their 68% ranges are 2 to 21% of the prior width.
+**Well measured:** the mass, the SFH timescale, the amount of diffuse dust $m_0$, and the bump strength $f_{\rm C}$. Their 68% ranges are 2 to 18% of the prior width.
 
-**Degenerate:** $\beta_{\rm age}$, $\theta_0/m_0$ and $\eta$ all change the UV slope, and the tilted contours show that they trade off against each other. One galaxy constrains a combination of them, not each one.
-To separate them the paper fits many galaxies together.
+**Degenerate:** $\beta_{\rm age}$, $\theta_0/m_0$, $m_{\rm bc}$ and $\eta$ trade off against each other, as the tilted and curved contours show. All four change the UV light that escapes. One galaxy constrains a combination of them, not each one:
+their 68% ranges are 48 to 82% of the prior width.
 
-**Not measured:** $m_{\rm bc}$ and $\theta_{\rm bc}$ have 68% ranges close to those of their priors, even with Hα and Hβ. The data exclude only the largest $m_{\rm bc}$. Do not report values like these as measurements.
+**Not measured:** $\theta_{\rm bc}/m_{\rm bc}$ has a 68% range close to that of its prior (88%), even with Hα and Hβ. Do not report the median of a parameter like this as a measurement. It depends on the prior.
 
-**The priors shift some medians.** Birth clouds and a steep age slope both put more dust in front of young stars, and the data can hardly tell them apart. This is the L-shaped contour
-of $\beta_{\rm age}$ and $m_{\rm bc}$. The best fit is close to the truth, but the prior on $\log m_{\rm bc}$ gives most of its range to birth clouds with little dust. So most samples have less birth-cloud dust than the truth and a steeper slope:
-the median $\beta_{\rm age}$ is 0.25 and the truth is 0.13. We repeated the fit with ten other noise realizations. On average over all eleven, the median was too high by 2.9 times the error (half the 68% range) for $\beta_{\rm age}$,
-1.8 for $\log m_0$ and 1.6 for $\log\theta_0/m_0$, and too low by 0.9 for $\log m_{\rm bc}$. The mass was not shifted (0.1). The posteriors have long tails toward the truth, and for each parameter the 95% range contained it in at least 9 of the 11 fits.
-For parameters like these, report the 95% range or the full posterior, not the median and its error.
+**The priors shift some medians.** A larger $\beta_{\rm age}$ and a larger $m_{\rm bc}$ both put more dust in front of young stars, and the data can hardly tell them apart. We repeated the fit with ten other noise realizations. On average over all eleven,
+the median was too high by 0.5 times the error (half the 68% range) for $\beta_{\rm age}$ and by 0.4 for $\log m_0$, $\log\theta_0/m_0$ and $f_{\rm C}$, and too low by 0.3 for $\log m_{\rm bc}$. The mass was not shifted (0.1).
+The 95% range of every parameter contained the truth in all eleven fits.
 
-It is still right to keep the unconstrained parameters free. Their uncertainty then enters the error bars of the quantities you want, such as those in the next section.
+It is right to keep the unconstrained parameters free. Their uncertainty then enters the error bars of the quantities you want, such as those in the next section.
 """
 # %% [markdown]
 r"""
 ## 2.7 What the fit tells you about the galaxy
 
 Quantities such as $A_V$, the attenuation curve and the star formation rate are computed from the samples. They depend on the priors less than the dust parameters do. In the eleven fits, the
-median was too high by 0.07 mag for $A_V$ and by 0.05 dex for the star formation rate on average, which is 0.9 and 0.8 times the error.
+median was too high by 0.01 mag for $A_V$ and by 0.01 dex for the star formation rate on average, which is 0.1 times the error for both.
 """
 # %%
 i_V = np.argmin(abs(wavelength - 5500))
@@ -333,6 +327,6 @@ r"""
 - Redshift the model wavelengths, and convolve the model to the resolution of your spectrum.
 - Replace `L_ssp` with SSPs at the resolution, metallicity and wavelength range you need. The dust functions work at any wavelength from 0.1 to 3 µm.
 - The mock was made with the same model that fits it. With real data the errors on the stellar spectra and on the SFH matter as well.
-- The values of the paper are defaults, not priors. With photometry alone, you can fix the parameters that the data do not measure at those values, which is cheaper, or keep them free with broad priors.
-- Do not use the fitted ranges of the paper (`POSTERIOR`, `load_posterior()`) as priors. They describe the average of many galaxies, not the spread between them.
+- The default values in `FIDUCIAL` are starting values, not measurements. Use flat priors over `RECOMMENDED_RANGES`, also for parameters that your data do not constrain.
+- `PRIOR_SUPPORT`, `POSTERIOR` and `load_posterior()` belong to the paper's fit to galaxy populations. Use them only to reproduce the paper, not as priors for one galaxy.
 """
