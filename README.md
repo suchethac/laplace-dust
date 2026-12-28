@@ -168,8 +168,10 @@ shown below. They need version 0.2 or later of the package.
    ```ini
    [[dustatt_laplace]]
      m0 = 0.1, 0.2, 0.4, 0.8, 1.6
-     eta = 0.1, 0.5, 0.9, 1.3
-     m_bc = 1.0, 3.0, 9.0
+     eta = 0.2, 0.6, 1.0, 1.4
+     beta_age = 0.05, 0.15, 0.25
+     theta_rel = 0.8, 1.8, 4.0
+     f_C = 0.2, 0.5, 0.8
    ```
 
 4. Run `pcigale run` as usual. $A_V$ is in the results as `bayes.attenuation.generic.bessell.V`.
@@ -203,7 +205,10 @@ any BAGPIPES parameter:
 ```python
 dust = {"type": "Laplace",
         "m0": (0.01, 10.0), "m0_prior": "log_10",
-        "eta": (0.0, 1.6)}
+        "eta": (0.0, 1.6),
+        "beta_age": (0.0, 0.3),
+        "theta_rel": (0.6, 5.5), "theta_rel_prior": "log_10",
+        "f_C": (0.0, 1.0)}
 ```
 
 A nebular escape fraction above zero (`fesc`) is not supported.
