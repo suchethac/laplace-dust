@@ -55,7 +55,7 @@ It has seven parameters. The ranges are those that the paper recommends for one 
 | `beta_age` | age slope of the diffuse columns | 0 to 0.3 | 0.05, 0.15, 0.25 |
 | `theta_rel` | width of the young stars' diffuse columns | 0.6 to 5.5 | 0.87, 1.8, 3.8 |
 | `f_C` | strength of the 2175 Å bump | 0 to 1 | 0.05, 0.35, 0.65, 0.95 |
-| `m_bc` | amount of dust in the birth clouds | 0.9 to 14 | held at the default without Balmer lines, else 1.4, 3.5, 9 |
+| `m_bc` | amount of dust in the birth clouds | 0.4 to 14 | held at the default without Balmer lines, else 0.7, 2.4, 7.7 |
 | `theta_bc_rel` | width of the birth-cloud columns | 0.3 to 1.9 | held at the default without Balmer lines, else 0.48, 1.2 |
 
 A grid is a prior: CIGALE gives every value of the list the same weight. The paper recommends flat priors over these ranges, in the logarithm for `m0`, `theta_rel`, `m_bc` and `theta_bc_rel`. Apart from `m0`, the values above are spread evenly over each range in that sense.
@@ -149,7 +149,7 @@ for folder in RUNS:
     modules["bc03"]["imf"] = 1
     modules["dustatt_laplace"]["m0"] = [0.10, 0.14, 0.18, 0.22, 0.27, 0.33, 0.40, 0.48, 0.58, 0.70, 0.85, 1.0, 1.2, 1.45, 1.75, 2.1, 2.5]
     modules["dustatt_laplace"]["eta"] = [0.0, 0.4, 0.8, 1.2, 1.6]
-    modules["dustatt_laplace"]["m_bc"] = [1.4, 3.5, 9.0]
+    modules["dustatt_laplace"]["m_bc"] = [0.7, 2.4, 7.7]
     modules["dale2014"]["alpha"] = [1.5, 2.0, 2.5]
     ini["analysis_params"]["variables"] = ["stellar.m_star", "sfh.sfr100Myrs", "attenuation.generic.bessell.V", "attenuation.m0", "attenuation.eta", "attenuation.m_bc"]
     ini["analysis_params"]["bands"] = BANDS                            # also predict the infrared fluxes in the fit without them
@@ -322,12 +322,12 @@ axes[0, 0].legend(); plt.tight_layout()
 print("* without the infrared bands. Masses and SFRs are in dex.")
 # %% [markdown]
 r"""
-**Bias.** The mass, the SFR and $A_V$ are recovered with almost no bias, with or without the infrared: the mean offset is less than 0.02 dex in mass and SFR and about 0.03 mag or less in $A_V$. `m0` is too low by 0.05 with the infrared and by 0.02 without it.
+**Bias.** The mass, the SFR and $A_V$ are recovered with almost no bias, with or without the infrared: the mean offset is less than 0.02 dex in mass and SFR and about 0.03 mag or less in $A_V$. `m0` is too low by 0.03 with the infrared and by 0.01 without it.
 
 **Precision.** This is what the infrared adds. It measures the energy that the dust absorbed, and the error bars on the SFR, $A_V$ and $m_0$ become about two to four times smaller.
 
 **What photometry cannot measure.** $m_{\rm bc}$ returns values near the middle of the grid, whatever its true value, and the infrared does not help. You can fix it at the default in fits to photometry.
-This also saves a factor of three in the number of models. $\eta$ follows the true values, but its error bars are wide, about half the standard deviation of the grid values. This holds when the other dust parameters are known, as they are here.
+This also saves a factor of three in the number of models. $\eta$ follows the true values, but its error bars are wide, about half to two thirds of the standard deviation of the grid values. This holds when the other dust parameters are known, as they are here.
 
 **Error bars and the grid.** With the infrared, the scatter of the SFR is somewhat larger than the error bars. The data are then so precise that few models of the grid fit, so use closely spaced values of `tau_main` and `m0` when you
 have infrared data.
@@ -376,7 +376,7 @@ The fits with five and seven free parameters use coarse grids. The fit with two 
 """
 # %%
 GRID = {"m0": [0.10, 0.15, 0.21, 0.28, 0.37, 0.48, 0.62, 0.80, 1.05, 1.4, 1.85, 2.5], "eta": [0.2, 0.6, 1.0, 1.4], "beta_age": [0.05, 0.15, 0.25], "theta_rel": [0.87, 1.8, 3.8],
-        "f_C": [0.05, 0.35, 0.65, 0.95], "m_bc": [1.8, 7.0], "theta_bc_rel": [0.48, 1.2]}
+        "f_C": [0.05, 0.35, 0.65, 0.95], "m_bc": [1.0, 5.8], "theta_bc_rel": [0.48, 1.2]}
 FREE = {"two_free": DUST[:2], "five_free": DUST[:5], "seven_free": DUST}
 for folder, free in FREE.items():
     Path(folder).mkdir(exist_ok=True)
@@ -435,15 +435,15 @@ axes[0].legend(loc="lower right");
 # %% [markdown]
 r"""
 **What photometry measures.** Only `m0` has an error bar smaller than half the width of its prior, in agreement with the forecast of the paper. The other ratios are not the same numbers, because the forecast uses wider priors for `m0`,
-`theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.98 here and 0.86 and 0.83 in the paper: the data say little about them.
+`theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.97 and 0.99 here and 0.86 and 0.83 in the paper: the data say little about them.
 
-**Two free parameters.** For the joint-fit set, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.12 dex on average with a scatter
+**Two free parameters.** For the joint-fit set, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
 of 0.20 dex, and the error bar of 0.04 dex does not show the problem. The $\chi^2$ is a partial warning: 9 of the 40 galaxies have a best reduced $\chi^2$ above 1, against 3 of 40 in the joint-fit set.
 
-**Five or seven.** In the wide set, five free parameters reduce the offset of the SFR to 0.02 dex, and the scatter then matches the error bar (0.06 dex for both). Seven give the same result with four times as many models, so freeing the birth clouds gains nothing here.
+**Five or seven.** In the wide set, five free parameters reduce the offset of the SFR to 0.02 dex, and the scatter then matches the error bar (about 0.06 dex for both). Seven give the same result with four times as many models, so freeing the birth clouds gains nothing here.
 The mock galaxies and the fits share the dust model, the form of the SFH and the metallicity, which favors these two fits.
 
-**More galaxies.** The paper makes this test with 150 wide mock galaxies. It finds an offset of $-0.18$ dex and a scatter of 0.29 dex with two free parameters, and $-0.02$ and 0.06 dex with five. The numbers for two free parameters depend on a few galaxies with large errors, so a set of 40 gives them only roughly.
+**More galaxies.** The paper makes this test with 150 wide mock galaxies. It finds an offset of $-0.17$ dex and a scatter of 0.29 dex with two free parameters, and $-0.02$ and 0.06 dex with five. The numbers for two free parameters depend on a few galaxies with large errors, so a set of 40 gives them only roughly.
 
 **Recommendation.** Always free `m0`. Free `eta`, `beta_age`, `theta_rel` and `f_C` too, with three or four values each. Hold `m_bc` and `theta_bc_rel` at the defaults unless you have Balmer lines. Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies
 whose dust differs from the defaults, and the $\chi^2$ does not always show it. Freeing a parameter does not mean that you can measure it. The mean of `beta_age`, `theta_rel` or `f_C` depends on the grid, so do not read it as a measurement.

@@ -263,9 +263,9 @@ res.set(ylim=(-3.5, 3.5), yticks=[-2, 0, 2], xlabel=r"observed wavelength [$\mu$
 r"""
 All six starts end at the same value. The fit recovers the stellar mass to 0.01 dex and `m0` to 0.01, and $A_V$ is 0.72 instead of 0.66 mag. The metallicity is 0.15 dex too low. The best fit follows the noise in the data, so its $\chi^2$ is lower than that of the true parameters.
 
-The other dust parameters are not measured by these bands. `beta_age` and `theta_rel` sit at their lower limits. `f_C` is 0.16 instead of 0.30 and `eta` 0.31 instead of 0.50. Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR.
+The other dust parameters are not measured by these bands. `beta_age` and `theta_rel` sit at their lower limits. `f_C` is 0.17 instead of 0.30 and `eta` 0.32 instead of 0.50. Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR.
 
-The prior on the SFR ratios matters here. Without it the search moves to $\chi^2=2.3$ with ratios of about 3 and $-3$, which means almost no star formation between 0.1 and 1 Gyr ago. It stops after 100 steps (`max_nfev`), because $\chi^2$ is nearly flat there. `m0` falls to 0.20, $A_V$ to 0.34 mag, and `eta` moves to its upper limit.
+The prior on the SFR ratios matters here. Without it the search moves to $\chi^2=2.3$ with ratios of about 3 and $-3$, which means almost no star formation between 0.1 and 1 Gyr ago. It stops after 100 steps (`max_nfev`), because $\chi^2$ is nearly flat there. `m0` falls to 0.21, $A_V$ to 0.34 mag, and `eta` moves to its upper limit.
 These bands cannot separate the dust from the star formation history on their own, so state the priors when you report dust parameters.
 
 A best fit has no error bars. To get them, run the sampler line of Section 6.6 (not run here).

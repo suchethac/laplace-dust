@@ -174,6 +174,8 @@ shown below. They need version 0.2 or later of the package.
      f_C = 0.2, 0.5, 0.8
    ```
 
+   Give the star formation history a grid of values too, because `genconf` writes a single value for its parameters.
+
 4. Run `pcigale run` as usual. $A_V$ is in the results as `bayes.attenuation.generic.bessell.V`.
 
 It needs the `bc03` stellar populations.
@@ -199,7 +201,7 @@ model = pipes.model_galaxy(model_components, spec_wavs=np.arange(1200.0, 20000.0
 print(model.dust_atten.A_V)
 ```
 
-Dust parameters that you leave out take the paper's fiducial values. There is no `Av` to set. To fit a parameter, give its limits as for
+Dust parameters that you leave out take the default values. There is no `Av` to set. To fit a parameter, give its limits as for
 any BAGPIPES parameter:
 
 ```python

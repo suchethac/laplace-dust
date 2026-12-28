@@ -277,11 +277,11 @@ res.set(ylim=(-3.5, 3.5), yticks=(-2, 0, 2), xlabel=r"observed wavelength [$\mu$
 print(f"sum of the squared residuals = {np.sum(residual**2):.2f}")
 # %% [markdown]
 r"""
-The best fit has $\chi^2=3.8$ for 16 bands and nine free parameters. The true values give 5.9, so the search did not stop at a worse point.
+The best fit has $\chi^2=3.7$ for 16 bands and nine free parameters. The true values give 5.9, so the search did not stop at a worse point.
 
-`m0` is close to its true value: 0.76 instead of 0.80. The other dust parameters are not measured by these bands. `beta_age` sits at its lower limit and `eta` at its upper limit, and `theta_rel` is 3.4 instead of 2.0.
-Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR and the mass. The SFR is 5.5 instead of 6.7 M$_\odot$/yr, the mass formed is 0.12 dex too high and $A_V$ is 0.68 instead of 0.81 mag.
-The metallicity and the age are too high as well: 1.5 times solar instead of 1.0, and 7.1 instead of 5.0 Gyr.
+`m0` is close to its true value: 0.77 instead of 0.80. The other dust parameters are not measured by these bands. `beta_age` sits at its lower limit and `eta` at its upper limit, and `theta_rel` is 3.4 instead of 2.0.
+Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR and the mass. The SFR is 5.5 instead of 6.7 M$_\odot$/yr, the mass formed is 0.12 dex too high and $A_V$ is 0.67 instead of 0.80 mag.
+The metallicity and the age are too high as well: 1.5 times solar instead of 1.0, and 7.0 instead of 5.0 Gyr.
 
 A best fit has no error bars, and here it needs them. For those run `fit.fit`, which is the nested sampling of BAGPIPES. It takes many thousands of likelihood calls, so we do not run it here:
 """
@@ -293,7 +293,7 @@ After that, `best_fit.posterior` works as for any BAGPIPES model. Its `dust_curv
 
 ## Limits
 
-- **Age bins.** The transmission is taken at the center of each BAGPIPES age bin (0.1 dex wide). Compared with an average over a constant SFR inside the bin, this changes the transmission by about 1% or less, except in the first bin (0 to 1.1 Myr), where it is about 18% at 1500 Å for the default parameters.
+- **Age bins.** The transmission is taken at the center of each BAGPIPES age bin (0.1 dex wide). Compared with an average over a constant SFR inside the bin, this changes the transmission by about 1% or less, except in the first bin (0 to 1.1 Myr), where it is about 16% at 1500 Å for the default parameters.
 - **Metallicity.** The transmission does not depend on the stellar metallicity. The dust grains are one Milky Way mix, with `f_C` setting the small carbon grains.
 - **Wavelengths.** The grain opacities cover 1000 Å to 3 µm. The adapter holds the 1000 Å value down to 912 Å, continues a power law beyond 3 µm, and does not attenuate the Lyman continuum.
 - **Not supported:** escape fraction (`fesc` > 0) and the PyTorch/pocoMC sampler of BAGPIPES, which has its own model code.
