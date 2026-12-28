@@ -203,7 +203,7 @@ any BAGPIPES parameter:
 ```python
 dust = {"type": "Laplace",
         "m0": (0.01, 10.0), "m0_prior": "log_10",
-        "eta": (0.1, 1.6)}
+        "eta": (0.0, 1.6)}
 ```
 
 A nebular escape fraction above zero (`fesc`) is not supported.
