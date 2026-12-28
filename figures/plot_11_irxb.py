@@ -20,7 +20,7 @@ LEG = dict(loc="upper left", frameon=True, facecolor="white", edgecolor="none", 
            labelspacing=0.25, borderpad=0.3, handletextpad=0.4, borderaxespad=0.3)
 
 style(size=FONT["label"], lw=1.2)
-d = load_data("10_irxb")
+d = load_data("11_irxb")
 
 
 def band(ax, x, y1, y2, n1, n2, sty, label, hatch=None):
@@ -86,4 +86,4 @@ for a, xl in ((a1, r"$\beta_\mathrm{GLX}$ (GALEX FUV$-$NUV)"), (a2, r"$\beta_\ma
 for a in (a1, a2):
     a.set_ylabel(r"IRX $= L_\mathrm{IR}/L_\mathrm{FUV}$")
 fig.tight_layout(pad=0.3, h_pad=0.5)
-save_fig_exact(fig, "10_irxb")
+save_fig_exact(fig, "11_irxb")

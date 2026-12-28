@@ -12,7 +12,7 @@ figstyle.use()
 plt.rcParams.update({"font.size": FONT["tick"], "axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"],
                      "ytick.labelsize": FONT["tick"], "legend.fontsize": FONT["legend"],
                      "lines.linewidth": 1.1, "axes.linewidth": 0.6, "hatch.linewidth": 0.4})
-G = load_data("G1_n18pop")
+G = load_data("10_n18pop")
 lam = np.asarray(G["lam"]) / 1e4  # um
 xq = np.asarray(G["wavelength_um_inv"])  # 1/um
 N18_X0 = 1e4 / 3000.0  # 1/um: the normalization point
@@ -57,4 +57,4 @@ ax.text(0.97, 0.45, r"$f_{\rm C} = 1$ (WD01 MW, as N18)", transform=ax.transAxes
 ax.legend(handles, labels, handler_map={tuple: HandlerTuple(ndivide=None)}, loc="upper right", frameon=True, facecolor="white",
           edgecolor="none", framealpha=0.9, handlelength=1.4, handletextpad=0.4, borderaxespad=0.2)
 fig.tight_layout(pad=0.3)
-save_fig_exact(fig, "G1_n18pop")
+save_fig_exact(fig, "10_n18pop")

@@ -7,7 +7,7 @@ from common import FONT, PALETTE, grid, load_data, panel_letter, save_fig_exact,
 style(size=FONT["label"], lw=1.2, legend=FONT["legend"], legend_boost=0.0)  # every text at least 10 pt
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "axes.titlesize": FONT["title"]})
-DB = load_data("F3_scatter_logS")["fig_sfh"]
+DB = load_data("F2_scatter_logS")["fig_sfh"]
 # the series: colour, line style and marker differ, and their lightness is ordered for greyscale
 SCAT = [("a", "SFHs alone", PALETTE["model"], "--", "s"),
         ("c", "with galaxy-to-galaxy scatter", PALETTE["model"], "-", "o"),
@@ -39,4 +39,4 @@ ax.legend(handles, labels, loc="upper right", **LEG)
 for t in list(ax.texts):  # a single panel carries no letter
     if t.get_text() in ("(a)", "(b)"):
         t.remove()
-save_fig_exact(fig, "F3_scatter_logS")
+save_fig_exact(fig, "F2_scatter_logS")
