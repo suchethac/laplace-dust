@@ -45,13 +45,12 @@ RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log"
     "eta": ("linear", 0.0, 1.6),  # for unknown inclination; see scattering_index for a known one
 }
 
-PRIOR_SUPPORT = {  # the flat priors of the paper's joint fit to galaxy populations; for one galaxy use RECOMMENDED_RANGES
+PRIOR_SUPPORT = {  # the priors of the paper's main fit to galaxy populations; for one galaxy use RECOMMENDED_RANGES
     "m0": ("log", -2.0, 1.0),  # diffuse column at 1 Gyr
-    "beta_age": ("linear", 0.0, 0.3),  # age slope of the diffuse column
+    "beta_age": ("gaussian", 0.05, 0.075, 0.0, 0.3),  # mean, standard deviation, limits; from the TNG50 images
     "theta_rel": ("log", -0.6, 0.9),  # relative width theta0 / m0 of the youngest stars
     "m_bc": ("log", -2.5, 1.5),  # mean birth-cloud column of the youngest stars
     "theta_bc": ("log", -2.0, 2.0),  # birth-cloud clump depth itself (absolute V-band optical depth)
-    "f_C": ("linear", 0.0, 1.0),  # small carbonaceous grains relative to the MW, at both epochs
     "eta": ("linear", 0.0, 1.0),  # scattering index of the effective opacity
 }
 
@@ -103,26 +102,26 @@ class DustParams:
 
 
 FIDUCIAL = DustParams()  # the default values
-# The point at which the paper draws its figures, from its fit to galaxy populations; FIDUCIAL in versions before 0.1.2.
+# The paper's comparison fit to galaxy populations, with f_C free at each epoch and a flat prior on beta_age; FIDUCIAL in versions before 0.1.2.
 JOINT_FIT = DustParams(m0=0.50, beta_age=0.13, theta_rel=1.7, m_bc=2.7, theta_bc_rel=0.70, f_C=0.037, eta=0.50)
-FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in the joint fit
+FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in that fit
 
 # The paper's fit to galaxy populations, for reproducing its figures; not a prior for single galaxies.
-POSTERIOR = {  # name -> (median, 16%, 84%), unrounded from the summary of 8250 draws
-    "m0": (0.498788, 0.417689, 0.581382),  # column at 1 Gyr
-    "beta_age": (0.127304, 0.046672, 0.203830),  # age slope of the diffuse column
-    "theta_rel": (1.656375, 1.065868, 2.536815),  # theta0 / m0
-    "m_bc": (2.692888, 0.895368, 4.575132),  # birth-cloud column of the youngest stars
-    "theta_bc_rel": (0.649874, 0.351247, 0.831151),  # theta_bc / m_bc
-    "sigma_bc": (0.436180, 0.342115, 0.555523),  # scatter of log10 m_bc
-    "f_C": (0.036693, 0.010607, 0.084010),  # small carbonaceous grains at z ~ 0
-    "f_C_z1": (0.425745, 0.390977, 0.460994),  # the same at z ~ 1
-    "eta": (0.501370, 0.393368, 0.621513),  # scattering index
+POSTERIOR = {  # name -> (median, 16%, 84%), unrounded, of the paper's main fit; f_C is fixed at 0.5 and s_old at 0.05 in it
+    "m0": (0.433829, 0.361591, 0.517448),  # column at 1 Gyr
+    "beta_age": (0.042776, 0.011755, 0.107795),  # age slope of the diffuse column
+    "theta_rel": (1.241285, 1.006576, 1.745675),  # theta0 / m0
+    "m_bc": (5.247439, 3.721472, 6.329904),  # birth-cloud column of the youngest stars
+    "theta_bc_rel": (0.733582, 0.635410, 0.845691),  # theta_bc / m_bc
+    "sigma_bc": (0.418911, 0.349014, 0.497137),  # scatter of log10 m_bc
+    "eta": (0.619162, 0.490089, 0.730723),  # scattering index
 }
 
 
 def load_posterior():
     """The 2000 shipped draws of the joint inference, float32: one array per name of POSTERIOR (see data/PROVENANCE.md).
+
+    The arrays f_C and f_C_z1 are constant at 0.5: the fit holds f_C fixed, so they are not a constraint.
 
     They reproduce the paper's figures.  Do not use them as priors for single galaxies.
     """

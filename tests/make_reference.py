@@ -28,16 +28,19 @@ assert T.DECOUPLED and not T.TIED and T.BC_FC is None and T.NODES is None and T.
 assert T.T_BC == 1e7 and K.POP is None and rpar.MODE == "sold_u", "analysis switches differ from the final model"
 
 
+EDGES = {**PRIOR_SUPPORT, "f_C": ("linear", 0.0, 1.0)}  # f_C is fixed in the main fit
+
+
 def edge_values(name):
     """The two prior edges of one free parameter, in the package's units (log-uniform priors are given in log10)."""
-    kind, lo, hi = PRIOR_SUPPORT[name]
+    kind, *_, lo, hi = EDGES[name]
     return [10.0 ** lo, 10.0 ** hi] if kind == "log" else [lo, hi]
 
 
 def prior_edge_sets():
     """JOINT_FIT with each free parameter at each prior edge; theta_bc is absolute, so the relative width follows m_bc."""
     sets = []
-    for name in PRIOR_SUPPORT:
+    for name in EDGES:
         for v in edge_values(name):
             if name == "theta_bc":
                 sets.append(JOINT_FIT.replace(theta_bc_rel=v / JOINT_FIT.m_bc))

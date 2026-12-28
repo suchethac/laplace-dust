@@ -339,7 +339,7 @@ The mock galaxies were made with the same model that fits them, so these numbers
 A cheap fit frees only `m0` and `eta` and holds the other five parameters at their defaults. What does this cost if real galaxies differ in the other five? Here are two new sets of 40 mock galaxies in which all seven parameters vary.
 In both, `m0` is drawn from 0.2 to 2 and `eta` from 0.1 to 1.6. The other five differ:
 
-- **joint fit:** drawn from the posterior of the paper's joint fit to galaxy populations (`load_posterior`), and `m_bc` also has its scatter between galaxies. The medians of that fit (`laplace_dust.POSTERIOR`) are not the default values.
+- **joint fit:** drawn from the posterior of the paper's main fit to galaxy populations (`load_posterior`), and `m_bc` also has its scatter between galaxies. The medians of that fit (`laplace_dust.POSTERIOR`) are close to the default values, and `f_C` is 0.5 for all galaxies, as in that fit.
 - **wide:** drawn from 0 to 0.3 for `beta_age`, 0.5 to 5 for `theta_rel`, 0 to 0.6 for `f_C`, 1 to 10 for `m_bc` and 0.2 to 1.2 for `theta_bc_rel`.
 
 Both sets have the infrared bands. Each galaxy is fitted three times: with two, five (all except the two of the birth clouds), and seven free dust parameters.
@@ -437,8 +437,8 @@ r"""
 **What photometry measures.** Only `m0` has an error bar smaller than half the width of its prior, in agreement with the forecast of the paper. The other ratios are not the same numbers, because the forecast uses wider priors for `m0`,
 `theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.97 and 0.99 here and 0.86 and 0.83 in the paper: the data say little about them.
 
-**Two free parameters.** For the joint-fit set, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
-of 0.20 dex, and the error bar of 0.04 dex does not show the problem. The $\chi^2$ is a partial warning: 9 of the 40 galaxies have a best reduced $\chi^2$ above 1, against 3 of 40 in the joint-fit set.
+**Two free parameters.** For the joint-fit set, whose galaxies are close to the held values, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
+of 0.20 dex, and the error bar of 0.04 dex does not show the problem. The $\chi^2$ is a partial warning: 9 of the 40 galaxies have a best reduced $\chi^2$ above 1, against 1 of 40 in the joint-fit set.
 
 **Five or seven.** In the wide set, five free parameters reduce the offset of the SFR to 0.02 dex, and the scatter then matches the error bar (about 0.06 dex for both). Seven give the same result with four times as many models, so freeing the birth clouds gains nothing here.
 The mock galaxies and the fits share the dust model, the form of the SFH and the metallicity, which favors these two fits.

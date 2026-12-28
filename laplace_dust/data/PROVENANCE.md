@@ -50,13 +50,11 @@ The full grid was built with FSPS (https://github.com/cconroy20/fsps) through py
 
 ## Posterior draws (`posterior/`)
 
-`draws.npz`: 2000 draws of the nine free parameters of the joint inference of the final model (float32; names as in
-`POSTERIOR`, physical values). The chains are the four NUTS chains `chain0`-`chain3.npz` of the paper's joint inference of the final model
-(8250 post-warmup draws, no divergences); the 2000 are drawn without replacement from the combined 8250 with `numpy.random.default_rng(20261227)`. The sampled coordinates are log10 m0, sig_A
-(= sigma_bc), log10(theta0/m0), log10 m_bc, f_C at z ~ 1 and z ~ 0, log10 theta_bc, beta and eta; the draws convert them to the
-package's names. `POSTERIOR` holds the medians and 16% and 84% values of the run's `summary.json`, unrounded (the medians
-are 10^ of the summary's log values). The medians of the shipped draws reproduce `POSTERIOR` to the paper's table precision
-(tested in `tests/test_paper_numbers.py`). Cite the paper when you use them.
+`draws.npz`: 2000 draws of the paper's main fit to galaxy populations at both epochs (float32; names as in `POSTERIOR`, physical
+values). The fit holds `f_C` at 0.5 and `s_old` at 0.05, does not use the bump strengths at z ~ 0, and has a prior on `beta_age` from the TNG50
+images (Gaussian, mean 0.05, standard deviation 0.075, between 0 and 0.3). The arrays `f_C` and `f_C_z1` are constant at 0.5. The posterior was sampled with importance sampling
+(20000 draws, effective sample size 9880); 1993 of the 2000 draws are different from each other. `POSTERIOR` holds the medians and the 16% and 84% values of the
+full sample. The medians of the shipped draws agree with them to 0.05 of the error (tested in `tests/test_paper_numbers.py`). Cite the paper when you use them.
 
 ## Figure data (`figures/data/`)
 
