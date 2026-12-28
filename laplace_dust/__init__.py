@@ -11,8 +11,7 @@ The formulation, for any star-dust geometry:
 The Laplace dust model is the fiducial choice of P(tau_V | t), for fitting SEDs: two independent gamma layers per stellar
 age, the diffuse dust and the birth clouds, each with a closed form.
 
-This package is the readable reference implementation that accompanies the paper; the production implementation for
-SED inference is in the tengri code (Cooray, in preparation).
+This package accompanies the paper.
 """
 
 __version__ = "0.2.0"

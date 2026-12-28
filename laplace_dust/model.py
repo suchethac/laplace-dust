@@ -38,7 +38,7 @@ RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log"
     "m0": ("log", -2.0, 1.0),  # 0.01 to 10
     "beta_age": ("linear", 0.0, 0.3),
     "theta_rel": ("log", math.log10(0.6), math.log10(5.5)),
-    "m_bc": ("log", math.log10(0.9), math.log10(14.0)),
+    "m_bc": ("log", math.log10(0.4), math.log10(14.0)),
     "theta_bc_rel": ("log", math.log10(0.3), math.log10(1.9)),
     "f_C": ("linear", 0.0, 1.0),
     "eta": ("linear", 0.0, 1.6),  # for unknown inclination; see scattering_index for a known one
@@ -60,13 +60,13 @@ class DustParams:
     """The parameters of the model; the defaults are the default values of the paper's Table 3."""
 
     m0: float = 0.42  # diffuse column at 1 Gyr: a starting value, to be fitted for every galaxy
-    beta_age: float = 0.0  # age slope of the diffuse column: m falls as (t / 1 Gyr)^(-beta_age)
-    theta_rel: float = 1.0  # relative width theta0 / m0 of the youngest stars' diffuse columns
-    m_bc: float = 6.1  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
-    theta_bc_rel: float = 0.70  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc
+    beta_age: float = 0.05  # age slope of the diffuse column: m falls as (t / 1 Gyr)^(-beta_age)
+    theta_rel: float = 1.25  # relative width theta0 / m0 of the youngest stars' diffuse columns
+    m_bc: float = 5.3  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
+    theta_bc_rel: float = 0.75  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc
     s_old: float = 0.05  # relative scatter of the old-star columns, fixed: a nearly uniform screen
     f_C: float = 0.5  # small carbonaceous grains relative to the MW
-    eta: float = 0.7  # scattering index: 0 = extinction, 1 = absorption opacity
+    eta: float = 0.6  # scattering index: 0 = extinction, 1 = absorption opacity
 
     @property
     def theta0(self):

@@ -245,17 +245,17 @@ The paper gives a default value and a range for each parameter. Use flat priors 
 | Parameter | Default | Range of the flat prior | |
 |---|---|---|---|
 | `m0` | 0.42 | 0.01 to 10, in the logarithm | always free; the default is a starting value |
-| `eta` | 0.7 | 0 to 1.6 | narrower if you know the inclination, see below |
-| `beta_age` | 0 | 0 to 0.3 | |
-| `theta_rel` | 1.0 | 0.6 to 5.5, in the logarithm | |
+| `eta` | 0.6 | 0 to 1.6 | narrower if you know the inclination, see below |
+| `beta_age` | 0.05 | 0 to 0.3 | |
+| `theta_rel` | 1.25 | 0.6 to 5.5, in the logarithm | |
 | `f_C` | 0.5 | 0 to 1 | |
-| `m_bc` | 6.1 | 0.9 to 14, in the logarithm | can be held at the default without Balmer lines |
-| `theta_bc_rel` | 0.70 | 0.3 to 1.9, in the logarithm | can be held at the default without Balmer lines |
+| `m_bc` | 5.3 | 0.4 to 14, in the logarithm | can be held at the default without Balmer lines |
+| `theta_bc_rel` | 0.75 | 0.3 to 1.9, in the logarithm | can be held at the default without Balmer lines |
 
 In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
 
 - **Sample `eta`, `beta_age`, `theta_rel` and `f_C` even if your data do not constrain them.** Holding them fixed can bias the star formation rate or make its
-  error too small. In CIGALE fits to mock galaxies whose dust varied widely, the star formation rate was too low by 0.18 dex on average with only `m0` and
+  error too small. In CIGALE fits to mock galaxies whose dust varied widely, the star formation rate was too low by 0.17 dex on average with only `m0` and
   `eta` free, and by 0.02 dex with all but the two birth-cloud parameters free.
 - **Freeing only `m0` is the fastest option**, but the star formation rate and its error are then unreliable for galaxies whose dust differs from the defaults.
 - **Do not read the median of an unconstrained parameter as a measurement.** It depends on the prior.
@@ -313,8 +313,6 @@ print(value_and_gradient(0.5, 0.5))
 Inside `jit` a function cannot raise an error, so a wavelength outside the grain table or an $s_{\rm old}$ outside the range of the
 paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper's value of 0.05, where $R$ is at its lower limit.
 
-[`tengri`](https://github.com/suchethac/tengri) (Cooray, in preparation) has the production implementation for SED inference.
-
 ## Notebooks
 
 1. [From an extinction curve to a galaxy SED](https://github.com/suchethac/laplace-dust/blob/main/notebooks/01_from_extinction_to_sed.ipynb): the package step by step, with sliders.
@@ -344,13 +342,13 @@ about $10^{-4}$ of $\hat\kappa_\lambda$.
 | Parameter | Symbol | Default | Meaning |
 |---|---|---|---|
 | `m0` | $m_0$ | 0.42 | mean diffuse column at 1 Gyr (V-band optical depth) |
-| `beta_age` | $\beta_{\rm age}$ | 0 | age slope of the diffuse column |
-| `theta_rel` | $\theta_0/m_0$ | 1.0 | relative width of the youngest stars' diffuse columns |
-| `m_bc` | $m_{\rm bc}$ | 6.1 | mean birth-cloud column of the youngest stars (V-band optical depth) |
-| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | 0.70 | relative width of the birth-cloud columns; constant in age |
+| `beta_age` | $\beta_{\rm age}$ | 0.05 | age slope of the diffuse column |
+| `theta_rel` | $\theta_0/m_0$ | 1.25 | relative width of the youngest stars' diffuse columns |
+| `m_bc` | $m_{\rm bc}$ | 5.3 | mean birth-cloud column of the youngest stars (V-band optical depth) |
+| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | 0.75 | relative width of the birth-cloud columns; constant in age |
 | `s_old` | $s_{\rm old}$ | 0.05, fixed | relative scatter of the old-star columns, a nearly uniform screen |
 | `f_C` | $f_C$ | 0.5 | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0.7 | scattering index of the effective opacity |
+| `eta` | $\eta$ | 0.6 | scattering index of the effective opacity |
 
 These are the values of `FIDUCIAL`. When the inclination $i$ of a galaxy is known, the paper recommends $\eta(i) = 0.34 + 0.78\cos i$, with a band of
 $-0.50/+0.69$ about the line (`scattering_index`).

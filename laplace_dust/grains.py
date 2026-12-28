@@ -6,7 +6,7 @@ Scattered light is restored as an effective opacity (equation 16),
     k_eff(lambda) = kappa_lambda (1 - omega_lambda)^eta / [kappa_V (1 - omega_V)^eta],
 
 with eta = 0 the extinction curve (all scattered light lost) and eta = 1 the absorption opacity (all scattered light
-escapes).  The package default is eta = 0.7.  The shipped tables are the Weingartner & Draine (2001)
+escapes).  The package default is eta = 0.6.  The shipped tables are the Weingartner & Draine (2001)
 MW and SMC-bar models rebuilt population by population, so that the abundance f_C of the small carbonaceous grains
 (which produce the 2175 A bump) scales together with their albedo.
 """
@@ -69,7 +69,7 @@ def mix(grains, f_C=1.0):
     return ext, sca / ext, gsca / sca  # extinction, albedo, asymmetry parameter
 
 
-def effective_opacity(grains, wavelength_A, eta=0.7, f_C=1.0):
+def effective_opacity(grains, wavelength_A, eta=0.6, f_C=1.0):
     """The effective opacity of the scattering model normalized to 1 at V, interpolated log-log from the table to wavelength_A [A].
 
     Raises ValueError outside the wavelength range of the table: np.interp would hold the edge value there.  With JAX
@@ -94,7 +94,7 @@ def extinction_curve(grains, wavelength_A, f_C=1.0):
     return effective_opacity(grains, wavelength_A, eta=0.0, f_C=f_C)
 
 
-def absorption_opacity(grains, wavelength_A, eta=0.7, f_C=1.0):
+def absorption_opacity(grains, wavelength_A, eta=0.6, f_C=1.0):
     """The opacity that heats the dust, kappa (1 - omega) / [kappa_V (1 - omega_V)^eta] (equation 17).
 
     Its transmission T gives the absorbed light 1 - T.  It is not 1 at V: tau_V is defined at the effective opacity.
@@ -103,7 +103,7 @@ def absorption_opacity(grains, wavelength_A, eta=0.7, f_C=1.0):
     return effective_opacity(grains, wavelength_A, eta=1.0, f_C=f_C) * _escape_V(grains, albedo) ** (1.0 - eta)
 
 
-def dust_surface_density(m0, kappa_V, grains, eta=0.7, f_C=1.0):
+def dust_surface_density(m0, kappa_V, grains, eta=0.6, f_C=1.0):
     """The dust surface density of a V-band column m0, m0 / [(1 - omega_V)^eta kappa_V], in the inverse of the units of kappa_V."""
     _, albedo, _ = mix(grains, f_C)
     return m0 / (_escape_V(grains, albedo) ** eta * kappa_V)
