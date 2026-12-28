@@ -3,7 +3,7 @@
 Import this module once, then set ``model_components["dust"]["type"] = "Laplace"``.
 No BAGPIPES file is edited. Written for BAGPIPES 1.5.1; it replaces one private method, so check it after an upgrade.
 
-Dust parameters (defaults are ``laplace_dust.FIDUCIAL``): m0, beta_age, theta_rel, m_bc, theta_bc_rel, f_C, eta.
+Dust parameters (defaults are ``laplace_dust.FIDUCIAL``): m0, beta_age, theta_rel, m_bc, theta_bc_rel, s_old, f_C, eta.
 ``theta_bc`` may be given in place of ``theta_bc_rel``. qpah, umin and gamma set the dust emission as usual.
 """
 from types import SimpleNamespace
@@ -15,7 +15,7 @@ from bagpipes.models.model_galaxy import model_galaxy
 
 from laplace_dust import FIDUCIAL, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
 
-NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "f_C", "eta")
+NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "s_old", "f_C", "eta")
 EMISSION = ("qpah", "umin", "gamma")
 GRAINS = load_wd01("MW")
 

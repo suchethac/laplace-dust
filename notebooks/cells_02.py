@@ -37,7 +37,7 @@ r"""
 A fit needs one function: parameters in, observables out. There are nine free parameters, two for the stars and seven for the dust. The package functions
 accept JAX arrays, so this is the same code as in notebook 1, written inside a function.
 
-The old-star scatter `s_old` stays fixed, as in the paper. The SFH is a delayed exponential that started 10 Gyr ago.
+The old-star scatter `s_old` stays at its default, because the other defaults go with that value. The SFH is a delayed exponential that started 10 Gyr ago.
 """
 # %%
 ssp, grains = ld.load_ssp(), ld.load_wd01("MW")

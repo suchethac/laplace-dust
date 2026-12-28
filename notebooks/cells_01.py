@@ -239,7 +239,7 @@ starting values, not measurements. In a fit, leave the parameters free over the 
 p = ld.FIDUCIAL
 for name, meaning in {
         "m0": "mean column of the diffuse dust, for stars of 1 Gyr", "beta_age": "how fast this column falls with stellar age",
-        "theta_rel": "relative width of the columns of young stars", "s_old": "relative scatter of the columns of old stars (fixed)",
+        "theta_rel": "relative width of the columns of young stars", "s_old": "relative scatter of the columns of old stars",
         "m_bc": "mean column of the birth clouds", "theta_bc_rel": "relative width of the birth-cloud columns",
         "f_C": "small carbon grains (bump)", "eta": "scattering"}.items():
     print(f"{name:13s} = {getattr(p, name):<6g} {meaning}")
@@ -250,7 +250,7 @@ returns a new set.
 """
 # %%
 def dust_sliders():
-    '''One slider per free parameter over its recommended range, starting at the default value.'''
+    '''One slider per parameter over its recommended range, starting at the default value.'''
     kinds = {"log": widgets.FloatLogSlider, "linear": widgets.FloatSlider}      # the limits of the "log" ranges are in log10
     return {name: kinds[kind](value=getattr(p, name), min=low, max=high, step=0.01, description=name, readout_format=".2f")
             for name, (kind, low, high) in ld.RECOMMENDED_RANGES.items()}

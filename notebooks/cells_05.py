@@ -160,6 +160,8 @@ The range of `eta` is for an unknown inclination. If you know the inclination $i
 # %%
 dust = {"type": "Laplace"}
 for name, (kind, low, high) in RECOMMENDED_RANGES.items():
+    if name == "s_old":
+        continue                        # held at the default
     if kind == "log":
         dust[name], dust[name + "_prior"] = (round(10**low, 6), round(10**high, 6)), "log_10"
     else:
@@ -178,6 +180,7 @@ A number in place of a tuple fixes a parameter, and leaving it out holds it at t
 - Always free `m0`.
 - Free `eta`, `beta_age`, `theta_rel` and `f_C` too, even if your data do not constrain them. Holding them fixed can bias the SFR or make its error too small (notebook 4).
 - Without Balmer lines, `m_bc` and `theta_bc_rel` can be held at the defaults.
+- Hold `s_old`, the scatter of the old stars' columns, at its default of 0.05. The other defaults go with this value.
 - Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs from the defaults.
 
 The dust emission parameters `qpah`, `umin` and `gamma` are BAGPIPES's own. They are fixed here (at 2, 1 and 0.01); fit them as you usually would.

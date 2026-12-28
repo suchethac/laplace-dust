@@ -45,7 +45,7 @@ from prospector_laplace import LaplaceStepBasis, laplace_model_params
 r"""
 ## 6.2 The model and its priors
 
-Start from the usual Prospector templates. Remove `dust2` (and `dust1`, if your setup has it), and add the seven Laplace parameters. They are ordinary Prospector parameters: fix any of them
+Start from the usual Prospector templates. Remove `dust2` (and `dust1`, if your setup has it), and add the Laplace parameters. They are ordinary Prospector parameters: fix any of them
 with `isfree=False`, or give it another prior.
 
 | parameter | meaning |
@@ -55,6 +55,7 @@ with `isfree=False`, or give it another prior.
 | `theta_rel` | relative width of the young stars' diffuse columns |
 | `m_bc` | amount of dust in the birth clouds (V-band optical depth) |
 | `theta_bc_rel` | width of the birth-cloud columns, relative to `m_bc` |
+| `s_old` | scatter of the old stars' diffuse columns, fixed unless you free it |
 | `f_C` | strength of the 2175 Å bump |
 | `eta` | scattering index, changes the UV slope |
 
@@ -66,6 +67,7 @@ Which ones to free:
 - Always free `m0`.
 - Free `eta`, `beta_age`, `theta_rel` and `f_C` too, even if your data do not constrain them. Holding them fixed can bias the SFR or make its error too small (notebook 4).
 - Without Balmer lines, `m_bc` and `theta_bc_rel` can be held at the defaults (`isfree=False`).
+- Hold `s_old` at its default of 0.05, as `laplace_model_params()` does. The other defaults go with this value.
 - Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs from the defaults.
 """
 # %%

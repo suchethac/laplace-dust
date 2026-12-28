@@ -10,7 +10,7 @@ from pcigale.sed_modules import SedModule
 
 __category__ = "dust attenuation"
 
-NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "f_C", "eta")
+NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "s_old", "f_C", "eta")
 
 
 def opacity(wl_nm, grains, eta, f_C, table=effective_opacity):
@@ -32,6 +32,7 @@ class LaplaceAtt(SedModule):
         "theta_rel": ("cigale_list(minvalue=0.)", "Relative width of the young stars' diffuse columns.", 1.25),
         "m_bc": ("cigale_list(minvalue=0.)", "Mean V-band optical depth of the birth clouds.", 5.3),
         "theta_bc_rel": ("cigale_list(minvalue=0.)", "Relative width of the birth-cloud columns.", 0.75),
+        "s_old": ("cigale_list(minvalue=0.)", "Relative scatter of the old stars' columns.", 0.05),
         "f_C": ("cigale_list(minvalue=0.)", "Small carbonaceous grains (2175 A bump) relative to the Milky Way.", 0.5),
         "eta": ("cigale_list()", "Scattering index: 0 extinction, 1 absorption only.", 0.6),
         "filters": ("string()", "Filters in which the attenuation is saved, separated by &.",

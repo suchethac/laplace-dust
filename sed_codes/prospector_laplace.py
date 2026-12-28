@@ -13,15 +13,16 @@ CLIGHT = 2.998e18  # A/s
 
 UNITS = {"m0": "V optical depth, diffuse dust at 1 Gyr", "beta_age": "age slope of the diffuse column",
          "theta_rel": "theta0 / m0", "m_bc": "V optical depth, birth clouds", "theta_bc_rel": "theta_bc / m_bc, birth-cloud width",
+         "s_old": "relative scatter of the old stars' columns",
          "f_C": "2175 A grains relative to MW", "eta": "scattering index"}
 
 
 def laplace_model_params():
-    """model_params entries for the seven Laplace parameters, all free, with flat priors over the paper's recommended ranges."""
+    """model_params entries for the Laplace parameters, with flat priors over the paper's recommended ranges. All are free except s_old."""
     out = {}
     for name, (kind, lo, hi) in RECOMMENDED_RANGES.items():
         prior = priors.LogUniform(mini=10**lo, maxi=10**hi) if kind == "log" else priors.TopHat(mini=lo, maxi=hi)
-        out[name] = {"N": 1, "isfree": True, "init": getattr(FIDUCIAL, name), "prior": prior, "units": UNITS[name]}
+        out[name] = {"N": 1, "isfree": name != "s_old", "init": getattr(FIDUCIAL, name), "prior": prior, "units": UNITS[name]}
     return out
 
 

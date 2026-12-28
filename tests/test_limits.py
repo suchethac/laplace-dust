@@ -32,10 +32,11 @@ def test_grain_table_range_is_enforced():
 def test_defaults_are_table_3_and_lie_in_the_recommended_ranges():
     from laplace_dust import JOINT_FIT, RECOMMENDED_RANGES
 
-    table = dict(m0=0.42, beta_age=0.05, theta_rel=1.25, m_bc=5.3, theta_bc_rel=0.75, f_C=0.5, eta=0.6)
-    limits = dict(m0=(0.01, 10), beta_age=(0, 0.3), theta_rel=(0.6, 5.5), m_bc=(0.4, 14), theta_bc_rel=(0.3, 1.9), f_C=(0, 1), eta=(0, 1.6))
+    table = dict(m0=0.42, beta_age=0.05, theta_rel=1.25, m_bc=5.3, theta_bc_rel=0.75, s_old=0.05, f_C=0.5, eta=0.6)
+    limits = dict(m0=(0.01, 10), beta_age=(0, 0.3), theta_rel=(0.6, 5.5), m_bc=(0.4, 14), theta_bc_rel=(0.3, 1.9), s_old=(0, 1.8), f_C=(0, 1), eta=(0, 1.6))
     assert set(RECOMMENDED_RANGES) == set(table)
     for name, (kind, low, high) in RECOMMENDED_RANGES.items():
         low, high = (10**low, 10**high) if kind == "log" else (low, high)
         assert np.allclose((low, high), limits[name]) and getattr(FIDUCIAL, name) == table[name] and low <= table[name] <= high
+    assert np.isclose(FIDUCIAL.replace(s_old=1.8, theta_rel=0.6).R, 5.4)  # the corner of the ranges with the largest R
     assert JOINT_FIT.m_bc == 2.7 and FIDUCIAL.s_old == JOINT_FIT.s_old == 0.05

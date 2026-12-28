@@ -32,7 +32,7 @@ T_REF_YR = 1.0e9  # reference age of m0: the column at 1 Gyr
 T_BC_YR = 1.0e7  # e-folding time of the birth-cloud column
 T_THETA_YR = 1.0e9  # e-folding time of the transition from theta0 to theta0 R
 AGE_FLOOR_YR = 1.0e6  # ages below 1 Myr use the 1 Myr power-law value (the SSP grid starts near 0)
-R_RANGE = (0.01, 4.7)  # R of the paper's inference: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
+R_RANGE = (0.01, 5.5)  # below the floor R is set to the floor (s_old = 0.05 gives R < 0.01); the upper end covers RECOMMENDED_RANGES (R = 5.4)
 
 RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log" = uniform in log10, limits in log10)
     "m0": ("log", -2.0, 1.0),  # 0.01 to 10
@@ -40,6 +40,7 @@ RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log"
     "theta_rel": ("log", math.log10(0.6), math.log10(5.5)),
     "m_bc": ("log", math.log10(0.4), math.log10(14.0)),
     "theta_bc_rel": ("log", math.log10(0.3), math.log10(1.9)),
+    "s_old": ("linear", 0.0, 1.8),  # the other defaults go with s_old = 0.05
     "f_C": ("linear", 0.0, 1.0),
     "eta": ("linear", 0.0, 1.6),  # for unknown inclination; see scattering_index for a known one
 }
@@ -64,7 +65,7 @@ class DustParams:
     theta_rel: float = 1.25  # relative width theta0 / m0 of the youngest stars' diffuse columns
     m_bc: float = 5.3  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
     theta_bc_rel: float = 0.75  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc
-    s_old: float = 0.05  # relative scatter of the old-star columns, fixed: a nearly uniform screen
+    s_old: float = 0.05  # relative scatter of the old-star columns: a nearly uniform screen
     f_C: float = 0.5  # small carbonaceous grains relative to the MW
     eta: float = 0.6  # scattering index: 0 = extinction, 1 = absorption opacity
 
@@ -80,7 +81,7 @@ class DustParams:
 
     @property
     def R(self):
-        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE as in the paper's inference.
+        """The ratio of the old-star width to theta0, R = s_old^2 / (theta0 / m0), limited to R_RANGE.
 
         Above R_RANGE it raises ValueError; for JAX parameters, which may be traced, it is NaN instead.
         """
@@ -93,7 +94,7 @@ class DustParams:
             return R_RANGE[0]
         R = self.s_old**2 / self.theta_rel  # so that theta(old) / m(old) = s_old^2 at 1 Gyr
         if R > R_RANGE[1]:
-            raise ValueError(f"R = {R:.3g} is above {R_RANGE[1]}: the fit rejects these parameters")
+            raise ValueError(f"R = {R:.3g} is above {R_RANGE[1]}: s_old is too large for this theta_rel")
         return max(R, R_RANGE[0])  # the floor: s_old below sqrt(0.01 theta0/m0) gives R = 0.01
 
     def replace(self, **changes):
