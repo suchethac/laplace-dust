@@ -58,41 +58,38 @@ full sample. The medians of the shipped draws agree with them to 0.05 of the err
 
 ## Figure data (`figures/data/`)
 
-One JSON file per figure of the paper (and `attenuation_curves.json`, below), `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 10, then C1,
-D1, D2, E1, F1 to F3, G1 and G2 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
+One JSON file per figure of the paper (and `attenuation_curves.json`, below), `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 11, then D1,
+D2, E1, F1, F2 and G1 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
 the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
 data tables), only the numbers it draws, computed the same way. Every plot script reproduces its figure as printed. Every number was
 computed by the authors, with this model or as stated below; where a figure compares with published work, the published
 values entered as listed.
 
-The joint inference is the posterior of the paper's final model, with two gamma layers per age (the diffuse dust and the
-birth clouds, `laplace_dust/model.py`). Its reference point is `JOINT_FIT`, whose values are the
-posterior medians rounded to two figures, except theta_bc/m_bc, which is 0.70 there and 0.65 as the posterior median of the ratio.
+The model figures use the default values of the paper's Table 3 (`FIDUCIAL` in `laplace_dust/model.py`) unless the table says otherwise, and the main
+fit is the one of the posterior draws above.
 
 | File | Figure | Computed from | Published inputs |
 |---|---|---|---|
 | `01_galaxy_age` | 01 | the synthetic galaxy of `figures/toy_galaxy.py` (face-on maps recomputable here); the edge-on panel is an illustration composed from seeded random fields and ships as the drawn image | none |
 | `02_laplace` | 02 | the same synthetic galaxy with WD01 MW grains (recomputable here) | none |
 | `03_tng50_skirt_views` | 03 | five images of TNG50 galaxy 599865 from the TNG50-SKIRT radiative transfer, the measured attenuation in all bands, and the model prediction from the particle column at the scattering index eta(i) = 0.49 + 0.35 cos i, fitted to all the TNG50-SKIRT images (Section 3.2 of the paper); the thumbnails ship as the drawn 8-bit images | the TNG50-SKIRT images (Baes et al. 2024, A&A 683, A181) of TNG50 (Nelson et al. 2019; Pillepich et al. 2019) |
-| `04_age_columns` | 04 | the mean column and the clump depth of the TNG50 columns against stellar age, with the model's m(t) | TNG50-SKIRT images and TNG50 particle data (Baes et al. 2024; Nelson et al. 2019; Pillepich et al. 2019) |
-| `05_param_intuition` | 05 | the model's column distributions for young and old stars, one parameter at a time | none |
-| `06_params` | 06 | galaxy attenuation curves of the model, one parameter at a time, on a 600-point grid with the stellar light smoothed by 0.01 dex | none |
-| `08_local` | 08 | the joint inference against the z ~ 0 and z ~ 1 data, with model populations | GSWLC (Salim et al. 2016, 2018), the KC13 stacks (Kriek & Conroy 2013), the TNG50-SKIRT images, EAGLE-SKIRT (Trayford et al. 2020), Calzetti et al. (2000), Salim & Narayanan (2020) |
-| `F3_scatter_logS` | F3 | the scatter of log S at fixed A_V from the model's SFH and galaxy-to-galaxy scatter, and the same inference with one SFH for every galaxy | GSWLC (Salim et al. 2016, 2018) |
-| `G2_lit` | G2 | the model fit at eta = 0.50 (the posterior median of the joint fit) to eight published attenuation curves | Lo Faro et al. (2017), Calzetti et al. (2000), Kriek & Conroy (2013), Salim et al. (2018, star-forming and quiescent), Reddy et al. (2015), Conroy et al. (2010), Shivaei et al. (2020) |
-| `G1_n18pop` | G1 | model populations at the N18 grains (f_C = 1) | the median attenuation curve of Narayanan et al. (2018) and its range, as read by the authors |
-| `09_sfh` | 09 | the model at the reference geometry under three parametric and the stochastic star formation histories, with the effective extinction curve (the file holds more histories and laws than the figure draws) | the Calzetti et al. (2000) attenuation law; the file also has the SMC bar (Gordon et al. 2003) and Milky Way (Cardelli et al. 1989) laws |
-| `10_irxb` | 10 | the model population of the joint inference, held out from the fit | Takeuchi et al. (2012, Table 1), Bourne et al. (2017, Fig. 14), Heinis et al. (2013, Table A2) |
-| `C1_clumps` | C1 | column distributions, unobscured fractions and attenuation curves of the clump family | none |
+| `04_age_columns` | 04 | the mean column and the clump depth of the TNG50 columns against stellar age, their fits, and the birth clouds of the model at the default values | TNG50-SKIRT images and TNG50 particle data (Baes et al. 2024; Nelson et al. 2019; Pillepich et al. 2019) |
+| `05_param_intuition` | 05 | the model's column distributions at 10 Myr and 5 Gyr, one parameter at a time about the default values | none |
+| `06_params` | 06 | galaxy attenuation curves of the model, one parameter at a time about the default values, on a 600-point grid with the stellar light smoothed by 0.01 dex | none |
+| `07_tng50_skirt` | 07 | the shape-only scattering index against inclination for the dust-attenuated TNG50-SKIRT images, with the WD01 and THEMIS grains | the TNG50-SKIRT images (Baes et al. 2024) |
+| `08_local` | 08 | the model at the default values and its range over the posterior of the main fit, against the z ~ 0 and z ~ 1 data | GSWLC (Salim et al. 2016, 2018), the KC13 stacks and their direct fit (Kriek & Conroy 2013), TNG50-SKIRT images and TNG50 particle data (Baes et al. 2024; Nelson et al. 2019; Pillepich et al. 2019), EAGLE-SKIRT (Trayford et al. 2020), Calzetti et al. (2000), Salim & Narayanan (2020), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `09_sfh` | 09 | the model at the default geometry and eta with f_C = 1, for 250 UniverseMachine star formation histories and three parametric ones | UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `10_n18pop` | 10 | 250 model galaxies with the grains of N18 (f_C = 1) and dust parameters drawn over the recommended ranges | the median attenuation curve of Narayanan et al. (2018) and its range, as read by the authors, UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `11_irxb` | 11 | model populations at the default geometry, selected and averaged like each data set; the data are not used in the fits | Takeuchi et al. (2012, Table 1), Bourne et al. (2017, Fig. 14), Heinis et al. (2013, Table A2), UniverseMachine star formation histories (Behroozi et al. 2019) |
 | `D1_scatter` | D1 | Monte Carlo multiple scattering in plane-parallel slabs with the WD01 MW albedo and asymmetry (recomputable here) | none |
 | `D2_tng50_skirt_residuals` | D2 | the particle-column attenuation residuals against the radiative transfer in each band, for the 186 dusty TNG50-SKIRT images | the TNG50-SKIRT images (Baes et al. 2024) |
-| `07_tng50_skirt` | 07 | the shape-only scattering index against inclination for the dust-attenuated TNG50-SKIRT images, with the WD01 and THEMIS grains | the TNG50-SKIRT images (Baes et al. 2024) |
-| `E1_grains` | E1 | extinction, albedo and asymmetry parameter of the WD01 grains, and the effective extinction curves of the fitted scattering index (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
-| `F2_ptau_age` | F2 | P(tau_V given t) of the model at the fiducial values, with the s_old = 0.05 width | none |
-| `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels, medians, limits and the best fit of the joint posterior (drawn from these stored histograms and grids; the posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
+| `E1_grains` | E1 | extinction, albedo and asymmetry parameter of the WD01 grains, and their effective extinction curve at the default eta with the range from 0 to 1.6 (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
+| `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels and medians of the posterior of the main fit, and the default values (2000 posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
+| `F2_scatter_logS` | F2 | the scatter of log S at fixed A_V from the model's SFH and galaxy-to-galaxy scatter, and the same inference with one SFH for every galaxy | GSWLC (Salim et al. 2016, 2018), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `G1_lit` | G1 | the model fit at the default eta = 0.6 to eight published attenuation curves | Lo Faro et al. (2017), Calzetti et al. (2000), Kriek & Conroy (2013), Salim et al. (2018, star-forming and quiescent), Reddy et al. (2015), Conroy et al. (2010), Shivaei et al. (2020) |
 
 `attenuation_curves.json` holds the 36 published attenuation curves the paper compares with, eight of which are drawn in
-Figure G2: name, reference, formula, published wavelength range, and A_lambda/A_V at 140 wavelengths from 1250 to 10000 A.
+Figure G1: name, reference, formula, published wavelength range, and A_lambda/A_V at 140 wavelengths from 1250 to 10000 A.
 The authors evaluated them from the published formulas and coefficients. Please cite the original papers.
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the

@@ -1,4 +1,4 @@
-"""Figure G2: eight published attenuation curves (black), each with the model fit at eta = 0.50 (dashed, dark blue), in a 2 x 4 grid."""
+"""Figure G1: eight published attenuation curves (black), each with the model fit at the default eta of 0.60 (dashed, dark blue), in a 2 x 4 grid."""
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
