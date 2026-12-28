@@ -19,6 +19,7 @@ where s_old is the relative scatter (standard deviation over mean) of the old-st
 the light-weighted average over ages, so A_V is an outcome of the geometry and the star formation history.
 """
 import dataclasses
+import math
 from dataclasses import dataclass
 from importlib.resources import files
 
@@ -33,7 +34,17 @@ T_THETA_YR = 1.0e9  # e-folding time of the transition from theta0 to theta0 R
 AGE_FLOOR_YR = 1.0e6  # ages below 1 Myr use the 1 Myr power-law value (the SSP grid starts near 0)
 R_RANGE = (0.01, 4.7)  # R of the paper's inference: below the floor it is set to the floor (s_old = 0.05 gives R < 0.01); above, the fit rejects it
 
-PRIOR_SUPPORT = {  # the priors of the paper's table of parameters ("log" = uniform in log10)
+RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log" = uniform in log10, limits in log10)
+    "m0": ("log", -2.0, 1.0),  # 0.01 to 10
+    "beta_age": ("linear", 0.0, 0.3),
+    "theta_rel": ("log", math.log10(0.6), math.log10(5.5)),
+    "m_bc": ("log", math.log10(0.9), math.log10(14.0)),
+    "theta_bc_rel": ("log", math.log10(0.3), math.log10(1.9)),
+    "f_C": ("linear", 0.0, 1.0),
+    "eta": ("linear", 0.0, 1.6),  # for unknown inclination; see scattering_index for a known one
+}
+
+PRIOR_SUPPORT = {  # the flat priors of the paper's joint fit to galaxy populations; for one galaxy use RECOMMENDED_RANGES
     "m0": ("log", -2.0, 1.0),  # diffuse column at 1 Gyr
     "beta_age": ("linear", 0.0, 0.3),  # age slope of the diffuse column
     "theta_rel": ("log", -0.6, 0.9),  # relative width theta0 / m0 of the youngest stars
@@ -46,16 +57,16 @@ PRIOR_SUPPORT = {  # the priors of the paper's table of parameters ("log" = unif
 
 @dataclass(frozen=True)
 class DustParams:
-    """The parameters of the model; the defaults are the paper's fiducial values (z ~ 0 grains), each to two figures."""
+    """The parameters of the model; the defaults are the default values of the paper's Table 3."""
 
-    m0: float = 0.50  # diffuse column at 1 Gyr
-    beta_age: float = 0.13  # age slope of the diffuse column: m falls as (t / 1 Gyr)^(-beta_age)
-    theta_rel: float = 1.7  # relative width theta0 / m0 of the youngest stars' diffuse columns
-    m_bc: float = 2.7  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
-    theta_bc_rel: float = 0.70  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc, as the paper reports it
+    m0: float = 0.42  # diffuse column at 1 Gyr: a starting value, to be fitted for every galaxy
+    beta_age: float = 0.0  # age slope of the diffuse column: m falls as (t / 1 Gyr)^(-beta_age)
+    theta_rel: float = 1.0  # relative width theta0 / m0 of the youngest stars' diffuse columns
+    m_bc: float = 6.1  # mean birth-cloud column of the youngest stars (absolute V-band optical depth)
+    theta_bc_rel: float = 0.70  # birth-cloud clump depth in units of m_bc: theta_bc / m_bc
     s_old: float = 0.05  # relative scatter of the old-star columns, fixed: a nearly uniform screen
-    f_C: float = 0.037  # small carbonaceous grains relative to the MW (0.43 in FIDUCIAL_Z1)
-    eta: float = 0.50  # scattering index: 0 = extinction, 1 = absorption opacity
+    f_C: float = 0.5  # small carbonaceous grains relative to the MW
+    eta: float = 0.7  # scattering index: 0 = extinction, 1 = absorption opacity
 
     @property
     def theta0(self):
@@ -90,8 +101,10 @@ class DustParams:
         return dataclasses.replace(self, **changes)
 
 
-FIDUCIAL = DustParams()  # the default values: the paper's reference point, consistent with observed relations of galaxy populations
-FIDUCIAL_Z1 = FIDUCIAL.replace(f_C=0.43)  # a second set of default values, with more small carbonaceous grains
+FIDUCIAL = DustParams()  # the default values
+# The point at which the paper draws its figures, from its fit to galaxy populations; FIDUCIAL in versions before 0.2.
+JOINT_FIT = DustParams(m0=0.50, beta_age=0.13, theta_rel=1.7, m_bc=2.7, theta_bc_rel=0.70, f_C=0.037, eta=0.50)
+FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in the joint fit
 
 # The paper's fit to galaxy populations, for reproducing its figures; not a prior for single galaxies.
 POSTERIOR = {  # name -> (median, 16%, 84%), unrounded from the summary of 8250 draws

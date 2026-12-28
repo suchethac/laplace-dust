@@ -22,7 +22,7 @@ import kc_h2s as K  # noqa: E402  the model as fitted in the paper
 import rpar  # noqa: E402  the old-star width coordinate and its clamp
 import test40_h0_photometry as T  # noqa: E402  grain curves, ages and SSP light
 
-from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams  # noqa: E402
+from laplace_dust import JOINT_FIT, PRIOR_SUPPORT, DustParams  # noqa: E402
 
 assert T.DECOUPLED and not T.TIED and T.BC_FC is None and T.NODES is None and T.THTAB_SPEC is None, "not the final-model mode"
 assert T.T_BC == 1e7 and K.POP is None and rpar.MODE == "sold_u", "analysis switches differ from the final model"
@@ -35,18 +35,18 @@ def edge_values(name):
 
 
 def prior_edge_sets():
-    """FIDUCIAL with each free parameter at each prior edge; theta_bc is absolute, so the relative width follows m_bc."""
+    """JOINT_FIT with each free parameter at each prior edge; theta_bc is absolute, so the relative width follows m_bc."""
     sets = []
     for name in PRIOR_SUPPORT:
         for v in edge_values(name):
             if name == "theta_bc":
-                sets.append(FIDUCIAL.replace(theta_bc_rel=v / FIDUCIAL.m_bc))
+                sets.append(JOINT_FIT.replace(theta_bc_rel=v / JOINT_FIT.m_bc))
             else:
-                sets.append(FIDUCIAL.replace(**{name: v}))
+                sets.append(JOINT_FIT.replace(**{name: v}))
     return sets
 
 
-SETS = [FIDUCIAL, FIDUCIAL.replace(s_old=0.5)] + prior_edge_sets()  # s_old = 0.5 keeps R off the floor
+SETS = [JOINT_FIT, JOINT_FIT.replace(s_old=0.5)] + prior_edge_sets()  # s_old = 0.5 keeps R off the floor
 AGE_INDEX = [0, 20, 40, 60, 80, 106]  # six of the 107 SSP ages kept in the file
 
 

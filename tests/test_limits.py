@@ -27,3 +27,15 @@ def test_grain_table_range_is_enforced():
     assert np.all(np.isfinite(effective_opacity(MW, np.array([1250.0, 10000.0]))))
     with pytest.raises(ValueError):
         effective_opacity(MW, np.array([500.0]))  # below the table's 0.1 um
+
+
+def test_defaults_are_table_3_and_lie_in_the_recommended_ranges():
+    from laplace_dust import JOINT_FIT, RECOMMENDED_RANGES
+
+    table = dict(m0=0.42, beta_age=0.0, theta_rel=1.0, m_bc=6.1, theta_bc_rel=0.70, f_C=0.5, eta=0.7)
+    limits = dict(m0=(0.01, 10), beta_age=(0, 0.3), theta_rel=(0.6, 5.5), m_bc=(0.9, 14), theta_bc_rel=(0.3, 1.9), f_C=(0, 1), eta=(0, 1.6))
+    assert set(RECOMMENDED_RANGES) == set(table)
+    for name, (kind, low, high) in RECOMMENDED_RANGES.items():
+        low, high = (10**low, 10**high) if kind == "log" else (low, high)
+        assert np.allclose((low, high), limits[name]) and getattr(FIDUCIAL, name) == table[name] and low <= table[name] <= high
+    assert JOINT_FIT.m_bc == 2.7 and FIDUCIAL.s_old == JOINT_FIT.s_old == 0.05

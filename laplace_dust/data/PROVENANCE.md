@@ -68,7 +68,7 @@ computed by the authors, with this model or as stated below; where a figure comp
 values entered as listed.
 
 The joint inference is the posterior of the paper's final model, with two gamma layers per age (the diffuse dust and the
-birth clouds, `laplace_dust/model.py`). Its reference point is the package defaults (`FIDUCIAL`), whose values are the
+birth clouds, `laplace_dust/model.py`). Its reference point is `JOINT_FIT`, whose values are the
 posterior medians rounded to two figures, except theta_bc/m_bc, which is 0.70 there and 0.65 as the posterior median of the ratio.
 
 | File | Figure | Computed from | Published inputs |

@@ -6,22 +6,20 @@ import numpy as np
 from prospect.models import priors
 from prospect.sources import FastStepBasis
 
-from laplace_dust import FIDUCIAL, PRIOR_SUPPORT, DustParams, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
+from laplace_dust import FIDUCIAL, RECOMMENDED_RANGES, DustParams, absorption_opacity, effective_opacity, load_wd01, transmission_by_age
 
 GRAINS = load_wd01("MW")
 CLIGHT = 2.998e18  # A/s
 
-# The dust parameters as Prospector model parameters, with the broad priors of the paper; eta has its range for one galaxy. theta_bc is the absolute
-# birth-cloud width, as in the paper's prior; the package's theta_bc_rel is theta_bc / m_bc.
 UNITS = {"m0": "V optical depth, diffuse dust at 1 Gyr", "beta_age": "age slope of the diffuse column",
-         "theta_rel": "theta0 / m0", "m_bc": "V optical depth, birth clouds", "theta_bc": "birth-cloud width",
+         "theta_rel": "theta0 / m0", "m_bc": "V optical depth, birth clouds", "theta_bc_rel": "theta_bc / m_bc, birth-cloud width",
          "f_C": "2175 A grains relative to MW", "eta": "scattering index"}
 
 
 def laplace_model_params():
-    """model_params entries for the seven Laplace parameters, all free."""
+    """model_params entries for the seven Laplace parameters, all free, with flat priors over the paper's recommended ranges."""
     out = {}
-    for name, (kind, lo, hi) in {**PRIOR_SUPPORT, "eta": ("linear", 0.1, 1.6)}.items():
+    for name, (kind, lo, hi) in RECOMMENDED_RANGES.items():
         prior = priors.LogUniform(mini=10**lo, maxi=10**hi) if kind == "log" else priors.TopHat(mini=lo, maxi=hi)
         out[name] = {"N": 1, "isfree": True, "init": getattr(FIDUCIAL, name), "prior": prior, "units": UNITS[name]}
     return out
@@ -52,10 +50,7 @@ class LaplaceStepBasis(FastStepBasis):
     def get_galaxy_spectrum(self, **params):
         self.update(**params)
         p = self.params
-        m_bc = float(p["m_bc"])
-        dust = DustParams(m0=float(p["m0"]), beta_age=float(p["beta_age"]), theta_rel=float(p["theta_rel"]), m_bc=m_bc,
-                          theta_bc_rel=float(p["theta_bc"]) / m_bc if m_bc > 0 else 0.0,
-                          f_C=float(p["f_C"]), eta=float(p["eta"]))
+        dust = DustParams(**{name: float(p[name]) for name in UNITS})
         # 1. Prospector's own composite spectrum with all FSPS dust off. This also sets the SFH weights in FSPS.
         for name, off in (("dust1", 0.0), ("dust2", 0.0), ("add_dust_emission", False)):
             self.ssp.params[name] = off
