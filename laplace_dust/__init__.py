@@ -14,7 +14,7 @@ age, the diffuse dust and the birth clouds, each with a closed form.
 This package accompanies the paper.
 """
 
-__version__ = "0.2.0"
+__version__ = "0.1.2"
 
 from .families import (  # noqa: E402
     attenuation, beta, clump_spectrum, covering, dlnT_dtau, dlnT_dtheta, gamma, gamma_unobscured, histogram, laplace_numeric,

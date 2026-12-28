@@ -102,7 +102,7 @@ class DustParams:
 
 
 FIDUCIAL = DustParams()  # the default values
-# The point at which the paper draws its figures, from its fit to galaxy populations; FIDUCIAL in versions before 0.2.
+# The point at which the paper draws its figures, from its fit to galaxy populations; FIDUCIAL in versions before 0.1.2.
 JOINT_FIT = DustParams(m0=0.50, beta_age=0.13, theta_rel=1.7, m_bc=2.7, theta_bc_rel=0.70, f_C=0.037, eta=0.50)
 FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in the joint fit
 

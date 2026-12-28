@@ -146,7 +146,7 @@ No existing file of these codes is changed.
 
 All three attenuate the starlight and the nebular emission age by age, and power the dust emission with the light that
 is absorbed (scattered light does not heat the dust). `pip install laplace-dust` does not include these files. Download the one you need as
-shown below. They need version 0.2 or later of the package.
+shown below. They need version 0.1.2 or later of the package.
 
 ### CIGALE
 
@@ -358,7 +358,7 @@ $-0.50/+0.69$ about the line (`scattering_index`).
 The paper's figures are drawn at other values, those of its fit to galaxy populations: `JOINT_FIT`, and `FIDUCIAL_Z1` for z ~ 1. `PRIOR_SUPPORT` and `POSTERIOR`
 have the priors and the result of that fit, and `load_posterior()` gives 2000 of its draws. Use them to reproduce the paper, not as priors for one galaxy.
 
-**Changed in version 0.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. In versions 0.1.0 and 0.1.1 they were those of `JOINT_FIT`.
+**Changed in version 0.1.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. In versions 0.1.0 and 0.1.1 they were those of `JOINT_FIT`.
 
 ## What is in the repository
 
