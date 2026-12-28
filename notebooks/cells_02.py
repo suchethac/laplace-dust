@@ -252,16 +252,17 @@ for j, name in enumerate(NAMES):
     print(f"{name:17s}{truth[name]:8.2f}{m:9.2f}{a:10.2f} to {b:5.2f}{(b - a) / (d - c):22.2f}")
 # %% [markdown]
 r"""
-**Well measured:** the mass, the SFH timescale, the amount of diffuse dust $m_0$, and the bump strength $f_{\rm C}$. Their 68% ranges are 2 to 18% of the prior width.
+**Well measured:** the mass, the SFH timescale, the amount of diffuse dust $m_0$, and the bump strength $f_{\rm C}$. Their 68% ranges are 2 to 19% of the prior width.
 
 **Degenerate:** $\beta_{\rm age}$, $\theta_0/m_0$, $m_{\rm bc}$ and $\eta$ trade off against each other, as the tilted and curved contours show. All four change the UV light that escapes. One galaxy constrains a combination of them, not each one:
-their 68% ranges are 48 to 82% of the prior width.
+their 68% ranges are 51 to 89% of the prior width.
 
-**Not measured:** $\theta_{\rm bc}/m_{\rm bc}$ has a 68% range close to that of its prior (88%), even with Hα and Hβ. Do not report the median of a parameter like this as a measurement. It depends on the prior.
+**Not measured:** the two relative widths, $\theta_{\rm bc}/m_{\rm bc}$ and $\theta_0/m_0$, have 68% ranges close to those of their priors (92 and 89%), even with Hα and Hβ. Do not report the medians of parameters like these as measurements. They depend on the prior.
 
-**The priors shift some medians.** A larger $\beta_{\rm age}$ and a larger $m_{\rm bc}$ both put more dust in front of young stars, and the data can hardly tell them apart. We repeated the fit with ten other noise realizations. On average over all eleven,
-the median was too high by 0.5 times the error (half the 68% range) for $\beta_{\rm age}$ and by 0.4 for $\log m_0$, $\log\theta_0/m_0$ and $f_{\rm C}$, and too low by 0.3 for $\log m_{\rm bc}$. The mass was not shifted (0.1).
-The 95% range of every parameter contained the truth in all eleven fits.
+**The priors shift some medians.** A larger $\beta_{\rm age}$ and a larger $m_{\rm bc}$ both put more dust in front of young stars, and the data can hardly tell them apart.
+The prior allows birth clouds with little dust, and a larger $\beta_{\rm age}$ then makes up for them. The histogram of $\beta_{\rm age}$ has two peaks for this reason. In the peak at the larger value, the birth clouds have less dust. We repeated the fit with ten other noise realizations. On average over all eleven,
+the median was too high by 0.8 times the error (half the 68% range) for $\beta_{\rm age}$, by 0.6 for $\log m_0$ and $\log\theta_0/m_0$ and by 0.5 for $f_{\rm C}$, and too low by 0.5 for $\log m_{\rm bc}$. The mass was not shifted (0.0).
+The 95% range contained the truth in all eleven fits, except for $f_{\rm C}$ in one fit.
 
 It is right to keep the unconstrained parameters free. Their uncertainty then enters the error bars of the quantities you want, such as those in the next section.
 """
@@ -270,7 +271,7 @@ r"""
 ## 2.7 What the fit tells you about the galaxy
 
 Quantities such as $A_V$, the attenuation curve and the star formation rate are computed from the samples. They depend on the priors less than the dust parameters do. In the eleven fits, the
-median was too high by 0.01 mag for $A_V$ and by 0.01 dex for the star formation rate on average, which is 0.1 times the error for both.
+median was too high by 0.02 mag for $A_V$ and by 0.01 dex for the star formation rate on average, which is 0.3 and 0.2 times the error.
 """
 # %%
 i_V = np.argmin(abs(wavelength - 5500))
