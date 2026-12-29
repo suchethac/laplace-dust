@@ -326,7 +326,7 @@ $\theta_0/m_0$ gives NaN. The gradient with respect to $s_{\rm old}$ is zero at 
 6. [Prospector](https://github.com/suchethac/laplace-dust/blob/main/notebooks/06_use_in_prospector.ipynb): the setup and a best fit to mock photometry.
 7. [NGC 628 in CIGALE](https://github.com/suchethac/laplace-dust/blob/main/notebooks/07_ngc628_in_cigale.ipynb): the Laplace dust model and the modified Calzetti attenuation fitted to the photometry of NGC 628 (Dale et al. 2017).
 
-`pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 4 to 6 also need the SED code itself.
+`pip install "laplace-dust[notebooks]"` installs what notebooks 1 and 2 need. Notebooks 4 to 7 also need the SED code itself.
 
 ## The Laplace dust model
 
