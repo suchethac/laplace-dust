@@ -6,7 +6,7 @@ This notebook fits the integrated SED of the spiral galaxy NGC 628 with [CIGALE]
 
 Notebook 4 explains the CIGALE set-up with mock galaxies, and this notebook follows it. You need CIGALE 2025.1 with the Laplace dust module installed (section 4.1 of notebook 4) and `pip install laplace-dust` in the same environment.
 
-The full grids of the analysis took 1059 s and 155 s on two cores. The notebook runs a reduced grid of each, which takes about a minute and a half on two cores, and loads the full-grid results from `data/ngc628/`.
+The full grids took 1059 s and 155 s on two cores. The notebook runs a reduced grid of each, which takes about a minute and a half on two cores, and loads the full-grid results from `data/ngc628/`.
 """
 # %%
 import json
@@ -67,7 +67,7 @@ Both runs share everything except the dust. The star formation history is delaye
 
 The Laplace dust model has six free parameters, and the grid of each spans its recommended range in `RECOMMENDED_RANGES`. The exception is $m_0$, which stops at 2.5 where the recommended range goes to 10. The two parameters that the paper holds at one galaxy's default values, `theta_bc_rel` and `s_old`, take the values of `FIDUCIAL`. The modified Calzetti law has four free parameters, and its bump is fixed at 217.5 nm with a width of 35 nm.
 
-CIGALE gives each value of a grid the same weight, so a grid is also a prior. The full grids of the analysis have 816480 models for the Laplace dust model and 980000 for the modified Calzetti law. The reduced grids below keep some values of the full grids, so each of their values is also in the full grid.
+CIGALE gives each value of a grid the same weight, so a grid is also a prior. The full grids have 816480 models for the Laplace dust model and 980000 for the modified Calzetti law. The reduced grids below keep some values of the full grids, so each of their values is also in the full grid.
 """
 # %%
 full = json.loads((DATA / "ngc628_full_grid.json").read_text())
@@ -142,7 +142,7 @@ for run in MODULES:
 r"""
 ## 7.4 Reduced and full grid: the posteriors
 
-The $\chi^2$ of each model gives its weight $e^{-\chi^2/2}$. The posterior weight of a grid value is the sum of the weights of the models with that value. The reduced runs give these weights from their output folders. The full-grid weights are stored in `ngc628_full_grid.json`, written from the analysis outputs. The table prints the posterior mean and spread, the spread of the grid (the prior), their ratio, and the weight at the two ends of the grid.
+The $\chi^2$ of each model gives its weight $e^{-\chi^2/2}$. The posterior weight of a grid value is the sum of the weights of the models with that value. The reduced runs give these weights from their output folders. The full-grid weights are stored in `ngc628_full_grid.json`, written from the full CIGALE runs. The table prints the posterior mean and spread, the spread of the grid (the prior), their ratio, and the weight at the two ends of the grid.
 """
 # %%
 LOG = {"m0", "theta_rel", "m_bc"}  # log-spaced parameters: mean and spread in log10, as in the analysis
@@ -346,7 +346,7 @@ r"""
 These are the limits of this demonstration. Each is listed once.
 
 - The grids are coarse, and the best fits sit on some of their edges. The lowest value of $m_0$ holds 0.21 of the posterior weight, and the highest value of the bump amplitude holds 0.20. The best fits of the Laplace dust model lie on the edges $m_{\rm bc} = 0.4$, $\theta_{\rm rel} = 0.6$, $\beta_{\rm age} = 0.3$ and $f_C = 1$. The best fit of the Calzetti law has the bump at 4.5.
-- The inclination is known, 7 degrees (Walter et al. 2008, Table 1, as the analysis gives it), and the paper's relation $\eta(i) = 0.34 + 0.78\cos i$ gives $\eta$ of about 1.1 for it. A fit with a known inclination could use a narrower range of $\eta$ around that value. This fit keeps the full range from 0 to 1.6, as it would for an unknown inclination.
+- The inclination is known, 7 degrees (Walter et al. 2008, Table 1), and the paper's relation $\eta(i) = 0.34 + 0.78\cos i$ gives $\eta$ of about 1.1 for it. A fit with a known inclination could use a narrower range of $\eta$ around that value. This fit keeps the full range from 0 to 1.6, as it would for an unknown inclination.
 - The Dale et al. (2014) $\alpha$ sits on 2.5, with a posterior width of 0.013 on a grid step of 0.5. The value reflects the grid.
 - CIGALE keeps the uncertainty of the mass, SFR and dust luminosity above 5% (`pcigale/managers/results.py`). The star formation history is delayed-$\tau$ with an age of 10 Gyr, no burst and solar metallicity, and the uncertainties do not include that choice.
 - The SPIRE bands are the CIGALE filters PSW, PMW and PLW, without color corrections.
