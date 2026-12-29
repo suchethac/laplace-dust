@@ -10,6 +10,7 @@ from pcigale.sed_modules import SedModule
 
 __category__ = "dust attenuation"
 
+_trapezoid = getattr(np, "trapezoid", None) or np.trapz  # numpy renamed trapz in version 2
 NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "s_old", "f_C", "eta")
 
 
@@ -100,7 +101,7 @@ class LaplaceAtt(SedModule):
         for contribution in [name for name in sed.luminosities if "absorption" not in name]:
             origin, age = contribution.split(".")[0], contribution.split(".")[-1].split("_")[-1]
             before_dust = sed.luminosities[contribution]
-            absorbed += np.trapz(before_dust * (1.0 - T_abs[f"{origin}.{age}"](wl)), wl)
+            absorbed += _trapezoid(before_dust * (1.0 - T_abs[f"{origin}.{age}"](wl)), wl)
             change = before_dust * (T[f"{origin}.{age}"](wl) - 1.0)
             sed.add_contribution(f"attenuation.{contribution}", wl, change)
         sed.add_module(self.name, self.parameters)
