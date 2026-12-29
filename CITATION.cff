@@ -12,7 +12,7 @@ authors:
     affiliation: "Astronomical Institute, Tohoku University, Sendai, Japan"
 preferred-citation:
   type: article
-  title: "A Laplace-Transform Formulation of Galaxy Dust Attenuation: Closed-Form Star-Dust Geometry for Fast SED Modeling and Inference"
+  title: "A Laplace-Transform Formulation of Galaxy Dust Attenuation: Closed-Form Star-Dust Geometry Effects for Fast SED Modeling and Inference"
   authors:
     - family-names: Cooray
       given-names: Suchetha
