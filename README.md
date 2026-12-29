@@ -38,7 +38,7 @@ from laplace_dust import FIDUCIAL, effective_opacity, load_ssp, load_wd01, paper
 grid, ssp, grains = paper_grid(), load_ssp(), load_wd01("MW")         # wavelengths, stellar spectra, Milky Way grains
 mass_formed = sfh_weights(ssp.age_yr, sfh_constant(ssp.age_yr, 1e9))  # constant star formation over the last 1 Gyr
 
-dust = FIDUCIAL.replace(m0=0.8)                                       # more diffuse dust than the paper's reference galaxy
+dust = FIDUCIAL.replace(m0=0.8)                                       # more diffuse dust than the default
 k = effective_opacity(grains, grid.wavelength_A, eta=dust.eta, f_C=dust.f_C)
 galaxy = summarize(k, grid, ssp, mass_formed, dust)
 
@@ -146,7 +146,7 @@ No existing file of these codes is changed.
 
 All three attenuate the starlight and the nebular emission age by age, and power the dust emission with the light that
 is absorbed (scattered light does not heat the dust). `pip install laplace-dust` does not include these files. Download the one you need as
-shown below. They need version 0.1.1 or later of the package.
+shown below. They need version 0.1.2 or later of the package.
 
 ### CIGALE
 
@@ -168,9 +168,13 @@ shown below. They need version 0.1.1 or later of the package.
    ```ini
    [[dustatt_laplace]]
      m0 = 0.1, 0.2, 0.4, 0.8, 1.6
-     eta = 0.1, 0.5, 0.9, 1.3
-     m_bc = 1.0, 3.0, 9.0
+     eta = 0.2, 0.6, 1.0, 1.4
+     beta_age = 0.05, 0.15, 0.25
+     theta_rel = 0.8, 1.8, 4.0
+     f_C = 0.2, 0.5, 0.8
    ```
+
+   Give the star formation history a grid of values too, because `genconf` writes a single value for its parameters.
 
 4. Run `pcigale run` as usual. $A_V$ is in the results as `bayes.attenuation.generic.bessell.V`.
 
@@ -197,13 +201,16 @@ model = pipes.model_galaxy(model_components, spec_wavs=np.arange(1200.0, 20000.0
 print(model.dust_atten.A_V)
 ```
 
-Dust parameters that you leave out take the paper's fiducial values. There is no `Av` to set. To fit a parameter, give its limits as for
+Dust parameters that you leave out take the default values. There is no `Av` to set. To fit a parameter, give its limits as for
 any BAGPIPES parameter:
 
 ```python
 dust = {"type": "Laplace",
         "m0": (0.01, 10.0), "m0_prior": "log_10",
-        "eta": (0.1, 1.6)}
+        "eta": (0.0, 1.6),
+        "beta_age": (0.0, 0.3),
+        "theta_rel": (0.6, 5.5), "theta_rel_prior": "log_10",
+        "f_C": (0.0, 1.0)}
 ```
 
 A nebular escape fraction above zero (`fesc`) is not supported.
@@ -217,7 +224,7 @@ curl -O https://raw.githubusercontent.com/suchethac/laplace-dust/main/sed_codes/
 Use `LaplaceStepBasis` in place of `FastStepBasis`, and the Laplace parameters in place of `dust2`:
 
 ```python
-from prospect.models import SpecModel, priors
+from prospect.models import SpecModel
 from prospect.models.templates import TemplateLibrary
 from prospector_laplace import LaplaceStepBasis, laplace_model_params
 
@@ -225,8 +232,7 @@ model_params = TemplateLibrary["continuity_sfh"]
 model_params.update(TemplateLibrary["nebular"])
 model_params.update(TemplateLibrary["dust_emission"])
 del model_params["dust2"]
-model_params.update(laplace_model_params())                       # seven dust parameters with the priors of the paper
-model_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)  # for one galaxy of unknown inclination
+model_params.update(laplace_model_params())                       # dust parameters with broad priors; s_old is held fixed
 
 model = SpecModel(model_params)
 sps = LaplaceStepBasis(zcontinuous=1)
@@ -236,24 +242,26 @@ Pass `model` and `sps` to `fit_model` as usual. It needs a binned star formation
 
 ### Which parameters to fit
 
-These are the recommendations of the paper for one galaxy without a spectrum. They come from a forecast of what each kind of data can constrain.
+The paper gives a default value and a range for each parameter. Use flat priors over these ranges:
 
-| Parameter | Photometry, with or without the infrared | Photometry with Balmer lines |
-|---|---|---|
-| `m0` | free | free |
-| `eta` | free, with its prior | free, with its prior |
-| `m_bc` | fixed | free |
-| `f_C` | fixed at the value for the redshift | fixed at the value for the redshift |
-| `beta_age`, `theta_rel`, `theta_bc_rel` | fixed | fixed |
+| Parameter | Default | Range of the flat prior | |
+|---|---|---|---|
+| `m0` | 0.42 | 0.01 to 10, in the logarithm | always free; the default is a starting value |
+| `eta` | 0.6 | 0 to 1.6 | narrower if you know the inclination, see below |
+| `beta_age` | 0.05 | 0 to 0.3 | |
+| `theta_rel` | 1.25 | 0.6 to 5.5, in the logarithm | |
+| `f_C` | 0.5 | 0 to 1 | |
+| `m_bc` | 5.3 | 0.4 to 14, in the logarithm | can be held at the default without Balmer lines |
+| `theta_bc_rel` | 0.75 | 0.3 to 1.9, in the logarithm | can be held at the default without Balmer lines |
+| `s_old` | 0.05 | 0 to 1.8 | hold at the default unless you study old stars; the other defaults go with 0.05 |
 
-- "Fixed" means at the paper's values, which are the defaults. For `f_C` they are 0.037 at z ~ 0 and 0.43 at z ~ 1.
-- The prior on `eta` is flat from 0.1 to 1.6 when the inclination is unknown.
-- Photometry alone constrains none of the seven parameters well. `m0` stays free because it sets $A_V$, and the infrared luminosity is what constrains it best without a spectrum.
-- A spectrum with the Balmer lines constrains the other parameters too. `theta_rel` and `eta` need a resolution of about R = 1000.
-- Fixing parameters assumes that your galaxies are close to the paper's values. We tested this with CIGALE on mock galaxies with infrared data
-  (notebook 4). When the dust varied widely, the fit with `m0` and `eta` alone gave star formation rates too low by 0.14 dex on average, with error
-  bars that were too small. Freeing `beta_age`, `theta_rel` and `f_C` as well removed most of this. Do that if many of your galaxies have a poor
-  $\chi^2$, or if the error bars must include the unknown dust geometry.
+In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
+
+- **Sample `eta`, `beta_age`, `theta_rel` and `f_C` even if your data do not constrain them.** Holding them fixed can bias the star formation rate or make its
+  error too small. In CIGALE fits to mock galaxies whose dust varied widely, the star formation rate was too low by 0.17 dex on average with only `m0` and
+  `eta` free, and by 0.02 dex with all but `s_old` and the two birth-cloud parameters free.
+- **Freeing only `m0` is the fastest option**, but the star formation rate and its error are then unreliable for galaxies whose dust differs from the defaults.
+- **Do not read the median of an unconstrained parameter as a measurement.** It depends on the prior.
 
 ## Use it in your own code
 
@@ -305,10 +313,8 @@ value_and_gradient = jax.jit(jax.value_and_grad(A_1500, argnums=(0, 1)))
 print(value_and_gradient(0.5, 0.5))
 ```
 
-Inside `jit` a function cannot raise an error, so a wavelength outside the grain table or an $s_{\rm old}$ outside the range of the
-paper gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the paper's value of 0.05, where $R$ is at its lower limit.
-
-[`tengri`](https://github.com/suchethac/tengri) (Cooray, in preparation) has the production implementation for SED inference.
+Inside `jit` a function cannot raise an error, so a wavelength outside the grain table or an $s_{\rm old}$ too large for
+$\theta_0/m_0$ gives NaN. The gradient with respect to $s_{\rm old}$ is zero at the default of 0.05, where $R$ is at its lower limit.
 
 ## Notebooks
 
@@ -336,25 +342,25 @@ the WD01 grains with the small carbonaceous grains scaled by $f_C$.  The paper's
 linearly between mixtures tabulated every 0.05 in $f_C$; this package mixes the grains at $f_C$ itself, a difference of
 about $10^{-4}$ of $\hat\kappa_\lambda$.
 
-| Parameter | Symbol | Prior | Default | Posterior (median, 16% and 84% offsets) | Meaning |
-|---|---|---|---|---|---|
-| `m0` | $m_0$ | log-uniform, $10^{-2}$ to $10$ | 0.50 | 0.50 +0.08 -0.08 | column at 1 Gyr |
-| `beta_age` | $\beta_{\rm age}$ | 0 to 0.3 | 0.13 | 0.13 +0.08 -0.08 | age slope of the diffuse column |
-| `theta_rel` | $\theta_0/m_0$ | log-uniform, $10^{-0.6}$ to $10^{0.9}$ | 1.7 | 1.7 +0.9 -0.6 | relative width of the youngest stars' diffuse columns |
-| `m_bc` | $m_{\rm bc}$ | log-uniform, $10^{-2.5}$ to $10^{1.5}$ | 2.7 | 2.7 +1.9 -1.8 | mean birth-cloud column of the youngest stars (absolute V-band optical depth) |
-| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | log-uniform prior on $\theta_{\rm bc}$, $10^{-2}$ to $10^{2}$ | 0.70 | 0.65 +0.18 -0.30 | birth-cloud clump depth in units of $m_{\rm bc}$; constant in age |
-| `sigma_bc` | $\sigma_{\rm bc}$ | $[0, 0.8]$ | not in `DustParams` | 0.44 +0.12 -0.09 | scatter of $\log_{10} m_{\rm bc}$ (galaxy to galaxy; not a field of `DustParams`) |
-| `s_old` | $s_{\rm old}$ | fixed, no prior | 0.05 | fixed | relative scatter of the old-star columns, a nearly uniform screen |
-| `f_C` | $f_C$ | 0 to 1 | 0.037 (z ~ 0), 0.43 (z ~ 1) | 0.04 +0.05 -0.03 (z ~ 0), 0.43 +0.04 -0.03 (z ~ 1) | small carbonaceous grains relative to the MW (the 2175 A bump) |
-| `eta` | $\eta$ | 0 to 1 (0.1 to 1.6 for one galaxy, see below) | 0.50 | 0.50 +0.12 -0.11 | scattering index of the effective opacity |
+| Parameter | Symbol | Default | Meaning |
+|---|---|---|---|
+| `m0` | $m_0$ | 0.42 | mean diffuse column at 1 Gyr (V-band optical depth) |
+| `beta_age` | $\beta_{\rm age}$ | 0.05 | age slope of the diffuse column |
+| `theta_rel` | $\theta_0/m_0$ | 1.25 | relative width of the youngest stars' diffuse columns |
+| `m_bc` | $m_{\rm bc}$ | 5.3 | mean birth-cloud column of the youngest stars (V-band optical depth) |
+| `theta_bc_rel` | $\theta_{\rm bc}/m_{\rm bc}$ | 0.75 | relative width of the birth-cloud columns; constant in age |
+| `s_old` | $s_{\rm old}$ | 0.05 | relative scatter of the old-star columns, a nearly uniform screen |
+| `f_C` | $f_C$ | 0.5 | small carbonaceous grains relative to the MW (the 2175 A bump) |
+| `eta` | $\eta$ | 0.6 | scattering index of the effective opacity |
 
-`FIDUCIAL` has the default values, the paper's reference point; `FIDUCIAL_Z1` is the same with the z ~ 1 grains. `POSTERIOR` has the medians and the 16% and
-84% values of the joint fit, and `load_posterior()` gives 2000 of its draws. The two differ only in $\theta_{\rm bc}/m_{\rm bc}$: 0.70 at the
-reference point, and 0.65 for the median of the ratio.
+These are the values of `FIDUCIAL`. When the inclination $i$ of a galaxy is known, the paper recommends $\eta(i) = 0.34 + 0.78\cos i$, with a band of
+$-0.50/+0.69$ about the line (`scattering_index`).
 
-The priors in the table are those of the paper's joint fit (`PRIOR_SUPPORT`). For one galaxy, the paper recommends a prior on $\eta$ from the
-TNG50-SKIRT images: $\eta(i) = 0.34 + 0.78\cos i$, with a band of $-0.50/+0.69$ about the line, or a flat prior from 0.1 to 1.6 when the
-inclination is unknown.
+`PRIOR_SUPPORT` and `POSTERIOR` have the priors and the result of the paper's main fit to galaxy populations, and `load_posterior()` gives 2000 of its draws. That fit
+holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. `JOINT_FIT`, and `FIDUCIAL_Z1` for z ~ 1, are the values of the paper's comparison fit with
+`f_C` free. Use all of these to reproduce the paper, not as priors for one galaxy.
+
+**Changed in version 0.1.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. In versions 0.1.0 and 0.1.1 they were those of `JOINT_FIT`.
 
 ## What is in the repository
 
@@ -368,7 +374,7 @@ inclination is unknown.
 
 ## Reproducing the figures and tables
 
-From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 19 figures of the paper (19 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 17 figures of the paper (17 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
@@ -383,11 +389,11 @@ The fixed inputs are the grain tables (`data/grains/`), the SSP table (`data/ssp
 comes from, how to rebuild it and what to cite is in `laplace_dust/data/PROVENANCE.md`.
 
 The tables of the paper map to the code as follows: the table of column distributions and their transforms is
-`laplace_dust/families.py`; the table of parameters is `PRIOR_SUPPORT` (priors) and `POSTERIOR` (medians and ranges) in
-`laplace_dust/model.py`. The joint inference behind the posterior is not rerun here.
+`laplace_dust/families.py`; the table of default values and recommended ranges is `FIDUCIAL` and `RECOMMENDED_RANGES` in
+`laplace_dust/model.py`, and the table of the main fit is `PRIOR_SUPPORT` and `POSTERIOR`. The joint inference behind the posterior is not rerun here.
 
 `figures/data/attenuation_curves.json` has the 36 published attenuation curves that the paper fits, with the reference, formula and
-wavelength range of each. Figure G2 draws eight of them (`figures/data/G2_lit.json`).
+wavelength range of each. Figure G1 draws eight of them (`figures/data/G1_lit.json`).
 
 ## Citing
 

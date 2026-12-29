@@ -1,6 +1,7 @@
-"""Figure 10: the infrared excess IRX = L_IR / L_FUV against beta: (a) the z~0 starbursts of Takeuchi+12 and the model of the
-top-sSFR subset; (b) the z~1 galaxies of Bourne+17 and the stacks of Heinis+13, which the fit did not use, and the model. Each model
-is a band between the two column assumptions (normal and uniform), darker where at least N_MIN model galaxies fall in the bin."""
+"""Figure 11: the infrared excess IRX = L_IR / L_FUV against beta, the fitted model against data it did not use: (a) the z~0
+starbursts of Takeuchi et al. (2012) and the model of the top-sSFR subset; (b) the z~1 stacks of Bourne et al. (2017) and the
+stacks of Heinis et al. (2013), and the model. Each model is a band between the two column assumptions (normal and uniform),
+darker where at least N_MIN model galaxies fall in the bin. Panel (a) shows the band at f_C = 0.5 and at f_C = 0."""
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -19,8 +20,10 @@ STY = dict(bourne_data=dict(marker="o", ms=4.2, color=PALETTE["data"], mfc=PALET
 LEG = dict(loc="upper left", frameon=True, facecolor="white", edgecolor="none", framealpha=0.9, handlelength=2.2,
            labelspacing=0.25, borderpad=0.3, handletextpad=0.4, borderaxespad=0.3)
 
-style(size=FONT["label"], lw=1.2)
-d = load_data("10_irxb")
+style()
+plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
+                     "legend.fontsize": FONT["legend"], "font.size": FONT["tick"], "lines.linewidth": 1.0})
+d = load_data("11_irxb")
 
 
 def band(ax, x, y1, y2, n1, n2, sty, label, hatch=None):
@@ -30,7 +33,7 @@ def band(ax, x, y1, y2, n1, n2, sty, label, hatch=None):
     o = np.argsort(x)
     x, y1, y2, n = x[o], y1[o], y2[o], n[o]
     lo, hi = np.minimum(y1, y2), np.maximum(y1, y2)
-    if hatch:  # hatched and unfilled: it separates this band from a solid one in greyscale
+    if hatch:  # hatched and unfilled: it separates this band from a solid one in grayscale
         ax.fill_between(x, lo, hi, facecolor="none", edgecolor=sty["color"], hatch=hatch, alpha=0.6, lw=0, zorder=2)
         ax.fill_between(x, lo, hi, where=n >= N_MIN, facecolor="none", edgecolor=sty["color"], hatch=hatch, alpha=1.0, lw=0, zorder=2)
     else:
@@ -45,9 +48,9 @@ def band(ax, x, y1, y2, n1, n2, sty, label, hatch=None):
 
 def panel_z1(ax):
     """Bourne+17 and Heinis+13 with the model band, z~1."""
-    B, H, bm, hm = d["bourne"], d["heinis"], d["bourne_band"], d["heinis_band"]
-    hd = ax.errorbar(B["beta"], B["IRX"], yerr=[np.asarray(B["IRX"]) - np.asarray(B["IRX_lo"]), np.asarray(B["IRX_hi"]) - np.asarray(B["IRX"])],
-                     elinewidth=0.8, capsize=1.5, zorder=5, label=r"Bourne+17, $0.5<z<1.5$", **STY["bourne_data"])
+    B, H, bm, hm = d["bourne"], d["heinis"], d["bourne_model"], d["heinis_model"]
+    hd = ax.errorbar(B["beta"], B["IRX"], yerr=[B["IRX"] - B["IRX_lo"], B["IRX_hi"] - B["IRX"]], elinewidth=0.8, capsize=1.5,
+                     zorder=5, label=r"Bourne+17, $0.5<z<1.5$", **STY["bourne_data"])
     e = np.asarray(H["logIRX_err"], float)
     lg = np.asarray(H["logIRX"], float)
     hh = ax.errorbar(H["beta"], 10 ** lg, yerr=[10 ** lg * (1 - 10 ** -e), 10 ** lg * (10 ** e - 1)],
@@ -64,12 +67,15 @@ def panel_z1(ax):
 
 
 def panel_z0(ax):
-    """Takeuchi+12 starbursts with the model of the top-sSFR subset, z~0."""
-    T, tb = d["takeuchi"], d["takeuchi_band"]
+    """Takeuchi+12 starbursts with the model of the top-sSFR subset at f_C = 0.5 and f_C = 0, z~0."""
+    T, tb, t0 = d["takeuchi"], d["takeuchi_model"], d["takeuchi_model_fc0"]
     hd, = ax.plot(T["beta_GLX"], 10 ** np.asarray(T["logIRX"]), zorder=5, label="Takeuchi+12", **STY["takeuchi_data"])
     mb = band(ax, tb["beta"], 10 ** np.asarray(tb["logIRX_normal"]), 10 ** np.asarray(tb["logIRX_uniform"]), tb["n_normal"], tb["n_uniform"],
               STY["takeuchi_model"], "model, top-sSFR subset")
-    ax.legend([hd, mb], ["Takeuchi+12", "model, top-sSFR (median)"], **{**LEG, "loc": "upper right", "bbox_to_anchor": (1.0, 1.0)})
+    m0 = band(ax, t0["beta"], 10 ** np.asarray(t0["logIRX_normal"]), 10 ** np.asarray(t0["logIRX_uniform"]), t0["n_normal"], t0["n_uniform"],
+              STY["heinis_model"], "", hatch="//////")
+    ax.legend([hd, mb, plt.Line2D([], [], ls="none"), m0], ["Takeuchi+12", r"$f_{\rm C}=0.5$", "", r"$f_{\rm C}=0$"],
+              **{**LEG, "loc": "upper right", "bbox_to_anchor": (1.0, 1.0), "ncol": 2, "columnspacing": 1.0, "handlelength": 1.8})
     ax.set_xlim(-2.4, 0.2)
     panel_letter(ax, "a")
     ax.text(0.2, 0.97, r"$z\sim0$", transform=ax.transAxes, ha="left", va="top", fontsize=FONT["title"], color=INK, zorder=10)
@@ -86,4 +92,4 @@ for a, xl in ((a1, r"$\beta_\mathrm{GLX}$ (GALEX FUV$-$NUV)"), (a2, r"$\beta_\ma
 for a in (a1, a2):
     a.set_ylabel(r"IRX $= L_\mathrm{IR}/L_\mathrm{FUV}$")
 fig.tight_layout(pad=0.3, h_pad=0.5)
-save_fig_exact(fig, "10_irxb")
+save_fig_exact(fig, "11_irxb")

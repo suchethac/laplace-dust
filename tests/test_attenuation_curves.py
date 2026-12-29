@@ -18,7 +18,7 @@ def test_published_curves_match_figure_g2():
         assert c["reference"] and c["form"]
         assert np.array_equal(np.isfinite(A), (wave >= lo - 1e-3) & (wave <= hi + 1e-3))
         assert abs(np.interp(5500.0, wave, A) - 1) < 2e-3
-    for drawn in json.loads((DATA / "G2_lit.json").read_text())["curves"]:
+    for drawn in json.loads((DATA / "G1_lit.json").read_text())["curves"]:
         name = drawn["name"].replace("δ", "delta").replace("λ", "lambda").replace("−", "-")
         at_drawn = np.interp(1e4 / np.array(drawn["x"]), wave, curves[name])
         assert np.allclose(at_drawn, drawn["target"], atol=2e-4), name

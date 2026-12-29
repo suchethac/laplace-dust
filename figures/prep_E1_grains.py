@@ -1,9 +1,7 @@
-"""Recompute the data of Figure E1 (E1_grains), its grain panels: the WD01 dust grain model.
+"""Recompute the data of Figure E1 (E1_grains): the WD01 Milky Way grain model.
 
-The eta band of panel (c), 0.1 to 1.6 across galaxies, is not recomputed here: it ships in E1_grains.json.
-
-Writes figures/output/data/E1_grains.json: extinction by grain population, albedo and asymmetry parameter, and the
-effective extinction curves for different treatments of scattering, all from the shipped grain tables.
+The eta band of panel (c), 0 to 1.6 across galaxies, is drawn from the extinction and albedo written here.
+Writes figures/output/data/E1_grains.json, the same keys as figures/data/E1_grains.json, from the shipped grain tables.
 """
 import os
 import sys
@@ -14,10 +12,10 @@ HERE = os.path.dirname(os.path.abspath(__file__))  # the figures/ folder
 if HERE not in sys.path:
     sys.path.insert(0, HERE)  # so that the sibling modules are found from any working directory
 from common import save_data  # noqa: E402
-from laplace_dust.grains import V_BAND_A, effective_opacity, extinction_curve, load_wd01, mix  # noqa: E402
+from laplace_dust import FIDUCIAL  # noqa: E402
+from laplace_dust.grains import V_BAND_A, load_wd01, mix  # noqa: E402
 from laplace_dust.grid import paper_grid  # noqa: E402
 
-F_C_FIDUCIAL = 0.34  # the fiducial abundance of small carbonaceous grains
 PLOT_RANGE_A = (1000, 20000)  # wavelength range of panels (a) and (b) [Angstrom]
 
 
@@ -53,13 +51,8 @@ def main():
         ),
         albedo_MW=mw_albedo[in_range], albedo_SMC=smc_albedo[in_range], g_MW=mw_g[in_range],  # (b)
         inv_lam_eff=1e4 / curve_A,
-        effective=dict(  # (c) effective extinction curves (equation 16)
-            MW_ext=extinction_curve(mw, curve_A),  # eta = 0
-            MW_eff=diffusion_limit(mw, curve_A),  # the diffusion limit
-            MW_abs=effective_opacity(mw, curve_A, eta=1.0),  # eta = 1
-            MW35_abs=effective_opacity(mw, curve_A, eta=1.0, f_C=F_C_FIDUCIAL),  # eta = 1 with the fiducial grains
-            SMC_ext=extinction_curve(smc, curve_A),  # the SMC bar
-        ),
+        effective=dict(MW_eff=diffusion_limit(mw, curve_A)),  # (c) the diffusion limit
+        eta_default=FIDUCIAL.eta,  # (c) the default scattering index
     ))
 
 

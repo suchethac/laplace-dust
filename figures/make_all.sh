@@ -1,6 +1,6 @@
 #!/bin/sh
 # Recompute the figure data that need only this package (Figures 01, 02, D1 and E1; about a minute, mostly the Monte Carlo
-# of Figure D1) into figures/output/data/, then draw the 19 figures of the paper (19 PDFs) from the shipped data into
+# of Figure D1) into figures/output/data/, then draw the 17 figures of the paper (17 PDFs) from the shipped data into
 # figures/output/.  Run from anywhere.
 set -e
 cd "$(dirname "$0")"

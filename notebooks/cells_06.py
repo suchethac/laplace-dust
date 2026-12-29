@@ -28,7 +28,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import scienceplots  # noqa: F401  (the plotting style)
 from prospect.fitting import lnprobfn
-from prospect.models import SpecModel, priors
+from prospect.models import SpecModel
 from prospect.models.templates import TemplateLibrary
 from prospect.utils.obsutils import fix_obs
 from scipy.optimize import least_squares
@@ -39,12 +39,13 @@ plt.rcParams.update({"figure.dpi": 150, "font.size": 11, "legend.fontsize": 10, 
 sys.path.insert(0, "../sed_codes")                    # the folder with the adapter; not needed if the file is next to your script
 warnings.filterwarnings("ignore")
 
+from laplace_dust import FIDUCIAL
 from prospector_laplace import LaplaceStepBasis, laplace_model_params
 # %% [markdown]
 r"""
 ## 6.2 The model and its priors
 
-Start from the usual Prospector templates. Remove `dust2` (and `dust1`, if your setup has it), and add the seven Laplace parameters. They are ordinary Prospector parameters: fix any of them
+Start from the usual Prospector templates. Remove `dust2` (and `dust1`, if your setup has it), and add the Laplace parameters. They are ordinary Prospector parameters: fix any of them
 with `isfree=False`, or give it another prior.
 
 | parameter | meaning |
@@ -52,12 +53,22 @@ with `isfree=False`, or give it another prior.
 | `m0` | amount of diffuse dust (V-band optical depth at 1 Gyr) |
 | `beta_age` | age slope of the diffuse dust |
 | `theta_rel` | relative width of the young stars' diffuse columns |
-| `m_bc` | amount of dust in the birth clouds |
-| `theta_bc` | width of the birth-cloud columns (the package's `theta_bc_rel` is `theta_bc / m_bc`) |
+| `m_bc` | amount of dust in the birth clouds (V-band optical depth) |
+| `theta_bc_rel` | width of the birth-cloud columns, relative to `m_bc` |
+| `s_old` | scatter of the old stars' diffuse columns, fixed unless you free it |
 | `f_C` | strength of the 2175 Å bump |
 | `eta` | scattering index, changes the UV slope |
 
-The priors are those of the paper.
+The starting values are the defaults of the paper (its Table 3), and the priors are flat over the ranges that it recommends for one galaxy, in the logarithm for `m0`, `theta_rel`, `m_bc` and `theta_bc_rel`.
+A starting value may lie at a limit of its prior: the prior includes its limits.
+
+Which ones to free:
+
+- Always free `m0`.
+- Free `eta`, `beta_age`, `theta_rel` and `f_C` too, even if your data do not constrain them. Holding them fixed can bias the SFR or make its error too small (notebook 4).
+- Without Balmer lines, `m_bc` and `theta_bc_rel` can be held at the defaults (`isfree=False`).
+- Hold `s_old` at its default of 0.05, as `laplace_model_params()` does. The other defaults go with this value.
+- Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs from the defaults.
 """
 # %%
 model_params = TemplateLibrary["continuity_sfh"]      # binned SFH
@@ -74,10 +85,12 @@ sps = LaplaceStepBasis(zcontinuous=1)
 print("free parameters:", model.theta_labels())
 for name in laplace_model_params():
     prior = model_params[name]["prior"]
-    print(f"{name:10s} start {model_params[name]['init']:6.3g}   {type(prior).__name__:10s} {prior.range[0]:.3g} to {prior.range[1]:.3g}")
+    print(f"{name:13s} start {model_params[name]['init']:6.3g}   {type(prior).__name__:10s} {prior.range[0]:.3g} to {prior.range[1]:.3g}")
 # %% [markdown]
 r"""
 ## 6.3 One spectrum, with and without dust
+
+This is the model at the starting values.
 """
 # %%
 wave, spec, mfrac = sps.get_galaxy_spectrum(**model.params)            # L_sun/Hz per solar mass formed
@@ -109,7 +122,7 @@ def calzetti(um):
 
 
 fig, ax = plt.subplots(figsize=(6.6, 4.4))
-for m0, color, ls in ((0.2, "#9ecae1", "-."), (0.5, "#4292c6", "--"), (1.5, "#08306b", "-")):
+for m0, color, ls in ((0.15, "#9ecae1", "-."), (0.5, "#4292c6", "--"), (1.5, "#08306b", "-")):
     sps.get_galaxy_spectrum(**dict(model.params, m0=m0, add_neb_emission=False))
     use = (um > 0.125) & (um < 1.0)
     A = -2.5 * np.log10(sps.spec_attenuated[use] / sps.spec_intrinsic[use])
@@ -123,12 +136,18 @@ r"""
 ## 6.5 Mock photometry
 
 `SpecModel.predict` takes the model, the source object and a dictionary of data, as for any Prospector fit. We predict 14 bands from GALEX to Herschel and add 5% noise.
+The true values of the mock galaxy are written out below. Its SFR is constant (both ratios are 0). The two birth-cloud parameters have their default values.
 """
 # %%
 filters = load_filters(["galex_FUV", "galex_NUV", *[f"sdss_{b}0" for b in "ugriz"], "twomass_J", "twomass_H", "twomass_Ks",
                         "herschel_pacs_100", "herschel_pacs_160", "herschel_spire_250", "herschel_spire_350"])
 obs = dict(filters=filters, wavelength=None, spectrum=None)
-truth = model.theta.copy()                                      # the starting values are our "true" galaxy
+true_values = {"logzsol": -0.3, "logmass": 10.0, "logsfr_ratios": 0.0,
+               "m0": 0.6, "beta_age": 0.1, "theta_rel": 2.0, "f_C": 0.3, "eta": 0.5,
+               "m_bc": FIDUCIAL.m_bc, "theta_bc_rel": FIDUCIAL.theta_bc_rel}
+truth = model.theta.copy()
+for name, value in true_values.items():
+    truth[model.theta_index[name]] = value
 _, true_maggies, _ = model.predict(truth, obs=obs, sps=sps)
 
 rng = np.random.default_rng(1)
@@ -164,40 +183,52 @@ output = fit_model(obs, model, sps, lnprobfn=lnprobfn, dynesty=True)
 
 ## 6.7 A best fit
 
-A best fit is the maximum of the posterior. We free the metallicity, the stellar mass, the two SFR ratios, `m0` and `eta`. The other dust parameters stay at the paper's values, because
-14 bands are too few to constrain all eleven parameters well. The prior of `eta` is flat from 0.1 to 1.6, as the paper recommends for one galaxy of unknown inclination.
+A best fit is the maximum of the posterior. We free the metallicity, the stellar mass, the two SFR ratios, and all dust parameters except the two of the birth clouds. Those two stay at their defaults because there are no Balmer lines in the data.
 
-Prospector's own `lm` optimizer ignores the priors, so we use `least_squares` from scipy. It minimizes the sum of the squared residuals of `lnprobfn`, plus one more term for the prior.
-We start it from six random draws from the priors.
+Prospector's own `lm` optimizer ignores the priors, so we use `least_squares` from scipy. The dust priors are flat in `beta_age`, `f_C`, `eta`, log `m0` and log `theta_rel`, so we search in those variables, each scaled to its range.
+The limits then do the work of the priors. Only the prior on the SFR ratios is not flat, and it adds one term per ratio to $\chi^2$. We start from six random points.
+
+Always use several starts. FSPS interpolates linearly between the metallicities of its grid, so $\chi^2$ has a kink at each of them (at `logzsol` = $-0.5$, for example), and a gradient search can stop there. If the starts end at different values, take the lowest and
+try more starts, or fix the metallicity.
 """
 # %%
 fit_params = {name: dict(p) for name, p in model_params.items()}
-for name in ("beta_age", "theta_rel", "m_bc", "theta_bc", "f_C"):
+for name in ("m_bc", "theta_bc_rel"):
     fit_params[name]["isfree"] = False
-fit_params["eta"]["prior"] = priors.TopHat(mini=0.1, maxi=1.6)
 fit = SpecModel(fit_params)
-true = fit.theta.copy()
+true = truth[np.isin(model.theta_labels(), fit.theta_labels())]
 data = dict(model=fit, obs=obs, sps=sps)
 
-peak = true.copy()
-peak[fit.theta_index["logsfr_ratios"]], peak[fit.theta_index["m0"]] = 0, 0.01   # where the prior is highest
-
-
-def residuals(theta):
-    '''Half the sum of their squares is -ln P, up to a constant.'''
-    chi = lnprobfn(theta, residuals=True, **data)
-    return np.append(chi, np.sqrt(2 * (fit.prior_product(peak) - fit.prior_product(theta))))
-
-
-np.random.seed(1)                                               # the priors draw from numpy's global generator
+in_log, ratios = np.isin(fit.theta_labels(), ["m0", "theta_rel"]), fit.theta_index["logsfr_ratios"]
 low, high = np.array(fit.theta_bounds()).T
+low[ratios], high[ratios] = -5, 5                               # this prior has no limits
+ratio_prior = fit_params["logsfr_ratios"]["prior"]
+
+
+def to_theta(v):
+    '''Parameters from v, which runs from 1 to 2: the numerical derivative uses relative steps, which vanish at 0.'''
+    theta = low + (v - 1) * (high - low)
+    theta[in_log] = low[in_log] * (high[in_log] / low[in_log]) ** (v[in_log] - 1)
+    return np.clip(theta, low, high)
+
+
+def prior_terms(theta):
+    '''Half the sum of their squares is -ln(prior) of the SFR ratios, up to a constant.'''
+    return np.sign(theta[ratios]) * np.sqrt(2 * (ratio_prior(np.zeros(2)) - ratio_prior(theta[ratios])))
+
+
+def residuals(v, use_prior=True):
+    theta = to_theta(v)
+    chi = lnprobfn(theta, residuals=True, **data)
+    return np.append(chi, prior_terms(theta)) if use_prior else chi
+
+
 runs = []
-for i in range(6):
-    start = np.concatenate([np.atleast_1d(fit_params[name]["prior"].sample()) for name in fit.free_params])
-    runs.append(least_squares(residuals, start, bounds=(low, high), x_scale="jac", diff_step=1e-4))
-    print(f"start {i + 1}: logmass {start[fit.theta_index['logmass']][0]:5.2f} -> {runs[-1].x[fit.theta_index['logmass']][0]:.3f}   ln P = {lnprobfn(runs[-1].x, **data):.2f}")
-best = min(runs, key=lambda run: run.cost).x
-print(f"true parameters:                ln P = {lnprobfn(true, **data):.2f}")
+for i, start in enumerate(1 + np.random.default_rng(1).random((6, fit.ndim))):
+    runs.append(least_squares(residuals, start, bounds=(1, 2), x_scale="jac", diff_step=1e-3))
+    print(f"start {i + 1}: chi^2 + prior terms {np.sum(residuals(start) ** 2):11.1f} -> {2 * runs[-1].cost:.3f}")
+best_run = min(runs, key=lambda run: run.cost)
+best = to_theta(best_run.x)
 # %%
 def V_attenuation(theta):
     fit.set_parameters(theta)
@@ -211,8 +242,9 @@ for name, a, b in zip([*fit.theta_labels(), "A_V"], [*true, V_attenuation(true)]
 for label, theta in (("true parameters", true), ("best fit", best)):
     print(f"chi^2 = {np.sum(lnprobfn(theta, residuals=True, **data) ** 2):.1f} for {len(filters)} bands, {label}")
 
-likelihood_only = least_squares(lambda theta: lnprobfn(theta, residuals=True, **data), best + 0.05, bounds=(low, high), x_scale="jac", diff_step=1e-4)
-print(f"without the priors: chi^2 = {2 * likelihood_only.cost:.1f}, " + ", ".join(f"{name} = {value:.2f}" for name, value in zip(fit.theta_labels(), likelihood_only.x)))
+without_prior = least_squares(residuals, best_run.x, bounds=(1, 2), x_scale="jac", diff_step=1e-3, args=(False,), max_nfev=100)
+extreme = to_theta(without_prior.x)
+print(f"without the prior on the SFR ratios: chi^2 = {2 * without_prior.cost:.1f}, A_V = {V_attenuation(extreme):.2f}, " + ", ".join(f"{name} = {value:.2f}" for name, value in zip(fit.theta_labels(), extreme)))
 # %%
 best_spec, best_maggies, _ = fit.predict(best, obs=obs, sps=sps)
 _, spec, _ = sps.get_galaxy_spectrum(**fit.params)
@@ -231,11 +263,12 @@ res.axhline(0, color="k", lw=0.8)
 res.set(ylim=(-3.5, 3.5), yticks=[-2, 0, 2], xlabel=r"observed wavelength [$\mu$m]", ylabel="residual / error");
 # %% [markdown]
 r"""
-All six starts end at the same point, and its posterior is higher than at the true parameters. The fit recovers the stellar mass to 0.01 dex. The metallicity is the least accurate:
-it is 0.16 dex too high. `m0` is 0.42 instead of 0.50, and $A_V$ is 0.51 instead of 0.57 mag. The best fit follows the noise in the data, so its $\chi^2$ is lower than that of the true parameters.
+All six starts end at the same value. The fit recovers the stellar mass to 0.01 dex and `m0` to 0.01, and $A_V$ is 0.72 instead of 0.66 mag. The metallicity is 0.15 dex too low. The best fit follows the noise in the data, so its $\chi^2$ is lower than that of the true parameters.
 
-The priors matter here. Without them the best fit has $\chi^2=2.5$, but with extreme SFR ratios (about 5 and $-5$), and `m0` and `eta` change to 0.21 and 0.99. These bands cannot separate the dust from the
-star formation history on their own, so state the priors when you report dust parameters.
+The other dust parameters are not measured by these bands. `beta_age` and `theta_rel` sit at their lower limits. `f_C` is 0.17 instead of 0.30 and `eta` 0.32 instead of 0.50. Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR.
+
+The prior on the SFR ratios matters here. Without it the search moves to $\chi^2=2.3$ with ratios of about 3 and $-3$, which means almost no star formation between 0.1 and 1 Gyr ago. It stops after 100 steps (`max_nfev`), because $\chi^2$ is nearly flat there. `m0` falls to 0.21, $A_V$ to 0.34 mag, and `eta` moves to its upper limit.
+These bands cannot separate the dust from the star formation history on their own, so state the priors when you report dust parameters.
 
 A best fit has no error bars. To get them, run the sampler line of Section 6.6 (not run here).
 

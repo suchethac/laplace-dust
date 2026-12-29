@@ -212,33 +212,34 @@ r"""
 
 Dust also scatters light, and part of it still reaches us. `effective_opacity` includes this with one number, $\eta$: at $\eta=0$ all scattered light is lost (the
 extinction curve), at $\eta=1$ none is, and only absorption removes light. The second number, $f_{\rm C}$, scales the small carbon grains that make the bump
-($f_{\rm C}=1$ is the Milky Way).
+($f_{\rm C}=1$ is the Milky Way). The value of $\eta$ for a galaxy depends on its inclination, and can be above 1. The slider covers the range that the paper recommends, 0 to 1.6.
 """
 # %%
-def plot_opacity(eta=0.5, f_C=0.43):
+def plot_opacity(eta, f_C):
     fig, ax = plt.subplots(figsize=(6.4, 4.4))
     k_eff = ld.effective_opacity(milky_way, wavelength, eta=eta, f_C=f_C)
     low, high = (ld.effective_opacity(milky_way, wavelength, eta=value, f_C=f_C) for value in (0.0, 1.0))
     ax.fill_between(x, low, high, color=LIGHT, alpha=0.45, lw=0, label=r"from $\eta=0$ to 1")
     ax.plot(x, k_mw, "k:", label="Milky Way extinction curve")
     ax.plot(x, k_eff, color=DARK, label=rf"$\eta={eta:.2f}$, $f_{{\rm C}}={f_C:.2f}$")
-    curve_axes(ax, r"effective opacity $\hat\kappa^{\rm eff}_\lambda$", (0, 9)); ax.legend(loc="upper left"); plt.show()
+    curve_axes(ax, r"effective opacity $\hat\kappa^{\rm eff}_\lambda$", (0, max(9, 1.05 * k_eff.max()))); ax.legend(loc="upper left"); plt.show()
 
 
-interact(plot_opacity, eta=widgets.FloatSlider(value=0.5, min=0, max=1, step=0.05),
-         f_C=widgets.FloatSlider(value=0.43, min=0, max=1, step=0.05));
+interact(plot_opacity, eta=widgets.FloatSlider(value=ld.FIDUCIAL.eta, min=0, max=1.6, step=0.05),
+         f_C=widgets.FloatSlider(value=ld.FIDUCIAL.f_C, min=0, max=1, step=0.05));
 # %% [markdown]
 r"""
 ## 1.5 The Laplace dust model
 
 The Laplace dust model, the fiducial model of the paper, puts two gamma layers in front of the stars of each age: the **diffuse dust** of the galaxy, and the **birth clouds** around young
-stars, which disperse over 10 Myr. The parameters are in `DustParams`, and `FIDUCIAL` holds the values from the paper.
+stars. The mean column of the birth clouds falls by a factor $e$ every 10 Myr. The parameters are in `DustParams`, and `FIDUCIAL` holds their default values. The defaults are
+starting values, not measurements. In a fit, leave the parameters free over the ranges in `RECOMMENDED_RANGES`, as notebook 2 does.
 """
 # %%
 p = ld.FIDUCIAL
 for name, meaning in {
         "m0": "mean column of the diffuse dust, for stars of 1 Gyr", "beta_age": "how fast this column falls with stellar age",
-        "theta_rel": "relative width of the columns of young stars", "s_old": "relative scatter of the columns of old stars (fixed)",
+        "theta_rel": "relative width of the columns of young stars", "s_old": "relative scatter of the columns of old stars",
         "m_bc": "mean column of the birth clouds", "theta_bc_rel": "relative width of the birth-cloud columns",
         "f_C": "small carbon grains (bump)", "eta": "scattering"}.items():
     print(f"{name:13s} = {getattr(p, name):<6g} {meaning}")
@@ -249,11 +250,10 @@ returns a new set.
 """
 # %%
 def dust_sliders():
-    '''One slider per free parameter, starting at the fiducial value.'''
-    def s(name, low, high, step):
-        return widgets.FloatSlider(value=getattr(p, name), min=low, max=high, step=step, description=name, readout_format=".2f")
-    return {"m0": s("m0", 0, 3, 0.05), "beta_age": s("beta_age", 0, 0.3, 0.01), "theta_rel": s("theta_rel", 0.25, 8, 0.05),
-            "m_bc": s("m_bc", 0, 10, 0.1), "theta_bc_rel": s("theta_bc_rel", 0.05, 5, 0.05), "eta": s("eta", 0, 1, 0.05), "f_C": s("f_C", 0, 1, 0.01)}
+    '''One slider per parameter over its recommended range, starting at the default value.'''
+    kinds = {"log": widgets.FloatLogSlider, "linear": widgets.FloatSlider}      # the limits of the "log" ranges are in log10
+    return {name: kinds[kind](value=getattr(p, name), min=low, max=high, step=0.01, description=name, readout_format=".2f")
+            for name, (kind, low, high) in ld.RECOMMENDED_RANGES.items()}
 
 
 def plot_transmission(**values):
@@ -364,8 +364,8 @@ ax_sed.set(xlabel="wavelength [Å]", ylabel=r"$\lambda L_\lambda$ [L$_\odot$] (f
 curve_axes(ax_law, r"shape $A_\lambda/A_V$", (0, 9)); ax_law.legend(loc="upper left"); curve_axes(ax_mag, r"attenuation $A_\lambda$ [mag]", (0, None)); plt.tight_layout();
 # %% [markdown]
 r"""
-In a young burst all the light comes from stars behind the same dusty clouds, and the curve is flat. In an older galaxy the UV comes from young, dusty stars and the optical
-from old stars with less dust, and the curve is steep.
+In the youngest galaxy (30 Myr) some stars are still behind thick birth clouds and others are not. Its light escapes mostly through the thin columns, and the curve is flat. In an older galaxy
+the UV comes from young stars, part of them in birth clouds, and the optical mostly from old stars with less dust, and the curve is steep.
 
 Try it with the sliders: `tau_Gyr` changes only the SFH, and the others change only the dust.
 """
@@ -384,10 +384,8 @@ def explore(tau_Gyr=3.0, age_Gyr=10.0, **values):
     curve_axes(right, r"$A_\lambda/A_V$", (0, max(8, 1.35 * (A / at_V(A)).max()))); right.legend(loc="upper left"); plt.tight_layout(); plt.show()
 
 
-sliders = dust_sliders()
-sliders["m0"].min = 0.05                                      # some dust is needed to define a curve relative to A_V
 interact(explore, tau_Gyr=widgets.FloatLogSlider(value=3, min=-0.7, max=1.3, step=0.1),
-         age_Gyr=widgets.FloatSlider(value=10, min=0.1, max=13, step=0.1), **sliders);
+         age_Gyr=widgets.FloatSlider(value=10, min=0.1, max=13, step=0.1), **dust_sliders());
 # %% [markdown]
 r"""
 ## Use your own ingredients

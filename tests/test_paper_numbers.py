@@ -28,11 +28,11 @@ def test_grain_landmarks_quoted_in_the_paper():
 
 
 def test_shipped_draws_reproduce_the_posterior_medians():
-    """The 2000 shipped draws have the posterior medians of the paper's table, to the table's last digit."""
+    """The medians of the 2000 shipped draws are within a tenth of the error of the full sample's medians."""
     from laplace_dust import POSTERIOR, load_posterior
 
     draws = load_posterior()
-    decimals = {"m0": 2, "beta_age": 2, "theta_rel": 1, "m_bc": 1, "theta_bc_rel": 2, "sigma_bc": 2, "f_C": 2, "f_C_z1": 2, "eta": 2}
-    for name, d in decimals.items():
-        assert draws[name].dtype == np.float32 and len(draws[name]) == 2000
-        assert round(float(np.median(draws[name])), d) == round(POSTERIOR[name][0], d), name
+    assert set(draws) == {*POSTERIOR, "f_C", "f_C_z1"} and all(d.dtype == np.float32 and len(d) == 2000 for d in draws.values())
+    for name, (median, low, high) in POSTERIOR.items():
+        assert abs(np.median(draws[name]) - median) < 0.1 * (high - low) / 2, name
+    assert np.all(draws["f_C"] == 0.5) and np.all(draws["f_C_z1"] == 0.5)  # fixed in the fit

@@ -5,7 +5,7 @@ from matplotlib.patches import ConnectionPatch
 from common import LAPLACE_CMAP, LAPLACE_MARKS, LAPLACE_SLICES, load_data, save_fig_exact, style
 style(size=8.3, legend=6.0)
 plt.rcParams.update({"axes.grid": False, "axes.titlesize": 9.0})
-LAPLACE_MARKS = dict(LAPLACE_MARKS, V="#1b4f8a")                    # the V mark keeps the old data blue (the shared data colour is now black)
+LAPLACE_MARKS = dict(LAPLACE_MARKS, V="#1b4f8a")                    # the V mark is blue
 plt.rcParams.update({"axes.labelsize": 9, "xtick.labelsize": 8, "ytick.labelsize": 8, "legend.fontsize": 8, "xtick.major.size": 2.3, "ytick.major.size": 2.3, "xtick.minor.visible": False, "ytick.minor.visible": False})
 d = load_data("02_laplace")
 CMAP, A_MAX, Y_MAX, K_MAX = plt.get_cmap(LAPLACE_CMAP), 3.0, 5.0, 4.0
@@ -33,7 +33,7 @@ ax["b"].set_xlabel(r"Optical depth $\tau_V$", labelpad=1); ax["b"].set_ylabel(AG
 ax["b"].set_title("(b) Optical depth\ndistribution " r"$P(\tau_V\,|\,t)$", pad=7, linespacing=1.0)
 # (c) transmission in opacity space --------------------------------------------------------------
 ax["c"].imshow(d["A_k"], origin="lower", aspect="auto", cmap=CMAP, vmin=0, vmax=A_MAX, extent=[d["kgrid"][0], d["kgrid"][-1]] + age_extent)
-ax["c"].set_xticks([0, 1, 2, 3, 4]); ax["c"].set_xlabel(r"Grain opacity $\hat\kappa$", labelpad=1); ax["c"].set_ylabel(AGE_LABEL, labelpad=1)
+ax["c"].set_xticks([0, 1, 2, 3, 4]); ax["c"].set_xlabel(r"Dust grain opacity $\hat\kappa$", labelpad=1); ax["c"].set_ylabel(AGE_LABEL, labelpad=1)
 ax["c"].set_title(r"(c) Transmission" "\n" r"$T(\hat\kappa,t)=\mathcal{L}\{P\}(\hat\kappa)$", pad=7, linespacing=1.0)
 # (d) transmission at each wavelength ------------------------------------------------------------
 ax["d"].imshow(d["A_lam"], origin="lower", aspect="auto", cmap=CMAP, vmin=0, vmax=A_MAX, extent=[d["inv_lam"][0], d["inv_lam"][-1]] + age_extent)

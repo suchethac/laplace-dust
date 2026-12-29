@@ -1,11 +1,15 @@
-# Run by hand: upload to TestPyPI.  Publish a GitHub release: upload to PyPI.
+# Runs only by hand, never from a pull request, a merge or a GitHub release.  For PyPI, run it from the tag of the version.
 # Both use Trusted Publishing, so no token is stored; an index accepts each version number only once.
 name: publish
 
 on:
   workflow_dispatch:
-  release:
-    types: [published]
+    inputs:
+      index:
+        description: Where to upload
+        type: choice
+        options: [testpypi, pypi]
+        default: testpypi
 
 permissions:
   contents: read
@@ -27,18 +31,16 @@ jobs:
           /tmp/wheel/bin/pip install dist/*.whl pytest scipy
           mkdir /tmp/work && cp -r tests figures /tmp/work  # one test reads the shipped figure data
           cd /tmp/work && /tmp/wheel/bin/python -m pytest -q tests
-      - name: The release tag must match the package version
-        if: github.event_name == 'release'
-        env:
-          TAG: ${{ github.event.release.tag_name }}
-        run: test -f "dist/laplace_dust-${TAG#v}.tar.gz"
+      - name: For PyPI, the tag must match the package version
+        if: inputs.index == 'pypi'
+        run: test "$GITHUB_REF_TYPE" = tag && test -f "dist/laplace_dust-${GITHUB_REF_NAME#v}.tar.gz"
       - uses: actions/upload-artifact@v4
         with:
           name: dist
           path: dist/
 
   testpypi:
-    if: github.event_name == 'workflow_dispatch'
+    if: inputs.index == 'testpypi'
     needs: build
     runs-on: ubuntu-latest
     environment: testpypi
@@ -54,7 +56,7 @@ jobs:
           repository-url: https://test.pypi.org/legacy/
 
   pypi:
-    if: github.event_name == 'release'
+    if: inputs.index == 'pypi'
     needs: build
     runs-on: ubuntu-latest
     environment: pypi

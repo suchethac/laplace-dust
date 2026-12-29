@@ -92,7 +92,8 @@ r"""
 
 $$\hat\kappa^{\rm eff}_\lambda=\frac{\kappa_\lambda(1-\omega_\lambda)^{\eta}}{\kappa_V(1-\omega_V)^{\eta}} .$$
 
-At $\eta=0$ all scattered light is lost, and the effective opacity is the extinction curve. At $\eta=1$ all scattered light escapes, and only absorption removes light. The fit in the paper gives $\eta=0.50$.
+At $\eta=0$ all scattered light is lost, and the effective opacity is the extinction curve. At $\eta=1$ all scattered light escapes, and only absorption removes light. 
+This notebook uses $\eta=0.5$ as its example. The default value of the package is `FIDUCIAL.eta`.
 """
 # %%
 fig, (left, right) = plt.subplots(1, 2, figsize=(11, 4.4), layout="constrained")

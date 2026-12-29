@@ -11,11 +11,10 @@ The formulation, for any star-dust geometry:
 The Laplace dust model is the fiducial choice of P(tau_V | t), for fitting SEDs: two independent gamma layers per stellar
 age, the diffuse dust and the birth clouds, each with a closed form.
 
-This package is the readable reference implementation that accompanies the paper; the production implementation for
-SED inference is in the tengri code (Cooray, in preparation).
+This package accompanies the paper.
 """
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"
 
 from .families import (  # noqa: E402
     attenuation, beta, clump_spectrum, covering, dlnT_dtau, dlnT_dtheta, gamma, gamma_unobscured, histogram, laplace_numeric,
@@ -27,7 +26,7 @@ from .grains import (  # noqa: E402
 )
 from .grid import paper_grid  # noqa: E402
 from .model import (  # noqa: E402
-    FIDUCIAL, FIDUCIAL_Z1, POSTERIOR, PRIOR_SUPPORT, DustParams, birth_column, column_width, columns_by_age, galaxy_attenuation,
+    FIDUCIAL, FIDUCIAL_Z1, JOINT_FIT, POSTERIOR, PRIOR_SUPPORT, RECOMMENDED_RANGES, DustParams, birth_column, column_width, columns_by_age, galaxy_attenuation,
     galaxy_sed, load_posterior, mean_column, summarize, transmission_by_age, transmission_lines,
 )
 from .ssp import load_ssp, load_ssp_grid, sfh_constant, sfh_delayed, sfh_weights  # noqa: E402

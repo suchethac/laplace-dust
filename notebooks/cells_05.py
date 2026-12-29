@@ -18,15 +18,15 @@ Importing `bagpipes_laplace` registers the type `"Laplace"`. No BAGPIPES file is
 
 Everything else (SFH, metallicity, nebular grids, IGM, filters) is BAGPIPES as usual. Models with another dust type are not changed.
 
-The dust parameters go in `model_components["dust"]`. Those you leave out take the fiducial values of the paper. There is no `Av` here: $A_V$ follows from the parameters and the SFH.
+The dust parameters go in `model_components["dust"]`. Those you leave out take the default values of the paper (its Table 3), which are in `laplace_dust.FIDUCIAL` and are printed below. There is no `Av` here: $A_V$ follows from the parameters and the SFH.
 
 | parameter | meaning |
 |---|---|
 | `m0` | amount of diffuse dust (mean V-band optical depth at 1 Gyr) |
 | `beta_age` | how fast the diffuse column falls with stellar age |
 | `theta_rel` | relative width of the young stars' columns |
-| `m_bc` | amount of dust in the birth clouds |
-| `theta_bc_rel` or `theta_bc` | width of the birth-cloud columns, relative to `m_bc` or absolute |
+| `m_bc` | amount of dust in the birth clouds (V-band optical depth) |
+| `theta_bc_rel` | width of the birth-cloud columns, relative to `m_bc` |
 | `f_C` | strength of the 2175 Å bump |
 | `eta` | scattering (0 extinction, 1 absorption only). Not the `eta` of the other BAGPIPES dust types |
 """
@@ -39,25 +39,27 @@ import bagpipes as pipes
 import matplotlib.pyplot as plt
 import numpy as np
 import scienceplots  # noqa: F401  (the plotting style)
-from scipy.optimize import minimize
+from scipy.optimize import least_squares
 
 plt.style.use(["science", "no-latex"])
 plt.rcParams.update({"figure.dpi": 150, "font.size": 11, "legend.fontsize": 10, "lines.linewidth": 1.5, "legend.frameon": False})
 sys.path.insert(0, "../sed_codes")                    # the folder with the adapter; not needed if the file is next to your script
 
 import bagpipes_laplace  # registers dust type "Laplace"
-from laplace_dust import FIDUCIAL, PRIOR_SUPPORT
+from laplace_dust import FIDUCIAL, RECOMMENDED_RANGES
+
+print(FIDUCIAL)
 # %% [markdown]
 r"""
 ## 5.1 One model, with and without dust
 
-A star forming galaxy with a delayed SFH. `spec_wavs` asks for a spectrum from 1200 Å to 2 µm. The full model, out to the far infrared, is in `spectrum_full`.
+A star forming galaxy with a delayed SFH. All seven dust parameters are written out. The two of the birth clouds have their default values. `spec_wavs` asks for a spectrum from 1200 Å to 2 µm. The full model, out to the far infrared, is in `spectrum_full`.
 """
 # %%
 galaxy_model = {"redshift": 0.1,
                 "delayed": {"massformed": 10.5, "metallicity": 1.0, "age": 5.0, "tau": 3.0},
                 "nebular": {"logU": -3.0}}
-with_dust = {**galaxy_model, "dust": {"type": "Laplace", "m0": 0.8, "eta": 0.5}}
+with_dust = {**galaxy_model, "dust": {"type": "Laplace", "m0": 0.8, "eta": 0.5, "beta_age": 0.1, "theta_rel": 2.0, "f_C": 0.3, "m_bc": FIDUCIAL.m_bc, "theta_bc_rel": FIDUCIAL.theta_bc_rel}}
 spec_wavs = np.arange(1200.0, 20000.0, 5.0)
 dusty = pipes.model_galaxy(with_dust, spec_wavs=spec_wavs)
 clear = pipes.model_galaxy(galaxy_model, spec_wavs=spec_wavs)
@@ -121,7 +123,7 @@ r"""
 ## 5.3 A mock galaxy
 
 Sixteen bands from GALEX to Herschel. To keep the notebook self-contained they are top-hat filters; use the real curves of your survey with your own data.
-We add 5% noise (10% in the infrared) to the model photometry and load it as any BAGPIPES galaxy.
+The galaxy is the one of section 5.1, so those are the true values. We add 5% noise (10% in the infrared) to the model photometry and load it as any BAGPIPES galaxy.
 """
 # %%
 BANDS = {"FUV": (1340, 1800), "NUV": (1700, 3000), "u": (3050, 4000), "g": (4000, 5400), "r": (5400, 7000), "i": (6950, 8400), "z": (8400, 10000),
@@ -152,15 +154,16 @@ ax.set(xscale="log", yscale="log", xlim=(0.1, 500), ylim=(0.3 * observed.min(), 
 r"""
 ## 5.4 Fit instructions
 
-A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are those of the paper, `PRIOR_SUPPORT`.
-The paper's prior on the birth-cloud width is on `theta_bc` itself, so we fit that one.
+A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are the ranges that the paper recommends for one galaxy, `RECOMMENDED_RANGES`.
+The range of `eta` is for an unknown inclination. If you know the inclination $i$, use a narrower one around $0.34+0.78\cos i$.
 """
 # %%
 dust = {"type": "Laplace"}
-for name in ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc", "f_C", "eta"):
-    kind, low, high = PRIOR_SUPPORT[name]
+for name, (kind, low, high) in RECOMMENDED_RANGES.items():
+    if name == "s_old":
+        continue                        # held at the default
     if kind == "log":
-        dust[name], dust[name + "_prior"] = (10**low, 10**high), "log_10"
+        dust[name], dust[name + "_prior"] = (round(10**low, 6), round(10**high, 6)), "log_10"
     else:
         dust[name] = (low, high)
 
@@ -169,10 +172,16 @@ fit_instructions = {"redshift": 0.1,
                     "nebular": {"logU": -3.0},
                     "dust": dust}
 for key, value in dust.items():
-    print(f"{key:16s}{value}")
+    print(f"{key:20s}{value}")
 # %% [markdown]
 r"""
-Fitting all seven dust parameters is possible, but photometry does not constrain all of them. In notebook 2 the birth-cloud column returns its prior even with Hα and Hβ. A fixed number in place of a tuple fixes a parameter, and leaving it out keeps the fiducial value.
+A number in place of a tuple fixes a parameter, and leaving it out holds it at the default. Which ones to free:
+
+- Always free `m0`.
+- Free `eta`, `beta_age`, `theta_rel` and `f_C` too, even if your data do not constrain them. Holding them fixed can bias the SFR or make its error too small (notebook 4).
+- Without Balmer lines, `m_bc` and `theta_bc_rel` can be held at the defaults.
+- Hold `s_old`, the scatter of the old stars' columns, at its default of 0.05. The other defaults go with this value.
+- Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs from the defaults.
 
 The dust emission parameters `qpah`, `umin` and `gamma` are BAGPIPES's own. They are fixed here (at 2, 1 and 0.01); fit them as you usually would.
 
@@ -186,8 +195,7 @@ model = fit.fitted_model
 print(model.ndim, "free parameters:", ", ".join(model.params))
 
 values = {"delayed:massformed": 10.5, "delayed:metallicity": 1.0, "delayed:age": 5.0, "delayed:tau": 3.0,
-          **{f"dust:{name}": getattr(FIDUCIAL, name) for name in ("beta_age", "theta_rel", "m_bc", "theta_bc", "f_C")},
-          "dust:m0": 0.8, "dust:eta": 0.5}
+          **{f"dust:{name}": value for name, value in with_dust["dust"].items()}}
 true_x = np.array([values[name] for name in model.params])
 for label, x in (("true values", true_x), ("half the dust", np.where(np.array(model.params) == "dust:m0", 0.4, true_x))):
     lnlike = model.lnlike(x)
@@ -196,25 +204,25 @@ for label, x in (("true values", true_x), ("half the dust", np.where(np.array(mo
 r"""
 ## 5.6 A best fit
 
-Here we fit six parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, `m0` and `eta`. The other dust parameters stay at the paper's values, because these 16 bands constrain them weakly.
-For `eta` we use a flat prior from 0.1 to 1.6, the range the paper recommends for one galaxy of unknown inclination.
+Here we fit nine parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, and all dust parameters except the two of the birth clouds. Those two stay at their defaults because there are no Balmer lines in the data.
 
-BAGPIPES has samplers but no optimizer, so we maximize its likelihood with `scipy`. The search runs in the unit cube that BAGPIPES gives its sampler, and `prior.transform` turns a point of the cube into parameters.
-The limits and the logarithmic prior on `m0` are then the same as in a full fit. All priors are flat in the cube, so the point of highest likelihood is also the point of highest posterior density there.
-We start from six random points. From each, a gradient search (L-BFGS-B) gets close and a simplex search (Nelder-Mead) finishes.
+BAGPIPES has samplers but no optimizer, so we minimize $\chi^2$ with `least_squares` from scipy. The search runs in the unit cube that BAGPIPES gives its sampler, and `prior.transform` turns a point of the cube into parameters.
+The limits and the logarithmic priors are then the same as in a full fit. All priors are flat in the cube, so the point of lowest $\chi^2$ is also the point of highest posterior density there. We start from six random points.
 """
 # %%
-best_fit = pipes.fit(galaxy, {**fit_instructions, "dust": {"type": "Laplace", "m0": dust["m0"], "m0_prior": "log_10", "eta": (0.1, 1.6)}}, run="best_fit")
+free = {key: value for key, value in dust.items() if not key.startswith(("m_bc", "theta_bc"))}
+best_fit = pipes.fit(galaxy, {**fit_instructions, "dust": free}, run="best_fit")
 model = best_fit.fitted_model
-cube = [(0, 1)] * model.ndim
 
 
 def to_parameters(u):
     return model.prior.transform(np.array(u))  # a copy, because BAGPIPES changes the array in place
 
 
-def cost(u):
-    return -2 * model.lnlike(to_parameters(u))  # chi^2 plus a constant
+def residuals(v):
+    model.lnlike(to_parameters(v - 1))
+    _, flux, flux_error = galaxy.photometry.T
+    return (model.model_galaxy.photometry - flux) / flux_error
 
 
 def chi2(x):
@@ -224,9 +232,9 @@ def chi2(x):
 
 start, solutions = time.perf_counter(), []
 for u in np.random.default_rng(0).random((6, model.ndim)):
-    near = minimize(cost, u, method="L-BFGS-B", bounds=cube, options={"eps": 1e-4})
-    end = minimize(cost, near.x, method="Nelder-Mead", bounds=cube, options={"maxiter": 5000, "xatol": 1e-4, "fatol": 1e-4, "adaptive": True})
-    solutions.append(to_parameters(end.x))
+    # the cube runs from 1 to 2 because the numerical derivative uses relative steps, which vanish at 0
+    end = least_squares(residuals, u + 1, bounds=(1, 2), diff_step=1e-3)
+    solutions.append(to_parameters(end.x - 1))
     print(f"chi^2 at the start {chi2(to_parameters(u)):9.1f}, at the end {chi2(solutions[-1]):.3f}")
 print(f"{time.perf_counter() - start:.0f} s for all six")
 # %% [markdown]
@@ -272,12 +280,13 @@ res.set(ylim=(-3.5, 3.5), yticks=(-2, 0, 2), xlabel=r"observed wavelength [$\mu$
 print(f"sum of the squared residuals = {np.sum(residual**2):.2f}")
 # %% [markdown]
 r"""
-The best fit has $\chi^2=4.3$ for 16 bands and six free parameters. The true values give 5.9, so the search did not stop at a worse point.
+The best fit has $\chi^2=3.7$ for 16 bands and nine free parameters. The true values give 5.9, so the search did not stop at a worse point.
 
-The mass, `m0`, `eta`, $A_V$ and the SFR come back close to the true values. The age and $\tau$ do not: the fit gives 8.0 and 10.0 Gyr instead of 5.0 and 3.0, and $\tau$ sits at its upper limit.
-An older galaxy with a slower decline fits these bands as well as the true one. The metallicity is 1.2 times solar instead of 1.0.
+`m0` is close to its true value: 0.77 instead of 0.80. The other dust parameters are not measured by these bands. `beta_age` sits at its lower limit and `eta` at its upper limit, and `theta_rel` is 3.4 instead of 2.0.
+Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR and the mass. The SFR is 5.5 instead of 6.7 M$_\odot$/yr, the mass formed is 0.12 dex too high and $A_V$ is 0.67 instead of 0.80 mag.
+The metallicity and the age are too high as well: 1.5 times solar instead of 1.0, and 7.0 instead of 5.0 Gyr.
 
-A best fit has no error bars. For those run `fit.fit`, which is the nested sampling of BAGPIPES. It takes many thousands of likelihood calls, so we do not run it here:
+A best fit has no error bars, and here it needs them. For those run `fit.fit`, which is the nested sampling of BAGPIPES. It takes many thousands of likelihood calls, so we do not run it here:
 """
 # %%
 # best_fit.fit(verbose=True, sampler="nautilus")
@@ -287,7 +296,7 @@ After that, `best_fit.posterior` works as for any BAGPIPES model. Its `dust_curv
 
 ## Limits
 
-- **Age bins.** The transmission is taken at the center of each BAGPIPES age bin (0.1 dex wide). Compared with an average over a constant SFR inside the bin, this changes the transmission by about 1% or less, except in the first bin (0 to 1.1 Myr), where it is about 12% at 1500 Å for the fiducial parameters.
+- **Age bins.** The transmission is taken at the center of each BAGPIPES age bin (0.1 dex wide). Compared with an average over a constant SFR inside the bin, this changes the transmission by about 1% or less, except in the first bin (0 to 1.1 Myr), where it is about 16% at 1500 Å for the default parameters.
 - **Metallicity.** The transmission does not depend on the stellar metallicity. The dust grains are one Milky Way mix, with `f_C` setting the small carbon grains.
 - **Wavelengths.** The grain opacities cover 1000 Å to 3 µm. The adapter holds the 1000 Å value down to 912 Å, continues a power law beyond 3 µm, and does not attenuate the Lyman continuum.
 - **Not supported:** escape fraction (`fesc` > 0) and the PyTorch/pocoMC sampler of BAGPIPES, which has its own model code.

@@ -10,7 +10,7 @@ from pcigale.sed_modules import SedModule
 
 __category__ = "dust attenuation"
 
-NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "f_C", "eta")
+NAMES = ("m0", "beta_age", "theta_rel", "m_bc", "theta_bc_rel", "s_old", "f_C", "eta")
 
 
 def opacity(wl_nm, grains, eta, f_C, table=effective_opacity):
@@ -27,13 +27,14 @@ class LaplaceAtt(SedModule):
     """Laplace dust model: diffuse dust and birth clouds, each with gamma distributed columns, at every stellar age."""
 
     parameters = {
-        "m0": ("cigale_list(minvalue=0.)", "Mean V-band optical depth of the diffuse dust at a stellar age of 1 Gyr.", 0.5),
-        "beta_age": ("cigale_list()", "Age slope of the diffuse column.", 0.13),
-        "theta_rel": ("cigale_list(minvalue=0.)", "Relative width of the young stars' diffuse columns.", 1.7),
-        "m_bc": ("cigale_list(minvalue=0.)", "Mean V-band optical depth of the birth clouds.", 2.7),
-        "theta_bc_rel": ("cigale_list(minvalue=0.)", "Relative width of the birth-cloud columns.", 0.7),
-        "f_C": ("cigale_list(minvalue=0.)", "Small carbonaceous grains (2175 A bump) relative to the Milky Way.", 0.037),
-        "eta": ("cigale_list()", "Scattering index: 0 extinction, 1 absorption only.", 0.5),
+        "m0": ("cigale_list(minvalue=0.)", "Mean V-band optical depth of the diffuse dust at a stellar age of 1 Gyr.", 0.42),
+        "beta_age": ("cigale_list()", "Age slope of the diffuse column.", 0.05),
+        "theta_rel": ("cigale_list(minvalue=0.)", "Relative width of the young stars' diffuse columns.", 1.25),
+        "m_bc": ("cigale_list(minvalue=0.)", "Mean V-band optical depth of the birth clouds.", 5.3),
+        "theta_bc_rel": ("cigale_list(minvalue=0.)", "Relative width of the birth-cloud columns.", 0.75),
+        "s_old": ("cigale_list(minvalue=0.)", "Relative scatter of the old stars' columns.", 0.05),
+        "f_C": ("cigale_list(minvalue=0.)", "Small carbonaceous grains (2175 A bump) relative to the Milky Way.", 0.5),
+        "eta": ("cigale_list()", "Scattering index: 0 extinction, 1 absorption only.", 0.6),
         "filters": ("string()", "Filters in which the attenuation is saved, separated by &.",
                     "galex.FUV & generic.bessell.B & generic.bessell.V"),
     }
