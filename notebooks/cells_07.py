@@ -38,7 +38,7 @@ assert PCIGALE and (Path(pcigale.__file__).parent / "sed_modules" / "dustatt_lap
 r"""
 ## 7.1 The photometry
 
-The data are the integrated flux densities of NGC 628 (NGC 0628, M74) in Table 2 of Dale et al. (2017, ApJ 837, 90), from GALEX to SPIRE. The table comment gives the unit as Jy. The file `data/ngc628/ngc628_dale2017_table2.txt` holds the 22 rows of this galaxy, with the citation in its header.
+The data are the integrated flux densities of NGC 628 (NGC 0628, M74) in Table 2 of Dale et al. (2017, ApJ 837, 90), from GALEX to SPIRE. The comment of Table 2 in Dale et al. gives the unit as Jy. The file `data/ngc628/ngc628_dale2017_table2.txt` holds the 22 rows of this galaxy, with the citation in its header.
 
 The fluxes are corrected for Galactic extinction only, with $E(B-V) = 0.060$ and $R_V = 3.1$ (Table 1 of Dale et al., from Schlafly and Finkbeiner 2011). Each band is corrected with the $A_\lambda/A_V$ printed in the header of Table 2, and $A_V = 0.186$ mag. Nothing is corrected for dust inside the galaxy, which is the job of the dust models. The paper applies no color corrections. The distance is 7.20 Mpc and the redshift is zero.
 
@@ -227,17 +227,22 @@ rax.text(0.98, 0.9, "(b)", transform=rax.transAxes, ha="right", va="top")
 plt.show()
 # %% [markdown]
 r"""
-Every band except WISE W3 lies within 1.5 uncertainties of both models. W3 lies 2.5 uncertainties below both, which is the largest residual of either fit. The two models differ by about 1.5 uncertainties at most, in the UV and in the infrared. Both $\chi^2$ values are below 1 because the 10% term enlarges the uncertainties. The photometry does not separate the two dust models, and this notebook prefers neither.
+Every band except WISE W3 lies within 1.5 uncertainties of both models. W3 lies 2.5 uncertainties below both, which is the largest residual of either fit. The two models differ by about 1 uncertainty at most, in the far UV, and the per-band differences are printed below. Both $\chi^2$ values are below 1 because the 10% term enlarges the uncertainties. The photometry does not separate the two dust models, and this notebook prefers neither.
 
-The wiggles below 0.13 µm are in the unattenuated stellar light of the BC03 spectra, before any dust is applied. The Laplace line inherits them, and the notebook does not smooth them.
+Between 0.10 and 0.13 µm the step-to-step rms of $\ln F_\nu$ is 0.15 for the unattenuated stellar light of the BC03 spectra and 0.007 for the Laplace transmission at one age. The wiggles in the Laplace line therefore come from the stellar spectrum before any dust is applied, and the notebook does not smooth them.
 """
+# %%
+diff = (np.array([full["laplace"]["best_fluxes_mJy"][b] for b in bands]) - np.array([full["calzetti"]["best_fluxes_mJy"][b] for b in bands])) / total_error
+for band, d in zip(bands, diff):
+    print(f"{band:24s} Laplace minus Calzetti model: {d:+.2f} uncertainties")
+print(f"largest difference: {bands[int(np.argmax(np.abs(diff)))]}, {np.abs(diff).max():.2f} uncertainties")
 # %% [markdown]
 r"""
 ## 7.6 The attenuation curves
 
 The attenuation curve in panel (a) is $A_\lambda/A_V$: the attenuation at each wavelength divided by the attenuation at V. The attenuation is that of the stellar light, young and old, without the nebular lines and continuum. Panel (b) gives the same attenuation in magnitudes. The bands are the 16% to 84% ranges of the posterior. The dotted line in panel (a) is the extinction curve of the Milky Way grains with the default $f_C$. It is a reference shape, not a fit.
 
-The ratio is large in the far UV because $A_V$ is small. The stellar $A_V$ is about 0.10 mag in both runs, so any attenuation at 0.1 µm, divided by that 0.10 mag, becomes a large number with a large range. Panel (b) shows the absolute attenuation, which is what the photometry constrains. The ticks at the bottom mark the bands of the photometry that fall in the range of the plot. Beyond the outermost ticks, the attenuation curves are the models' extrapolations.
+The ratio in panel (a) is large in the far UV because the stellar $A_V$ is small, about 0.10 mag in both runs. Panel (b) is the quantity that the photometry constrains. The ticks at the bottom mark the bands of the photometry in the range of the plot. Between the ticks and beyond the outermost ones, the curves are the models' extrapolations.
 """
 # %%
 curves = Table.read(DATA / "ngc628_full_grid_curves.ecsv")
@@ -263,16 +268,15 @@ ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.9), fontsize=8)
 abs_ax.legend(loc="center left", fontsize=8)
 plt.show()
 # %%
+fuv = pivot_um[0]  # the GALEX FUV band, the shortest band of the photometry
 for run in ("laplace", "calzetti"):
-    A_V = full[run]["bayes"]["attenuation.generic.bessell.V"]
-    at = lambda key, wave: float(np.interp(wave, wl, curves[f"{run}_{key}"]))  # noqa: E731
-    print(f"{run}: stellar A_V (A at 0.55 um) {at('A_p50', 0.55):.3f} mag; "
-          f"A at 0.1 um {at('A_p50', 0.1):.2f} mag [{at('A_p16', 0.1):.2f}, {at('A_p84', 0.1):.2f}]; "
-          f"A/A_V at 0.1 um {at('A_over_AV_p50', 0.1):.1f}; "
-          f"CIGALE V band with nebular lines {A_V[0]:.3f} +- {A_V[1]:.3f} mag")
+    print(f"{run}: stellar A_lambda at the FUV band ({fuv:.3f} um) {float(np.interp(fuv, wl, curves[run + '_A_p50'])):.2f} mag "
+          f"[{float(np.interp(fuv, wl, curves[run + '_A_p16'])):.2f}, {float(np.interp(fuv, wl, curves[run + '_A_p84'])):.2f}]; "
+          f"CIGALE FUV attenuation {full[run]['bayes']['attenuation.galex.FUV'][0]:.3f} +- {full[run]['bayes']['attenuation.galex.FUV'][1]:.3f} mag "
+          f"; CIGALE V band {full[run]['bayes']['attenuation.generic.bessell.V'][0]:.3f} mag")
 # %% [markdown]
 r"""
-Both attenuation curves equal 1 at 0.55 µm by definition, and the stellar $A_V$ there is the value printed above. At 0.1 µm the Laplace dust model gives an attenuation of 2.2 mag and the modified Calzetti law 3.3 mag, against a stellar $A_V$ of 0.10 mag. The CIGALE V-band value is larger because it includes the nebular lines. The modified Calzetti attenuation curve shows the 2175 Å bump, and the median of the Laplace attenuation curve has no clear bump after the smoothing.
+Both attenuation curves equal 1 at 0.55 µm by definition. At the FUV band the stellar attenuation is about 1.2 mag for the Laplace dust model and 1.5 mag for the modified Calzetti law. The CIGALE FUV value is the attenuation that the fit reports for the GALEX FUV filter. It is the number that the photometry constrains directly, and for the Laplace dust model it lies 0.04 mag above the stellar value. The modified Calzetti attenuation curve shows the 2175 Å bump, and the Laplace attenuation curve has a broad shoulder near the bump wavelength.
 """
 # %% [markdown]
 r"""
@@ -283,43 +287,53 @@ Each panel shows one free parameter of the Laplace dust model. The posterior is 
 Each row has its own scale, and the sums of the weights are checked to equal 1.
 """
 # %%
-LABELS = {"m0": "column at 1 Gyr, log10 m0", "eta": "scattering index, eta", "beta_age": "age slope, beta_age",
-          "theta_rel": "relative width, log10 theta_0/m_0", "f_C": "small carbonaceous grains, f_C", "m_bc": "birth-cloud column, log10 m_bc"}
+LABELS = {"m0": r"column at 1 Gyr, $\log m_0$", "eta": r"scattering index, $\eta$", "beta_age": r"age slope, $\beta_{\rm age}$",
+          "theta_rel": r"relative width, $\log(\theta_0/m_0)$", "f_C": r"small carbonaceous grains, $f_C$", "m_bc": r"birth-cloud column, $\log m_{\rm bc}$"}
 PANELS = list(LABELS)
 for name in PANELS:
     assert abs(posterior["laplace"]["full"][name][1].sum() - 1) < 1e-6, name
-fig, axes = plt.subplots(2, 3, figsize=(6.8, 4.9), layout="constrained")
+fig, axes = plt.subplots(2, 3, figsize=(6.8, 5.0), layout="constrained")
 for row in range(2):
     names = PANELS[3 * row: 3 * row + 3]
     top = 1.2 * max(posterior["laplace"]["full"][name][1].max() for name in names)
     for ax, name in zip(axes[row], names):
         kind, lo, hi = RECOMMENDED_RANGES[name]
+        margin = 0.04 * (hi - lo)
         grid, weight = posterior["laplace"]["full"][name]
         x = np.log10(grid) if name in LOG else grid
-        ax.hlines(1 / len(grid), x[0], x[-1], colors="k", linestyles="--", lw=1.1, label="prior, equal mass per grid value")
+        ax.hlines(1 / len(grid), x[0], x[-1], colors="k", linestyles="--", lw=1.1, label="prior: equal mass per grid value")
         ax.vlines(x, 0, weight, color=DARK, lw=1.0)
         ax.plot(x, weight, "o", color=DARK, ms=4, label="posterior")
-        ax.set(xlim=(lo, hi), ylim=(0, top), xlabel=LABELS[name])
+        ax.set(xlim=(lo - margin, hi + margin), ylim=(0, top), xlabel=LABELS[name])
         if name == "m0":
             q95 = grid[np.searchsorted(np.cumsum(weight), 0.95)]
             ax.axvline(np.log10(q95), color="0.3", ls=":", lw=1.0)
             ax.text(np.log10(q95) + 0.05, 0.6 * top, f"95%: {q95:.3f}", ha="left", va="top")
-            ax.legend(loc="upper right", fontsize=8)
         if ax is axes[row, 0]:
             ax.set_ylabel("posterior probability per grid value")
+handles, labels = axes[0, 0].get_legend_handles_labels()
+fig.legend(handles, labels, loc="outside upper center", ncol=2, frameon=False)
 plt.show()
+# %%
+from laplace_dust.grains import scattering_index  # noqa: E402
+print(f"scattering index for the inclination of NGC 628 (7 deg): eta = {scattering_index(np.cos(np.radians(7.0))):.2f}")
 # %%
 def quantile(name, run, q):
     grid, weight = posterior[run]["full"][name]
     return grid[np.searchsorted(np.cumsum(weight), q)]
 
 
+print("percentiles computed here from the stored full-grid marginals (results.md gives only means and sds):")
 for name, run in (("m0", "laplace"), ("E_BV_lines", "calzetti"), ("powerlaw_slope", "calzetti")):
     print(f"{run} {name}: 16% {quantile(name, run, 0.16):.3g}, 50% {quantile(name, run, 0.5):.3g}, "
           f"84% {quantile(name, run, 0.84):.3g}, 95% {quantile(name, run, 0.95):.3g}")
+A_FUV = full["laplace"]["bayes"]["attenuation.galex.FUV"]
+print(f"Laplace dust model, full grid: A_FUV {A_FUV[0]:.3f} +- {A_FUV[1]:.3f} mag (Bayesian estimate)")
 # %% [markdown]
 r"""
-The photometry constrains $m_0$, the diffuse dust at 1 Gyr, only from above. The posterior is largest at the lowest grid value, 0.01, which is the bottom of its recommended range, and it falls to almost zero by 0.2. So the data give an upper limit: 84% of the posterior lies below 0.055 and 95% below 0.084 (V-band optical depth at 1 Gyr, from the full-grid weights). The lower end is set by the grid, not by the data. Do not read the posterior mean of $m_0$ as a measurement.
+The photometry constrains $m_0$, the diffuse dust at 1 Gyr, only from above. The posterior is largest at the lowest grid value, 0.01, which is the bottom of its recommended range, and it falls to almost zero by 0.2. The grid of $m_0$ is spaced evenly in the logarithm, so giving each value the same weight is a prior flat in $\log m_0$ from 0.01. For that prior, 95% of the posterior lies below 0.084 (V-band optical depth at 1 Gyr). The percentiles are computed in this notebook from the stored full-grid weights. Do not read the posterior mean of $m_0$ as a measurement.
+
+This does not mean that no dust is measured. The total attenuation in the FUV is determined, $A_{\rm FUV} = 1.24 \pm 0.09$ mag (full grid, Bayesian estimate). In these fits the diffuse column is the part bounded from above. The birth-cloud column, $\log_{10} m_{\rm bc} = 0.46 \pm 0.43$, carries the attenuation of the youngest stars.
 
 The scattering index $\eta$ (ratio 0.91), the age slope (0.99), the width of the young columns (1.00) and the small-grain fraction $f_C$ (0.96) stay close to their priors. The birth-cloud column $m_{\rm bc}$ (0.81) is somewhat narrower. The ratios are in the table of section 7.4.
 
@@ -332,12 +346,9 @@ r"""
 These are the limits of this demonstration. Each is listed once.
 
 - The grids are coarse, and the best fits sit on some of their edges. The lowest value of $m_0$ holds 0.21 of the posterior weight, and the highest value of the bump amplitude holds 0.20. The best fits of the Laplace dust model lie on the edges $m_{\rm bc} = 0.4$, $\theta_{\rm rel} = 0.6$, $\beta_{\rm age} = 0.3$ and $f_C = 1$. The best fit of the Calzetti law has the bump at 4.5.
-- The parameters $\eta$, $\beta_{\rm age}$, $\theta_{\rm rel}$ and $f_C$ of the Laplace dust model, and `E_BV_factor` and the bump amplitude of the Calzetti law, return their priors (ratio of posterior to prior spread above 0.9). The data do not constrain them here.
-- The inclination does not enter the fit. The paper's relation $\eta(i) = 0.34 + 0.78\cos i$ needs the inclination, so $\eta$ is not tied to it here.
+- The inclination is known, 7 degrees (Walter et al. 2008, Table 1, as the analysis gives it), and the paper's relation $\eta(i) = 0.34 + 0.78\cos i$ gives $\eta$ of about 1.1 for it. A fit with a known inclination could use a narrower range of $\eta$ around that value. This fit keeps the full range from 0 to 1.6, as it would for an unknown inclination.
 - The Dale et al. (2014) $\alpha$ sits on 2.5, with a posterior width of 0.013 on a grid step of 0.5. The value reflects the grid.
-- WISE W3 lies 2.5 uncertainties below both best models.
 - CIGALE keeps the uncertainty of the mass, SFR and dust luminosity above 5% (`pcigale/managers/results.py`). The star formation history is delayed-$\tau$ with an age of 10 Gyr, no burst and solar metallicity, and the uncertainties do not include that choice.
 - The SPIRE bands are the CIGALE filters PSW, PMW and PLW, without color corrections.
 - The energy balance: the attenuation along our line of sight and the infrared emission in all directions are equal only on average.
-- The wiggles of the unattenuated stellar light below 0.13 µm are in both runs and are not removed.
 """
