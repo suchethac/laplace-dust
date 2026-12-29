@@ -1,7 +1,7 @@
-# Integrated photometry of NGC 628 (NGC 0628, M74) from Table 2 of Dale et al. 2017, ApJ 837, 90
-# (arXiv:1702.05205, the source of the table; flux densities as printed, in Jy, not corrected for extinction).
-# Columns: CIGALE band name; flux density [Jy]; uncertainty [Jy] (statistical and calibration, as printed);
-# A_lambda/A_V of the band from the header of Table 2 (for E(B-V) = 0.060, R_V = 3.1 of Table 1 of the same paper).
+# Integrated photometry of NGC 628 (NGC 0628, M74): Table 2 of Dale et al. 2017, ApJ 837, 90 (arXiv:1702.05205).
+# Flux densities in Jy, as printed (the table comment gives the unit as Jy). Not corrected for Galactic or intrinsic
+# extinction; no color corrections were applied (Dale et al. 2017). Uncertainties: statistical and systematic, as printed.
+# A_over_AV: A_lambda/A_V of the band from the header of Table 2.
 band flux_Jy error_Jy A_over_AV
 galex.FUV 0.0469 0.0073 2.586
 galex.NUV 0.0591 0.0091 2.994
