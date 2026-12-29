@@ -415,7 +415,7 @@ for label, use in SETS.items():
             offset = (value - true[:, k])[use]
             print(f"{label:16s}{PROPERTIES[name]:10s}{len(FREE[folder])}{offset.mean():9.3f}{offset.std():9.3f}{error[use].mean():11.3f}")
     print(f"{label:16s}galaxies with a best reduced chi^2 above 1:", ", ".join(f"{(fits[folder]['best.reduced_chi_square'][use] > 1).sum()} ({len(FREE[folder])} free)" for folder in FREE))
-PAPER = (0.12, 0.86, 0.92, 0.80, 0.72, 0.86, 0.83)                                   # forecast of the paper (Section 5.4), photometry with the infrared luminosity
+PAPER = (0.10, 0.88, 0.94, 0.84, 0.71, 0.87, 0.72)                                   # forecast of the paper (Table 4), photometry with the infrared luminosity
 print("\nseven free, wide set: error bar / width of the prior (here and in the paper), and correlation with the true value")
 for k, name in enumerate(DUST):
     value, error = estimate("seven_free", "attenuation." + name + "_log" * (name in LOG))
@@ -435,7 +435,7 @@ axes[0].legend(loc="lower right");
 # %% [markdown]
 r"""
 **What photometry measures.** Only `m0` has an error bar smaller than half the width of its prior, in agreement with the forecast of the paper. The other ratios are not the same numbers, because the forecast uses wider priors for `m0`,
-`theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.97 and 0.99 here and 0.86 and 0.83 in the paper: the data say little about them.
+`theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.97 and 0.99 here and 0.87 and 0.72 in the paper: the data say little about them.
 
 **Two free parameters.** For the joint-fit set, whose galaxies are close to the held values, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
 of 0.20 dex, and the error bar of 0.04 dex does not show the problem. The $\chi^2$ is a partial warning: 9 of the 40 galaxies have a best reduced $\chi^2$ above 1, against 1 of 40 in the joint-fit set.
