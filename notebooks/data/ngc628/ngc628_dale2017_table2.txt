@@ -1,0 +1,27 @@
+# Integrated photometry of NGC 628 (NGC 0628, M74) from Table 2 of Dale et al. 2017, ApJ 837, 90
+# (arXiv:1702.05205, the source of the table; flux densities as printed, in Jy, not corrected for extinction).
+# Columns: CIGALE band name; flux density [Jy]; uncertainty [Jy] (statistical and calibration, as printed);
+# A_lambda/A_V of the band from the header of Table 2 (for E(B-V) = 0.060, R_V = 3.1 of Table 1 of the same paper).
+band flux_Jy error_Jy A_over_AV
+galex.FUV 0.0469 0.0073 2.586
+galex.NUV 0.0591 0.0091 2.994
+sloan.sdss.u 0.179 0.003 1.642
+sloan.sdss.g 0.492 0.009 1.219
+sloan.sdss.r 0.804 0.016 0.849
+sloan.sdss.i 1.08 0.02 0.641
+sloan.sdss.z 1.23 0.02 0.488
+2mass.J 1.56 0.07 0.296
+2mass.H 1.6 0.08 0.187
+2mass.Ks 1.28 0.06 0.116
+spitzer.irac.I1 0.839 0.117 0.0451
+spitzer.irac.I2 0.544 0.075 0.0288
+spitzer.irac.I3 1.16 0.14 0.0193
+spitzer.irac.I4 2.59 0.33 0.0296
+wise.W3 2.35 0.16 0.0355
+spitzer.mips.24mu 3.23 0.12 0.0193
+herschel.pacs.blue 42 2.1 0.00231
+herschel.pacs.green 83.6 4.1 0.00104
+herschel.pacs.red 114 5 0.000388
+herschel.spire.PSW 62.1 4.4 0.000152
+herschel.spire.PMW 29.8 2.1 7.25e-05
+herschel.spire.PLW 11.4 0.8 3.61e-05
