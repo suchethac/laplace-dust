@@ -14,6 +14,10 @@
 # - {name: calzetti_A_over_AV_p16, datatype: float64}
 # - {name: calzetti_A_over_AV_p50, datatype: float64}
 # - {name: calzetti_A_over_AV_p84, datatype: float64}
+# meta: !!omap
+# - {description: 'Attenuation of the stellar light (young and old, no nebular emission) of NGC 628 in the full-grid fits: A_lambda in
+#     mag and A_lambda/A_V, median and 16 and 84 percent of the posterior; wavelength in micron. From the CIGALE attenuation modules,
+#     weighted by the posterior.'}
 # schema: astropy-2.0
 wavelength_um laplace_A_p16 laplace_A_p50 laplace_A_p84 laplace_A_over_AV_p16 laplace_A_over_AV_p50 laplace_A_over_AV_p84 calzetti_A_p16 calzetti_A_p50 calzetti_A_p84 calzetti_A_over_AV_p16 calzetti_A_over_AV_p50 calzetti_A_over_AV_p84
 0.1 2.0593 2.19404 2.34743 17.2088 21.2968 27.8748 2.54332 3.28728 4.01247 17.7605 32.9907 52.0017

@@ -1,4 +1,5 @@
 {
+ "description": "Full-grid CIGALE results of NGC 628 (Laplace dust model and modified Calzetti): posterior weight of each grid value (marginals), Bayesian estimates and errors (bayes: [value, error]; stellar mass in Msun, SFR in Msun/yr, A_V and A_FUV in mag, dust luminosity in W), best-model band fluxes (mJy), reduced chi-square. Written from the CIGALE output files of the full-grid runs.",
  "laplace": {
   "models": 816480,
   "seconds": 1059,
