@@ -458,7 +458,7 @@ The numbers for two free parameters depend on a few galaxies with large errors, 
 
 - With only `m0` free and UV data, the SFR is too low by 0.20 dex with the far-infrared and by 0.40 dex without it.
 - Without UV data, the far-infrared sets the SFR, and the choice of free dust parameters matters little.
-- With optical and near-infrared data only, the SFR is weakly constrained and too low by 0.11 to 0.23 dex on average for every choice.
+- With optical and near-infrared data only, the SFR is weakly constrained and too low by 0.08 to 0.30 dex on average for every choice.
 
 **Recommendation.** For broadband photometry, free `m0`, `beta_age`, `theta_rel` and `eta`, and hold the other parameters at their defaults. If this is too slow, hold `eta` too, but then do not trust the error bar of the SFR when you have far-infrared data. Free `m_bc` and `theta_bc_rel` if you have Balmer lines, and `f_C` if you have a
 spectrum that constrains the bump. Freeing a parameter does not mean that you can measure it. The means of `beta_age`, `theta_rel` and `eta` depend on the grid, so do not read them as measurements.

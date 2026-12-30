@@ -264,7 +264,7 @@ In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
 - **Free the two birth-cloud parameters** if you have Balmer lines, and **`f_C`** if you have a spectrum that constrains the 2175 A bump.
 - **Do not free only `m0`** if you have ultraviolet data: the star formation rate is then too low by 0.20 dex on average with far-infrared data, and by 0.40 dex without.
 - **Without ultraviolet data**, the far-infrared sets the star formation rate, and the choice of free dust parameters matters little. With optical and near-infrared data only,
-  the star formation rate is weakly constrained and 0.11 to 0.23 dex too low on average for every choice.
+  the star formation rate is weakly constrained and 0.08 to 0.30 dex too low on average for every choice.
 - **Do not read the median of an unconstrained parameter as a measurement.** It depends on the prior.
 
 These numbers come from CIGALE fits to 150 mock galaxies whose dust varied widely (Table G1 of the paper). The fits used the same dust model, form of the star formation history and
