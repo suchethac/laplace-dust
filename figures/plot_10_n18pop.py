@@ -1,5 +1,5 @@
 """Figure 10: attenuation curves normalized at 3000 A for the WD01 Milky Way grains of N18 (f_C = 1): the N18 median and its
-+/-1 sigma band (gray), and 250 model galaxies with UniverseMachine star formation histories, colored by their A_V (plasma colormap: yellow for little dust), with the median of the model (dashed)."""
++/-1 sigma band (gray), and 250 model galaxies with UniverseMachine star formation histories, colored by their A_V (plasma colormap: yellow for little dust), with the median of the model (dashed) and the Milky Way extinction curve (dotted)."""
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -45,6 +45,9 @@ lines.set_array(curves_AV)
 ax.add_collection(lines)
 ax.plot(lam, model_med, color="white", ls="--", lw=2.6, zorder=5)
 med_line, = ax.plot(lam, model_med, color="#08306b", ls="--", lw=1.5, zorder=6)
+ext = np.asarray(G["extinction_curve"])
+ax.plot(lam, ext, color="white", lw=2.8, zorder=5)
+ext_line, = ax.plot(lam, ext, color="#00913f", ls=(0, (1, 0.8)), lw=1.8, zorder=6.5)
 ax.set_xscale("log")
 ax.set_xlim(0.125, 0.5)
 ax.set_ylim(0, 3.9)
@@ -53,9 +56,11 @@ ax.xaxis.set_major_formatter(matplotlib.ticker.FixedFormatter(["0.15", "0.2", "0
 ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 ax.set_xlabel(r"wavelength [$\mu$m]")
 ax.set_ylabel(r"$A_\lambda / A_{3000}$")
-ax.legend([(n18_band, n18_line), med_line], ["N18, median $\\pm1\\sigma$", "model, median"],
+ax.add_artist(ax.legend([ext_line], ["MW extinction curve"], loc="lower left", frameon=False, handlelength=1.4, handletextpad=0.4,
+                        borderaxespad=0.2))
+ax.legend([(n18_band, n18_line), med_line], ["Narayanan+18", "Laplace dust model"],
           handler_map={tuple: HandlerTuple(ndivide=None)}, loc="upper right", frameon=True, facecolor="white", edgecolor="none",
-          framealpha=0.9, handlelength=1.4, handletextpad=0.4, borderaxespad=0.2)
+          framealpha=0.9, handlelength=1.4, handletextpad=0.4, borderaxespad=0.4, borderpad=0.05, labelspacing=0.3)
 cb = fig.colorbar(lines, ax=ax, pad=0.02, aspect=25)
 cb.solids.set_alpha(1)
 cb.set_label(r"$A_V$ of model galaxies [mag]")
