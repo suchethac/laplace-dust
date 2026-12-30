@@ -39,6 +39,7 @@ SCATTER_RUNS = ["#0072B2", "#141820", "#E69F00", "#7f2704", "#CC79A7", "#7a8291"
 AGE_H2_AGES = ["#0072B2", "#56B4E9", "#E69F00", "#D55E00"]
 AGE_H2_MEAN, AGE_H2_DEPTH = "#141820", "#D55E00"
 CLOUD_CASES = ["#1a1a1a", "#5c5c5c", "#9a9a9a"]; CLOUD_CURVES = ["#1a1a1a", "#6a6a6a", "#a8a8a8"]
+MW_EXTINCTION = dict(color="#35c46a", ls=(0, (3.6, 1.3, 1, 1.3)), lw=1.8, label="MW extinction curve")  # Figures 9 and 10
 AGE_POINTS_GREY = "#6e6e6e"
 LIT_MODEL_GREY = "#6e6e6e"
 JOINT_FILL = ["#d0d0d0", "#8c8c8c"]; JOINT_LINE = "#1a1a1a"
