@@ -201,7 +201,7 @@ The modified Calzetti law shows where the coarse grid misleads. Its six values o
 r"""
 ## 7.5 The best fits
 
-The figure shows the best-fit SED of each full-grid run against the photometry. The residual panel gives the data minus the model, in units of the uncertainty of each band. A positive residual means the data lie above the model.
+The figure shows the best-fit SED of each full-grid run against the photometry. Figure 9 of the paper (Example Fit of NGC 628 with CIGALE) shows the full-grid fit of this galaxy. The residual panel gives the data minus the model, in units of the uncertainty of each band. A positive residual means the data lie above the model.
 """
 # %%
 sed = Table.read(DATA / "ngc628_full_grid_sed.ecsv")
@@ -240,32 +240,32 @@ print(f"largest difference: {bands[int(np.argmax(np.abs(diff)))]}, {np.abs(diff)
 r"""
 ## 7.6 The attenuation curves
 
-The attenuation curve in panel (a) is $A_\lambda/A_V$: the attenuation at each wavelength divided by the attenuation at V. The attenuation is that of the stellar light, young and old, without the nebular lines and continuum. Panel (b) gives the same attenuation in magnitudes. The bands are the 16% to 84% ranges of the posterior. The dotted line in panel (a) is the extinction curve of the Milky Way grains with the default $f_C$. It is a reference shape, not a fit.
+Panel (a) is the attenuation in magnitudes, $A_\lambda$, of the stellar light, young and old, without the nebular lines and continuum. This is the quantity that the photometry constrains. Panel (b) divides it by the attenuation at V, $A_\lambda/A_V$, which gives the normalized attenuation curve. The bands are the 16% to 84% ranges of the posterior. The dotted line in panel (b) is the extinction curve of the Milky Way grains with the default $f_C$. It is a reference shape, not a fit.
 
-The ratio in panel (a) is large in the far UV because the stellar $A_V$ is small, about 0.10 mag in both runs. Panel (b) is the quantity that the photometry constrains. The ticks at the bottom mark the bands of the photometry in the range of the plot. Between the ticks and beyond the outermost ones, the curves are the models' extrapolations.
+The y axis of panel (a) is linear. At the FUV band the two models differ by 0.27 mag, 1.20 against 1.47 mag, and a linear axis shows that difference directly. A logarithmic axis compresses it. The ratio in panel (b) is large in the far UV because the stellar $A_V$ is small, about 0.10 mag in both runs. The ticks at the bottom mark the photometric bands. Between the ticks and beyond the outermost ones, the curves are the models' extrapolations.
 """
 # %%
 curves = Table.read(DATA / "ngc628_full_grid_curves.ecsv")
 wl = np.asarray(curves["wavelength_um"])
 STYLE = [("laplace", DARK, LIGHT, "-", "Laplace dust model"), ("calzetti", ORANGE, "#fdd0a2", "--", "modified Calzetti")]
-fig, (ax, abs_ax) = plt.subplots(1, 2, figsize=(7.0, 3.6), layout="constrained")
+fig, (abs_ax, ax) = plt.subplots(1, 2, figsize=(7.0, 3.6), layout="constrained")
 for run, color, band_color, ls, label in STYLE:
-    for panel, key in ((ax, "A_over_AV"), (abs_ax, "A")):
+    for panel, key in ((abs_ax, "A"), (ax, "A_over_AV")):
         panel.fill_between(wl, curves[f"{run}_{key}_p16"], curves[f"{run}_{key}_p84"], color=band_color, lw=0)
         panel.plot(wl, curves[f"{run}_{key}_p50"], color=color, ls=ls, lw=1.6, label=label)
 ax.plot(wl, extinction_curve(load_wd01("MW"), wl * 1e4, f_C=FIDUCIAL.f_C), color="0.3", ls=":", lw=1.4, label="Milky Way grains, extinction curve")
-ax.set(ylabel=r"$A_\lambda/A_V$", ylim=(0.05, 60))
-abs_ax.set(ylabel=r"$A_\lambda$ [mag]", ylim=(1e-3, 5))
+abs_ax.set(ylabel=r"$A_\lambda$ [mag]", ylim=(0, 4.5))
+ax.set(ylabel=r"$A_\lambda/A_V$", ylim=(0.05, 60), yscale="log")
 ticks = [0.1, 0.2, 0.5, 1, 2]
-for panel, tag in ((ax, "(a)"), (abs_ax, "(b)")):
-    panel.set(xscale="log", yscale="log", xlim=(0.1, 2.0), xlabel=r"wavelength [$\mu$m]")
+for panel, tag in ((abs_ax, "(a)"), (ax, "(b)")):
+    panel.set(xscale="log", xlim=(0.1, 2.0), xlabel=r"wavelength [$\mu$m]")
     panel.set_xticks(ticks, [str(t) for t in ticks])
     panel.xaxis.set_minor_formatter(NullFormatter())
     panel.plot(pivot_um[(pivot_um > 0.1) & (pivot_um < 2)], np.full(np.sum((pivot_um > 0.1) & (pivot_um < 2)), 0.03), "|", color="k",
                ms=7, transform=panel.get_xaxis_transform(), clip_on=False)
     panel.text(0.97, 0.96, tag, transform=panel.transAxes, ha="right", va="top")
+abs_ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.85), fontsize=8)
 ax.legend(loc="upper right", bbox_to_anchor=(1.0, 0.9), fontsize=8)
-abs_ax.legend(loc="center left", fontsize=8)
 plt.show()
 # %%
 fuv = pivot_um[0]  # the GALEX FUV band, the shortest band of the photometry
