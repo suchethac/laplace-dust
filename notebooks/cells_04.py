@@ -54,14 +54,14 @@ It has seven parameters. The ranges are those that the paper recommends for one 
 | `eta` | scattering, changes the UV slope | 0 to 1.6 | 0.2, 0.6, 1.0, 1.4 |
 | `beta_age` | age slope of the diffuse columns | 0 to 0.3 | 0.05, 0.15, 0.25 |
 | `theta_rel` | width of the young stars' diffuse columns | 0.6 to 5.5 | 0.87, 1.8, 3.8 |
-| `f_C` | strength of the 2175 Å bump | 0 to 1 | 0.05, 0.35, 0.65, 0.95 |
+| `f_C` | strength of the 2175 Å bump | 0 to 1 | held at the default for photometry, else 0.05, 0.35, 0.65, 0.95 |
 | `m_bc` | amount of dust in the birth clouds | 0.4 to 14 | held at the default without Balmer lines, else 0.7, 2.4, 7.7 |
 | `theta_bc_rel` | width of the birth-cloud columns | 0.3 to 1.9 | held at the default without Balmer lines, else 0.48, 1.2 |
 
 A grid is a prior: CIGALE gives every value of the list the same weight. The paper recommends flat priors over these ranges, in the logarithm for `m0`, `theta_rel`, `m_bc` and `theta_bc_rel`. Apart from `m0`, the values above are spread evenly over each range in that sense.
 
-Free `eta`, `beta_age`, `theta_rel` and `f_C` even if your data do not constrain them, so that the error bars include what is not known. Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs
-from the defaults. Section 4.8 shows the cost of holding parameters fixed.
+With broadband photometry, free `m0`, `beta_age`, `theta_rel` and `eta`, even if your data do not constrain all of them, and hold the others at their defaults. A faster option frees only `m0`, `beta_age` and `theta_rel`. Free the birth-cloud parameters if you have Balmer lines, and `f_C` if you have
+a spectrum that constrains the 2175 Å bump. Section 4.8 tests this choice.
 """
 # %% [markdown]
 r"""
@@ -138,7 +138,7 @@ for folder in RUNS:
 # %% [markdown]
 r"""
 `pcigale.ini` now has a section `[[dustatt_laplace]]` next to the others. Give each parameter the values of the grid. This first example is small: it frees `m0`, `eta` and `m_bc`. The other dust parameters keep their defaults,
-which are the true values of these mock galaxies. You do not know them for real galaxies, so free them too, as in section 4.8. `m_bc` is free here to show what happens to a parameter that photometry does not measure.
+which are the true values of these mock galaxies. You do not know them for real galaxies, so choose the free parameters as in section 4.8. `m_bc` is free here to show what happens to a parameter that photometry does not measure.
 """
 # %%
 for folder in RUNS:
@@ -334,15 +334,20 @@ have infrared data.
 
 The mock galaxies were made with the same model that fits them, so these numbers show what the data can constrain. They are not a test of the model against real galaxies.
 
-## 4.8 All dust parameters free
+## 4.8 Which dust parameters to free
 
-A cheap fit frees only `m0` and `eta` and holds the other five parameters at their defaults. What does this cost if real galaxies differ in the other five? Here are two new sets of 40 mock galaxies in which all seven parameters vary.
+A parameter that is held at its default makes the grid smaller. What does this cost if real galaxies differ from the defaults? Here are two new sets of 40 mock galaxies in which all seven parameters vary.
 In both, `m0` is drawn from 0.2 to 2 and `eta` from 0.1 to 1.6. The other five differ:
 
 - **calibrated:** drawn from the posterior of the paper's calibration of the fiducial model with galaxy populations (`load_posterior`), and `m_bc` also has its scatter between galaxies. The medians of that posterior (`laplace_dust.POSTERIOR`) are close to the default values, and `f_C` is 0.5 for all galaxies, as in the calibration.
 - **wide:** drawn from 0 to 0.3 for `beta_age`, 0.5 to 5 for `theta_rel`, 0 to 0.6 for `f_C`, 1 to 10 for `m_bc` and 0.2 to 1.2 for `theta_bc_rel`.
 
-Both sets have the infrared bands. Each galaxy is fitted three times: with two, five (all except the two of the birth clouds), and seven free dust parameters.
+Both sets have the infrared bands. Each galaxy is fitted four times, with different free parameters:
+
+- **2 free:** `m0` and `eta`,
+- **3 free:** `m0`, `beta_age` and `theta_rel`, the faster option of the paper,
+- **4 free:** these three and `eta`, the choice that the paper recommends for photometry,
+- **7 free:** all of them.
 """
 # %%
 from laplace_dust import FIDUCIAL, load_posterior
@@ -372,12 +377,12 @@ true = np.array(true)
 r"""
 The fits share one `pcigale.ini` and differ only in the list of free dust parameters. A held parameter has its default value, `FIDUCIAL`.
 The grids of the free parameters are those of the table in section 4.1, with two values each for the birth-cloud parameters. They cover the recommended ranges, not only the values of the mock galaxies.
-The fits with five and seven free parameters use coarse grids. The fit with two is cheap, so it keeps the closely spaced `tau_main` and `m0` of section 4.4.
+The fit with seven free parameters uses coarser grids. The others keep the closely spaced `tau_main` and `m0` of section 4.4 and use six values of `eta` when it is free.
 """
 # %%
 GRID = {"m0": [0.10, 0.15, 0.21, 0.28, 0.37, 0.48, 0.62, 0.80, 1.05, 1.4, 1.85, 2.5], "eta": [0.2, 0.6, 1.0, 1.4], "beta_age": [0.05, 0.15, 0.25], "theta_rel": [0.87, 1.8, 3.8],
         "f_C": [0.05, 0.35, 0.65, 0.95], "m_bc": [1.0, 5.8], "theta_bc_rel": [0.48, 1.2]}
-FREE = {"two_free": DUST[:2], "five_free": DUST[:5], "seven_free": DUST}
+FREE = {"two_free": ["m0", "eta"], "three_free": ["m0", "beta_age", "theta_rel"], "four_free": ["m0", "eta", "beta_age", "theta_rel"], "seven_free": DUST}
 for folder, free in FREE.items():
     Path(folder).mkdir(exist_ok=True)
     Table(rows=catalog, names=columns).write(f"{folder}/galaxies.txt", format="ascii.commented_header", overwrite=True)
@@ -385,11 +390,11 @@ for folder, free in FREE.items():
     modules = ini["sed_modules_params"]
     for name in DUST[1:]:
         modules["dustatt_laplace"][name] = GRID[name] if name in free else getattr(FIDUCIAL, name)
-    if folder == "two_free":
-        modules["dustatt_laplace"]["eta"] = [0.1, 0.4, 0.7, 1.0, 1.3, 1.6]
-    else:
+    if folder == "seven_free":
         modules["dustatt_laplace"]["m0"] = GRID["m0"]
         modules["sfhdelayed"]["tau_main"] = [1000, 1500, 2200, 3200, 4500, 6500, 10000]
+    elif "eta" in free:
+        modules["dustatt_laplace"]["eta"] = [0.1, 0.4, 0.7, 1.0, 1.3, 1.6]
     ini["analysis_params"]["variables"] = [*PROPERTIES, *["attenuation." + name + "_log" * (name in LOG) for name in DUST]]
     ini["analysis_params"]["save_best_sed"] = False
     ini.filename = f"{folder}/pcigale.ini"
@@ -400,7 +405,7 @@ for folder, free in FREE.items():
 # %%
 fits = {folder: Table.read(f"{folder}/out/results.fits") for folder in FREE}
 SETS = {"calibrated": slice(0, 40), "wide": slice(40, 80)}
-STYLE = {"two_free": ("#fd8d3c", "s", "2 free"), "five_free": ("#9ecae1", "D", "5 free"), "seven_free": ("#08306b", "o", "7 free")}
+STYLE = {"two_free": ("#fd8d3c", "s", "2 free"), "three_free": ("#9ecae1", "D", "3 free"), "four_free": ("#08306b", "o", "4 free"), "seven_free": ("w", "^", "7 free")}
 
 
 def estimate(folder, name):
@@ -424,9 +429,9 @@ for k, name in enumerate(DUST):
 
 fig, axes = plt.subplots(1, 2, figsize=(10, 4), sharey=True, gridspec_kw={"wspace": 0.05})
 for ax, (label, use) in zip(axes, SETS.items()):
-    for shift, (folder, (color, marker, text)) in zip((-0.012, 0, 0.012), STYLE.items()):      # side by side
+    for shift, (folder, (color, marker, text)) in zip((-0.018, -0.006, 0.006, 0.018), STYLE.items()):      # side by side
         value, error = estimate(folder, "sfh.sfr100Myrs_log")
-        ax.errorbar(true[use, 2] + shift, (value - true[:, 1])[use], error[use], fmt=marker, color=color, mec="k", mew=0.4, ms=4.5, lw=0.9, label=text)
+        ax.errorbar(true[use, 2] + shift, (value - true[:, 1])[use], error[use], fmt=marker, color=color, ecolor="0.6" if color == "w" else color, mec="k", mew=0.4, ms=4.5, lw=0.9, label=text)
     ax.axhline(0, color="k", ls=":", lw=1)
     ax.text(0.03, 0.05, label, transform=ax.transAxes)
     ax.set_xlabel(r"true $A_V$ [mag]")
@@ -437,16 +442,26 @@ r"""
 **What photometry measures.** Only `m0` has an error bar smaller than half the width of its prior, in agreement with the forecast of the paper. The other ratios are not the same numbers, because the forecast uses wider priors for `m0`,
 `theta_rel`, `m_bc` and `theta_bc_rel` and also frees the age and the metallicity of the stars. The two birth-cloud parameters have ratios of 0.97 and 0.99 here and 0.87 and 0.72 in the paper: the data say little about them.
 
-**Two free parameters.** For the calibrated set, whose galaxies are close to the held values, this fit is about as good as the larger ones, although the scatter of the SFR (0.04 dex) is somewhat larger than its error bar (0.03 dex). For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
+**`m0` and `eta` free.** For the calibrated set, whose galaxies are close to the held values, this fit is about as good as the larger ones. For the wide set it is not. The SFR is too low by 0.11 dex on average with a scatter
 of 0.20 dex, and the error bar of 0.04 dex does not show the problem. The $\chi^2$ is a partial warning: 9 of the 40 galaxies have a best reduced $\chi^2$ above 1, against 1 of 40 in the calibrated set.
 
-**Five or seven.** In the wide set, five free parameters reduce the offset of the SFR to 0.02 dex, and the scatter then matches the error bar (about 0.06 dex for both). Seven give the same result with four times as many models, so freeing the birth clouds gains nothing here.
-The mock galaxies and the fits share the dust model, the form of the SFH and the metallicity, which favors these two fits.
+**`m0`, `beta_age` and `theta_rel` free.** This fit has only 1.5 times as many models. In the wide set the average offset of the SFR disappears, and in the calibrated set it is 0.03 dex. The error bar is still too small: the scatter is about twice as large in both sets.
 
-**More galaxies.** The paper makes this test with 150 wide mock galaxies. It finds an offset of $-0.17$ dex and a scatter of 0.29 dex with two free parameters, and $-0.02$ and 0.06 dex with five. The numbers for two free parameters depend on a few galaxies with large errors, so a set of 40 gives them only roughly.
+**These three and `eta` free.** The offset is 0.02 dex or less in both sets, and the scatter now matches the error bar (both about 0.055 dex in the wide set). `f_C` is held at 0.5 here, although the wide mock galaxies have values from 0 to 0.6.
 
-**Recommendation.** Always free `m0`. Free `eta`, `beta_age`, `theta_rel` and `f_C` too, with three or four values each. Hold `m_bc` and `theta_bc_rel` at the defaults unless you have Balmer lines. Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies
-whose dust differs from the defaults, and the $\chi^2$ does not always show it. Freeing a parameter does not mean that you can measure it. The mean of `beta_age`, `theta_rel` or `f_C` depends on the grid, so do not read it as a measurement.
+**All seven free.** The result for the SFR is about the same as with four, with five times as many models. Freeing the birth clouds and `f_C` gains nothing here.
+
+The mock galaxies and the fits share the dust model, the form of the SFH and the metallicity, which favors all the fits.
+
+**More galaxies and other data.** The paper makes this test with 150 wide mock galaxies (its Table G1). With the same bands as here, it finds offsets of $-0.17$, $+0.01$ and $-0.02$ dex with these two, three and four free parameters, and scatters of 0.29, 0.08 and 0.06 dex.
+The numbers for two free parameters depend on a few galaxies with large errors, so a set of 40 gives them only roughly. The paper also tests other choices and other bands:
+
+- With only `m0` free and UV data, the SFR is too low by 0.20 dex with the far-infrared and by 0.40 dex without it.
+- Without UV data, the far-infrared sets the SFR, and the choice of free dust parameters matters little.
+- With optical and near-infrared data only, the SFR is weakly constrained and too low by 0.11 to 0.23 dex on average for every choice.
+
+**Recommendation.** For broadband photometry, free `m0`, `beta_age`, `theta_rel` and `eta`, and hold the other parameters at their defaults. If this is too slow, hold `eta` too, but then do not trust the error bar of the SFR when you have far-infrared data. Free `m_bc` and `theta_bc_rel` if you have Balmer lines, and `f_C` if you have a
+spectrum that constrains the bump. Freeing a parameter does not mean that you can measure it. The means of `beta_age`, `theta_rel` and `eta` depend on the grid, so do not read them as measurements.
 
 ## Limits of the module
 
