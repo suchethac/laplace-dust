@@ -250,14 +250,14 @@ The paper gives a default value and a range for each parameter. Use flat priors 
 | `eta` | 0.6 | 0 to 1.6 | narrower if you know the inclination, see below |
 | `beta_age` | 0.05 | 0 to 0.3 | |
 | `theta_rel` | 1.25 | 0.6 to 5.5, in the logarithm | |
-| `f_C` | 0.5 | 0 to 1 | hold at the default for photometry |
+| `f_C` | 0.5 | 0 to 1 | can be held at the default for photometry |
 | `m_bc` | 5.3 | 0.4 to 14, in the logarithm | can be held at the default without Balmer lines |
 | `theta_bc_rel` | 0.75 | 0.3 to 1.9, in the logarithm | can be held at the default without Balmer lines |
 | `s_old` | 0.05 | 0 to 1.8 | hold at the default unless you study old stars; the other defaults go with 0.05 |
 
 In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
 
-- **Photometry: free `m0`, `beta_age`, `theta_rel` and `eta`**, and hold the others at their defaults. Free these four even if your data do not constrain them,
+- **Photometry: free `m0`, `beta_age`, `theta_rel` and `eta`.** The others can be held at their defaults. Free these four even if your data do not constrain them,
   because holding them can bias the star formation rate or make its error too small.
 - **Faster: free `m0`, `beta_age` and `theta_rel`.** With ultraviolet data the star formation rate is then right on average (to about 0.01 dex), but with far-infrared data its scatter is about
   twice its error. Freeing `eta` corrects the error.
@@ -365,7 +365,8 @@ These are the values of `FIDUCIAL`. When the inclination $i$ of a galaxy is know
 $-0.50/+0.69$ about the line (`scattering_index`).
 
 `PRIOR_SUPPORT` and `POSTERIOR` have the priors and the result of the paper's calibration of the fiducial model (a fit to galaxy populations), and `load_posterior()` gives 2000 of its draws. The calibration
-holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. Use them to reproduce the paper, not as priors for one galaxy.
+holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. Use them to reproduce the paper, not as priors for one galaxy. `POSTERIOR["sigma_bc"]` is the scatter of $\log m_{\rm bc}$
+between galaxies. It applies to models of galaxy populations (default 0.43 dex, range 0.15 to 0.8 in the paper), so `DustParams`, which describes one galaxy, does not have it.
 
 **Changed in version 0.1.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. Versions 0.1.0 and 0.1.1 had the values of an earlier calibration, which the paper
 does not use. To reproduce results of those versions, use `JOINT_FIT`, or `FIDUCIAL_Z1` for z ~ 1.
@@ -376,7 +377,7 @@ does not use. To reproduce results of those versions, use `JOINT_FIT`, or `FIDUC
 |---|---|
 | `laplace_dust/` | the package: the model (`model.py`), the column distributions of the paper (`families.py`), grains, stellar populations, and their data |
 | `sed_codes/` | the files for CIGALE, BAGPIPES and Prospector |
-| `notebooks/` | the six notebooks |
+| `notebooks/` | the seven notebooks |
 | `figures/` | the scripts and data of the paper's figures |
 | `tests/` | checks against the numbers in the paper and against the paper's analysis code |
 

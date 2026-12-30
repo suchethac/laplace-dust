@@ -113,7 +113,7 @@ POSTERIOR = {  # name -> (median, 16%, 84%), unrounded, of the calibration of th
     "theta_rel": (1.241285, 1.006576, 1.745675),  # theta0 / m0
     "m_bc": (5.247439, 3.721472, 6.329904),  # birth-cloud column of the youngest stars
     "theta_bc_rel": (0.733582, 0.635410, 0.845691),  # theta_bc / m_bc
-    "sigma_bc": (0.418911, 0.349014, 0.497137),  # scatter of log10 m_bc
+    "sigma_bc": (0.418911, 0.349014, 0.497137),  # scatter of log10 m_bc between galaxies, for populations only
     "eta": (0.619162, 0.490089, 0.730723),  # scattering index
 }
 

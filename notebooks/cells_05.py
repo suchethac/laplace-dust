@@ -155,6 +155,7 @@ r"""
 ## 5.4 Fit instructions
 
 A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are the ranges that the paper recommends for one galaxy, `RECOMMENDED_RANGES`.
+The set-up below gives every dust parameter except `s_old` a prior, to show the ranges. For photometry, `f_C`, `m_bc` and `theta_bc_rel` can be left out, which holds them at their defaults (section 5.6).
 The range of `eta` is for an unknown inclination. If you know the inclination $i$, use a narrower one around $0.34+0.78\cos i$.
 """
 # %%

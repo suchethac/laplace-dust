@@ -60,7 +60,7 @@ with `isfree=False`, or give it another prior.
 | `eta` | scattering index, changes the UV slope |
 
 The starting values are the defaults of the paper (its Table 3), and the priors are flat over the ranges that it recommends for one galaxy, in the logarithm for `m0`, `theta_rel`, `m_bc` and `theta_bc_rel`.
-A starting value may lie at a limit of its prior: the prior includes its limits.
+A starting value may lie at a limit of its prior: the prior includes its limits. The set-up below frees every dust parameter except `s_old`, to show the ranges. For photometry, `f_C`, `m_bc` and `theta_bc_rel` can be held with `isfree=False` (section 6.7).
 
 Which ones to free:
 
