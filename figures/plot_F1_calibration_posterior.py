@@ -21,7 +21,7 @@ CORNER_TICKS = {"log_m0": [-0.6, -0.3], "beta": [0.0, 0.2], "log_rel": [0.0, 0.5
                 "sig_A": [0.3, 0.6], "eta": [0.4, 0.8]}  # round ticks, the same in each row and column
 CORNER_SIZE = 5.0  # in: the 7 x 7 grid
 
-d = load_data("F1_joint_contours")
+d = load_data("F1_calibration_posterior")
 P = {p["name"]: p for p in d["params"]}  # axis ranges, histograms, medians and default values
 PAIRS = {(c["row"], c["col"]): c for c in d["pairs"]}  # density grids of the lower triangle; bin centers are per parameter
 N = len(CORNER_P)
@@ -81,4 +81,4 @@ hs = [Patch(fc=FILL_C, alpha=0.45, ec=FILL_C, label="posterior"),
       Line2D([], [], marker="*", ls="", color=INK, ms=7, label="default values (dotted on the diagonal)"),
       Line2D([], [], color=INK, ls="--", lw=0.8, label="posterior median (diagonal)")]
 fig.legend(handles=hs, loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=FONT["legend"], frameon=False)
-save_fig_exact(fig, "F1_joint_contours")
+save_fig_exact(fig, "F1_calibration_posterior")
