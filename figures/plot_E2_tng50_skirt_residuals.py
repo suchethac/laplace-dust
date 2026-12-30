@@ -1,4 +1,4 @@
-"""Figure D2: residuals of the particle-column attenuation against the radiative transfer in each band, for the dusty TNG50-SKIRT
+"""Figure E2: residuals of the particle-column attenuation against the radiative transfer in each band, for the dusty TNG50-SKIRT
 images: the shape-only eta(i) and the eta of each image, as boxes per band."""
 import matplotlib.pyplot as plt
 import numpy as np
@@ -12,7 +12,7 @@ CRIMSON = PALETTE["model"]
 TICK, LEG, LAB = FONT["tick"], FONT["legend"], FONT["label"]
 YLIM = (-0.40, 0.15)  # the axis: the whiskers of eta(i) and of eta per image lie inside it
 
-d = load_data("D2_tng50_skirt_residuals")
+d = load_data("E2_tng50_skirt_residuals")
 bands = list(d["bands"])
 R = d["resid_dusty"]
 RMS = {k: round(R[k]["rms_all_bands"], 3) for k in ("eta_i", "best")}  # printed to 3 digits
@@ -55,4 +55,4 @@ def panel_resid(a):
 fig, a = plt.subplots(figsize=(7.1, 1.95))
 plt.subplots_adjust(left=0.075, right=0.993, top=0.985, bottom=0.235)
 panel_resid(a)
-save_fig_exact(fig, "D2_tng50_skirt_residuals")
+save_fig_exact(fig, "E2_tng50_skirt_residuals")

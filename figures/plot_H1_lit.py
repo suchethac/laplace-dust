@@ -1,4 +1,4 @@
-"""Figure G1: eight published attenuation curves (black), each with the model fit at the default eta of 0.60 (dashed, dark blue), in a 2 x 4 grid."""
+"""Figure H1: eight published attenuation curves (black), each with the model fit at the default eta of 0.60 (dashed, dark blue), in a 2 x 4 grid."""
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib.lines import Line2D
@@ -15,7 +15,7 @@ W_LEFT, W_RIGHT = 0.42, 0.08  # y label and tick room; right margin [in]
 W = W_LEFT + NC * PW + (NC - 1) * GX + W_RIGHT  # 7.10 in
 H_BOT, H_TOP = 0.44, 0.32  # x tick labels and common x label; legend row [in]
 H = H_BOT + H_TOP + NR * PH + (NR - 1) * GY
-D = load_data("G1_lit")
+D = load_data("H1_lit")
 fig, axes = plt.subplots(NR, NC, figsize=(W, H), sharex=True, sharey=True)
 fig.subplots_adjust(left=W_LEFT / W, right=1 - W_RIGHT / W, bottom=H_BOT / H, top=1 - H_TOP / H, wspace=GX / PW, hspace=GY / PH)
 
@@ -41,4 +41,4 @@ handles = [Line2D([], [], color=DATA_C, lw=1.3, label="published attenuation cur
            Line2D([], [], color=MODEL_C, ls=(0, (4, 2)), lw=1.0, label=r"model fit, $\eta=%.2f$" % D["eta"])]
 fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 1 - H_TOP / H + 0.01), ncol=2, frameon=False,
            fontsize=FONT["legend"], handlelength=2.4, columnspacing=2.0)
-save_fig_exact(fig, "G1_lit")
+save_fig_exact(fig, "H1_lit")

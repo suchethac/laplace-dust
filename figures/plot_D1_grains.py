@@ -1,4 +1,4 @@
-"""Figure E1: the Weingartner & Draine (2001) Milky Way grain model: extinction by grain population (a), albedo and asymmetry
+"""Figure D1: the Weingartner & Draine (2001) Milky Way grain model: extinction by grain population (a), albedo and asymmetry
 parameter (b), and the effective extinction curve (c) for the scattering index eta, with the band over eta from 0 to 1.6."""
 import matplotlib.pyplot as plt
 import numpy as np
@@ -6,7 +6,7 @@ import numpy as np
 from common import COL, FONT, PALETTE, grid, load_data, panel_letter, save_fig_exact, style
 
 style(legend=FONT["legend"], lw=1.4)
-d = load_data("E1_grains")
+d = load_data("D1_grains")
 x = d["inv_lam"]
 E = d["extinction"]
 ETA_LO, ETA_HI = 0.0, 1.6  # the band of eta across galaxies (unknown inclination)
@@ -43,7 +43,8 @@ ax[0].set_xlabel(r"$1/\lambda$ [$\mu$m$^{-1}$]")
 ax[0].set_ylabel(r"$C_{\rm ext}(\lambda)/C_{\rm ext}(V)$")
 h, lab = ax[0].get_legend_handles_labels()
 order = [0, 1, 4, 2, 3]
-ax[0].set_ylim(0, 11)
+ax[0].set_ylim(0, 9)
+ax[0].set_yticks(range(0, 9, 2))
 ax[0].legend([h[i] for i in order], [lab[i] for i in order], loc="upper center", bbox_to_anchor=(0.5, 1.0), bbox_transform=fig.transFigure,
              ncol=2, fontsize=FONT["legend"], columnspacing=0.8, labelspacing=0.15, handlelength=1.4, handletextpad=0.4,
              borderaxespad=0.1, frameon=False).set_in_layout(False)
@@ -76,4 +77,4 @@ ax[0].set_xlim(ax[1].get_xlim())
 ax[0].set_xlabel("")
 ax[0].tick_params(labelbottom=False)
 fig.tight_layout(h_pad=0.5, rect=(0, 0, 1, 1 - 0.46 / 5.75))
-save_fig_exact(fig, "E1_grains")
+save_fig_exact(fig, "D1_grains")

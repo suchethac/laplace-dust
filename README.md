@@ -375,12 +375,12 @@ holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. `JOINT_F
 
 ## Reproducing the figures and tables
 
-From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 17 figures of the paper (17 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 18 figures of the paper (18 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
-  the SSP table: the synthetic galaxy (Figures 01 and 02), the Monte Carlo scattering slabs (Figure D1) and the grain
-  model (Figure E1, grain panels).
+  the SSP table: the synthetic galaxy (Figures 01 and 02), the Monte Carlo scattering slabs (Figure E1) and the grain
+  model (Figure D1, grain panels).
 - **Drawn from shipped data** (`plot_*` only): the comparisons with radiative transfer on the TNG50-SKIRT images, with
   published attenuation curves, and with galaxy populations and simulated star formation histories. Those pipelines
   need data that cannot be shipped (the images require a TNG API key) and are not rerun here; their results ship as
@@ -394,7 +394,7 @@ The tables of the paper map to the code as follows: the table of column distribu
 `laplace_dust/model.py`, and the table of the main fit is `PRIOR_SUPPORT` and `POSTERIOR`. The joint inference behind the posterior is not rerun here.
 
 `figures/data/attenuation_curves.json` has the 36 published attenuation curves that the paper fits, with the reference, formula and
-wavelength range of each. Figure G1 draws eight of them (`figures/data/G1_lit.json`).
+wavelength range of each. Figure H1 draws eight of them (`figures/data/H1_lit.json`).
 
 ## Citing
 

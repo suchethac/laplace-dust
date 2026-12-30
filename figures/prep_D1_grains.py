@@ -1,7 +1,7 @@
-"""Recompute the data of Figure E1 (E1_grains): the WD01 Milky Way grain model.
+"""Recompute the data of Figure D1 (D1_grains): the WD01 Milky Way grain model.
 
 The eta band of panel (c), 0 to 1.6 across galaxies, is drawn from the extinction and albedo written here.
-Writes figures/output/data/E1_grains.json, the same keys as figures/data/E1_grains.json, from the shipped grain tables.
+Writes figures/output/data/D1_grains.json, the same keys as figures/data/D1_grains.json, from the shipped grain tables.
 """
 import os
 import sys
@@ -40,7 +40,7 @@ def main():
     in_range = (table_A >= PLOT_RANGE_A[0]) & (table_A <= PLOT_RANGE_A[1])  # the range of panels (a) and (b)
     norm = mw_ext[i_v]  # the MW total at V
     curve_A = paper_grid().curve  # the 140-point grid of panel (c)
-    return save_data("E1_grains", dict(
+    return save_data("D1_grains", dict(
         inv_lam=1e4 / table_A[in_range],
         extinction=dict(  # (a) extinction by population, normalized to the MW total at V
             MW_total=mw_ext[in_range] / norm,
