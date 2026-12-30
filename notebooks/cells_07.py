@@ -356,7 +356,7 @@ The photometry constrains $m_0$, the diffuse dust at 1 Gyr, only from above. The
 
 This does not mean that no dust is measured. The total attenuation in the FUV is determined, $A_{\rm FUV}$ in the output above. In these fits the diffuse column is the part bounded from above. The birth-cloud column, $\log m_{\rm bc}$ (table in section 7.4), carries the attenuation of the youngest stars.
 
-The scattering index $\eta$ (ratio 0.91), the age slope (0.99) and the width of the young columns (1.00) stay close to their priors. The small-grain fraction $f_C$ (0.96) and the birth-cloud column $m_{\rm bc}$ (0.81) are constrained only weakly, which is why the paper holds them at their defaults for photometry. For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
+The scattering index $\eta$ (ratio 0.91), the age slope (0.99) and the width of the young columns (1.00) stay close to their priors. The small-grain fraction $f_C$ (0.96) and the birth-cloud column $m_{\rm bc}$ (0.81) are constrained only weakly here, in line with the paper's recommendation to hold them at their default values for photometry (Section 6.1). For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
 """
 # %% [markdown]
 r"""
