@@ -54,7 +54,9 @@ The full grid was built with FSPS (https://github.com/cconroy20/fsps) through py
 values). The fit holds `f_C` at 0.5 and `s_old` at 0.05, does not use the bump strengths at z ~ 0, and has a prior on `beta_age` from the TNG50
 images (Gaussian, mean 0.05, standard deviation 0.075, between 0 and 0.3). The arrays `f_C` and `f_C_z1` are constant at 0.5. The posterior was sampled with importance sampling
 (20000 draws, effective sample size 9880); 1993 of the 2000 draws are different from each other. `POSTERIOR` holds the medians and the 16% and 84% values of the
-full sample. The medians of the shipped draws agree with them to 0.05 of the error (tested in `tests/test_paper_numbers.py`). Cite the paper when you use them.
+full sample. The medians of the shipped draws agree with them to 0.05 of the error (tested in `tests/test_paper_numbers.py`).
+A separate run with NUTS (four chains of 1500 draws) gives medians within 0.1 of the error. The 16% and 84% values of `beta_age`, `theta_rel`, `m_bc` and `theta_bc` differ by up to 0.3 of the
+error, and that run did not reach our convergence limits (R-hat 1.01 and 400 effective draws in the tails). Cite the paper when you use them.
 
 ## Figure data (`figures/data/`)
 

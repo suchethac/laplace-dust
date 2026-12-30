@@ -1,4 +1,4 @@
-"""Figure F1: the posterior of the calibration of the fiducial model (4 NUTS chains, 4000 draws), with a prior on beta_age
+"""Figure F1: the posterior of the calibration of the fiducial model (4000 draws), with a prior on beta_age
 from TNG50. One-dimensional histograms on the diagonal, with the posterior median (dashed) and the default values (dotted);
 two-dimensional 68% and 95% contours below it, with the best fit as a star. The abundance f_C is held at 0.5 in the fit, so it
 is not a constraint and the corner shows the birth-cloud scatter sigma_bc in its place. The axes span the 95% region of the draws."""
