@@ -357,7 +357,7 @@ about $10^{-4}$ of $\hat\kappa_\lambda$.
 These are the values of `FIDUCIAL`. When the inclination $i$ of a galaxy is known, the paper recommends $\eta(i) = 0.34 + 0.78\cos i$, with a band of
 $-0.50/+0.69$ about the line (`scattering_index`).
 
-`PRIOR_SUPPORT` and `POSTERIOR` have the priors and the result of the paper's main fit to galaxy populations, and `load_posterior()` gives 2000 of its draws. That fit
+`PRIOR_SUPPORT` and `POSTERIOR` have the priors and the result of the paper's calibration of the fiducial model (a fit to galaxy populations), and `load_posterior()` gives 2000 of its draws. The calibration
 holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. `JOINT_FIT`, and `FIDUCIAL_Z1` for z ~ 1, are the values of the paper's comparison fit with
 `f_C` free. Use all of these to reproduce the paper, not as priors for one galaxy.
 
@@ -391,7 +391,7 @@ comes from, how to rebuild it and what to cite is in `laplace_dust/data/PROVENAN
 
 The tables of the paper map to the code as follows: the table of column distributions and their transforms is
 `laplace_dust/families.py`; the table of default values and recommended ranges is `FIDUCIAL` and `RECOMMENDED_RANGES` in
-`laplace_dust/model.py`, and the table of the main fit is `PRIOR_SUPPORT` and `POSTERIOR`. The joint inference behind the posterior is not rerun here.
+`laplace_dust/model.py`, and the table of the calibration is `PRIOR_SUPPORT` and `POSTERIOR`. The inference behind the posterior is not rerun here.
 
 `figures/data/attenuation_curves.json` has the 36 published attenuation curves that the paper fits, with the reference, formula and
 wavelength range of each. Figure H1 draws eight of them (`figures/data/H1_lit.json`).

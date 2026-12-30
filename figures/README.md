@@ -27,7 +27,7 @@ Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version 
 | D1_grains | extinction, albedo and asymmetry parameter, and the effective extinction curve at the default eta of the Weingartner & Draine (2001) dust grain model, with the range of eta from 0 to 1.6 | the grain panels (`prep_D1_grains.py`); the eta band ships | none |
 | E1_scatter | scattering as an effective absorption, compared with Monte Carlo radiative transfer through plane-parallel slabs: attenuation curves averaged over viewing angles for stars mixed with dust and for a dust layer in front of the stars | yes (`prep_E1_scatter.py`, `montecarlo_slab.py`) | none |
 | E2_tng50_skirt_residuals | residuals of the particle-column attenuation against the radiative transfer in each band, for the 186 dusty TNG50-SKIRT images | no | TNG50-SKIRT images (Baes et al. 2024) |
-| F1_joint_contours | the posterior of the seven free parameters of the paper's main fit to the z ~ 0 data (GSWLC) and the z ~ 1 stacks (KC13), with contours at 68% and 95%, the medians and the default values (the contours are stored, not the chains) | no | GSWLC (Salim et al. 2016, 2018), KC13 stacks (Kriek & Conroy 2013) |
+| F1_joint_contours | the posterior of the seven free parameters of the calibration of the fiducial model with the z ~ 0 data (GSWLC) and the z ~ 1 stacks (KC13), with contours at 68% and 95%, the medians and the default values (the contours are stored, not the chains) | no | GSWLC (Salim et al. 2016, 2018), KC13 stacks (Kriek & Conroy 2013) |
 | F2_scatter_logS | the scatter of log S at fixed A_V for GSWLC and for the model with the same inference and noise: one SFH for every galaxy, only the SFHs varying, and galaxy-to-galaxy scatter added | no | GSWLC (Salim et al. 2016, 2018), UniverseMachine star formation histories (Behroozi et al. 2019) |
 | H1_lit | eight published attenuation curves, each with the model fit at the default eta = 0.6 | no | the eight published attenuation curves (Lo Faro et al. 2017; Calzetti et al. 2000; Kriek & Conroy 2013; Salim et al. 2018; Reddy et al. 2015; Conroy et al. 2010; Shivaei et al. 2020) |
 
@@ -43,5 +43,5 @@ gives a UV slope S = A_1500/A_V about 2% below the figure's for the same paramet
 30 Myr burst); A_V and the change of S with each parameter agree to better than 1%.
 
 The figures drawn only from shipped data come from pipelines that need data that cannot be shipped (the TNG50-SKIRT
-images behind an API key, the TNG50 particle data) or the joint inference itself. Where every number comes from is in
+images behind an API key, the TNG50 particle data) or the inference itself. Where every number comes from is in
 `laplace_dust/data/PROVENANCE.md`.

@@ -1,4 +1,4 @@
-"""Figure F1: the joint posterior of the paper's main fit (the default fit, 4 NUTS chains, 4000 draws), with a prior on beta_age
+"""Figure F1: the posterior of the calibration of the fiducial model (4 NUTS chains, 4000 draws), with a prior on beta_age
 from TNG50. One-dimensional histograms on the diagonal, with the posterior median (dashed) and the default values (dotted);
 two-dimensional 68% and 95% contours below it, with the best fit as a star. The abundance f_C is held at 0.5 in the fit, so it
 is not a constraint and the corner shows the birth-cloud scatter sigma_bc in its place. The axes span the 95% region of the draws."""
@@ -14,7 +14,7 @@ style(size=FONT["tick"])
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"]})
 INK = "#141414"
-FILL_C = "#4a78b5"  # the joint posterior: blue fill
+FILL_C = "#4a78b5"  # blue fill
 CORNER_P = [("log_m0", r"$\log m_0$"), ("beta", r"$\beta_{\rm age}$"), ("log_rel", r"$\log(\theta_0/m_0)$"), ("log_mbc", r"$\log m_{\rm bc}$"),
             ("log_rbc", r"$\log(\theta_{\rm bc}/m_{\rm bc})$"), ("sig_A", r"$\sigma_{\rm bc}$"), ("eta", r"$\eta$")]
 CORNER_TICKS = {"log_m0": [-0.6, -0.3], "beta": [0.0, 0.2], "log_rel": [0.0, 0.5], "log_mbc": [0.0, 0.5, 1.0], "log_rbc": [-0.2, 0.1],
@@ -77,7 +77,7 @@ for i, (ki, li) in enumerate(CORNER_P):
             a.set_yticklabels([])
         else:
             a.set_ylabel(li, fontsize=FONT["label"])
-hs = [Patch(fc=FILL_C, alpha=0.45, ec=FILL_C, label="joint posterior"),
+hs = [Patch(fc=FILL_C, alpha=0.45, ec=FILL_C, label="posterior"),
       Line2D([], [], marker="*", ls="", color=INK, ms=7, label="default values (dotted on the diagonal)"),
       Line2D([], [], color=INK, ls="--", lw=0.8, label="posterior median (diagonal)")]
 fig.legend(handles=hs, loc="upper right", bbox_to_anchor=(0.99, 0.99), fontsize=FONT["legend"], frameon=False)
