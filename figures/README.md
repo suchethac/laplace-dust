@@ -34,6 +34,9 @@ Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version 
 `data/attenuation_curves.json` has all 36 published attenuation curves used in the paper, with their references and formulas;
 Figure H1 draws eight of them.
 
+`data/table_G1_all_sets.csv` is the full version of Table G1: offset, scatter and error of the star formation rate in CIGALE fits for all 64 sets of free dust parameters and
+four sets of bands. Its header explains the columns.
+
 The recomputed data agree with the shipped data to 1e-8 or better for Figures 01, 02 and E1 (the largest relative
 difference is 7e-9, for Figure 02), and to 2e-4 for the grain panels of Figure D1 (from the shipped grain tables).
 

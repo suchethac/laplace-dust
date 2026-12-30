@@ -95,5 +95,8 @@ calibration is the one of the posterior draws above.
 Figure H1: name, reference, formula, published wavelength range, and A_lambda/A_V at 140 wavelengths from 1250 to 10000 A.
 The authors evaluated them from the published formulas and coefficients. Please cite the original papers.
 
+`table_G1_all_sets.csv` holds the results behind Table G1 of the paper, computed by the authors: CIGALE fits with `sed_codes/dustatt_laplace.py` to 150 mock galaxies, for all
+64 sets of free dust parameters and four sets of bands. The paper prints 11 of the 64.
+
 Values read from published figures are the authors' readings and carry the precision of that reading; the
 original figures are not reproduced here. When you use these comparisons, cite the original papers.

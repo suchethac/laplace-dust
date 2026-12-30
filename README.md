@@ -267,7 +267,7 @@ In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
   the star formation rate is weakly constrained and 0.08 to 0.30 dex too low on average for every choice.
 - **Do not read the median of an unconstrained parameter as a measurement.** It depends on the prior.
 
-These numbers come from CIGALE fits to 150 mock galaxies whose dust varied widely (Table G1 of the paper). The fits used the same dust model, form of the star formation history and
+These numbers come from CIGALE fits to 150 mock galaxies whose dust varied widely (Table G1 of the paper; all 64 choices of free parameters are in `figures/data/table_G1_all_sets.csv`). The fits used the same dust model, form of the star formation history and
 infrared template as the mock galaxies, with the age and metallicity at their true values.
 
 ## Use it in your own code
