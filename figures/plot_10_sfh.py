@@ -1,5 +1,5 @@
 """Figure 10: the attenuation curves A_lambda / A_3000 of 250 UniverseMachine galaxies at fixed dust (f_C = 1), colored by their
-sSFR, with three parametric star formation histories (delayed, constant and burst) in black."""
+sSFR (plasma colormap: yellow for low sSFR, dark purple for high), with three parametric star formation histories (delayed, constant and burst) in black."""
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mt
 import numpy as np
@@ -16,8 +16,8 @@ lam = np.asarray(s["lam_um"])
 lim = (1e-12, 3e-10)  # the sSFR range of the color bar [yr^-1]
 fig, ax = plt.subplots(figsize=(3.35, 2.3))
 grid(ax)
-cmap = LinearSegmentedColormap.from_list("blues_cut", plt.cm.Blues(np.linspace(0.35, 1, 64)))  # no palest third
-lc = LineCollection([np.c_[lam, c] for c in s["curves"]], cmap=cmap, norm=LogNorm(*lim), lw=0.6, alpha=0.7, zorder=3)
+cmap = LinearSegmentedColormap.from_list("paper_curves", plt.get_cmap("plasma_r")(np.linspace(0.12, 1, 256)))  # plasma reversed, no palest yellow
+lc = LineCollection([np.c_[lam, c] for c in s["curves"]], cmap=cmap, norm=LogNorm(*lim), lw=0.6, alpha=0.8, zorder=3)
 lc.set_array(np.clip(s["curves_ssfr"], *lim))
 ax.add_collection(lc)
 for key, lab, ls in (("delayed, tau 1 Gyr", r"delayed, $\tau_{\rm SF}=1$ Gyr", "--"), ("constant, 10 Gyr", "constant, 10 Gyr", "-"),

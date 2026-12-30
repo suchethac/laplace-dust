@@ -1,6 +1,5 @@
 """Figure 11: attenuation curves normalized at 3000 A for the WD01 Milky Way grains of N18 (f_C = 1): the N18 median and its
-+/-1 sigma band (gray), and 250 model galaxies with UniverseMachine star formation histories, colored by their A_V, with the
-median of the model (dashed)."""
++/-1 sigma band (gray), and 250 model galaxies with UniverseMachine star formation histories, colored by their A_V (plasma colormap: yellow for little dust), with the median of the model (dashed)."""
 import matplotlib
 import matplotlib.pyplot as plt
 import numpy as np
@@ -40,7 +39,7 @@ n18_band = ax.fill_between(lam[ok], n18_lo[ok], n18_hi[ok], facecolor="0.8", edg
 for e in (n18_lo, n18_hi):  # the band edges again, above the model lines
     ax.plot(lam[ok], e[ok], color="0.25", lw=0.8, zorder=4)
 n18_line, = ax.plot(lam[ok], n18_med[ok], color="black", lw=1.3, zorder=6)
-cmap = LinearSegmentedColormap.from_list("blues_cut", plt.cm.Blues(np.linspace(0.35, 1, 64)))  # no palest third
+cmap = LinearSegmentedColormap.from_list("paper_curves", plt.get_cmap("plasma_r")(np.linspace(0.12, 1, 256)))  # plasma reversed, no palest yellow
 lines = LineCollection([np.c_[lam, c] for c in curves], cmap=cmap, norm=LogNorm(0.03, 3), lw=0.6, alpha=0.6, zorder=3)
 lines.set_array(curves_AV)
 ax.add_collection(lines)

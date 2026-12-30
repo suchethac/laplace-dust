@@ -374,7 +374,7 @@ holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. `JOINT_F
 
 ## Reproducing the figures and tables
 
-From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 18 figures of the paper (18 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
+From a copy of the repository, with `pip install "laplace-dust[figures]"`, `sh figures/make_all.sh` draws the 18 figures of the paper (18 PDFs) into `figures/output/`; with matplotlib 3.10.9, all of them except Figure 09 are pixel-identical to the printed figures at 100 dpi (see `figures/README.md`).
 `figures/README.md` gives the script, its inputs, and whether the data are recomputed here or shipped:
 
 - **Recomputed with this package** (`prep_*` then `plot_*`): the data that need only the model, the grain tables and
