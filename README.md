@@ -259,7 +259,7 @@ In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
 
 - **Photometry: free `m0`, `beta_age`, `theta_rel` and `eta`**, and hold the others at their defaults. Free these four even if your data do not constrain them,
   because holding them can bias the star formation rate or make its error too small.
-- **Faster: free `m0`, `beta_age` and `theta_rel`.** With ultraviolet data the star formation rate is then right on average, but with far-infrared data its scatter is about
+- **Faster: free `m0`, `beta_age` and `theta_rel`.** With ultraviolet data the star formation rate is then right on average (to about 0.01 dex), but with far-infrared data its scatter is about
   twice its error. Freeing `eta` corrects the error.
 - **Free the two birth-cloud parameters** if you have Balmer lines, and **`f_C`** if you have a spectrum that constrains the 2175 A bump.
 - **Do not free only `m0`** if you have ultraviolet data: the star formation rate is then too low by 0.20 dex on average with far-infrared data, and by 0.40 dex without.
