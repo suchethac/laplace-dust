@@ -44,7 +44,7 @@ r"""
 
 The data are the integrated flux densities of NGC 628 (NGC 0628, M74) in Table 2 of Dale et al. (2017, ApJ 837, 90), from GALEX to SPIRE, in Jy as printed. The file `data/ngc628/ngc628_dale2017_table2.txt` holds the 22 bands that the fits use, with the citation in its header.
 
-The fluxes are corrected for Galactic extinction only, with $E(B-V) = 0.060$ and $R_V = 3.1$ (Table 1 of Dale et al., from Schlafly and Finkbeiner 2011). Each band is corrected with the $A_\lambda/A_V$ printed in the header of Table 2. Nothing is corrected for dust inside the galaxy. The paper applies no color corrections. The distance is 7.20 Mpc and the redshift is zero.
+The fluxes are corrected for Galactic extinction only, with $E(B-V) = 0.060$ and $R_V = 3.1$ (Table 1 of Dale et al., from Schlafly and Finkbeiner 2011). Each band is corrected with the $A_\lambda/A_V$ printed in the header of Table 2. Nothing is corrected for dust inside the galaxy. Dale et al. apply no color corrections. The distance is 7.20 Mpc and the redshift is zero.
 
 The uncertainties are the statistical and systematic errors of Table 2. CIGALE adds 10% of each flux in quadrature (`additionalerror = 0.1`), and the fits use that total error.
 
@@ -213,7 +213,7 @@ The reduced grids give the same picture for the Laplace dust model. The ratios o
 r"""
 ## 7.5 The best fits
 
-The figure shows the best-fit SED of each full-grid fit against the photometry. The best-fit SEDs are shown without nebular emission, so they contain the attenuated stellar light and the dust emission. The residuals are the data minus the model, in units of the uncertainty of each band; a positive residual means that the data lie above the model. Section 6.2 and Figure 9 of the paper show the same fits.
+The figure shows the best-fit SED of each full-grid fit against the photometry. The best-fit SEDs are shown without nebular emission, so they contain the attenuated stellar light and the dust emission. The residuals use the model fluxes of the fits, which include the nebular emission, as fitted. The residuals are the data minus the model, in units of the uncertainty of each band; a positive residual means that the data lie above the model. Section 6.2 and Figure 9 of the paper show the same fits.
 """
 # %%
 sed = Table.read(DATA / "ngc628_full_grid_sed.ecsv")
@@ -260,7 +260,7 @@ r"""
 
 Panel (a) is the attenuation $A_\lambda$ in magnitudes of the stellar light, young and old, without nebular lines and continuum. This is the quantity that the photometry constrains. The y axis is linear. Panel (b) divides it by the attenuation at V, $A_\lambda/A_V$. The bands are the 16% to 84% ranges of the posterior, and the dotted line in panel (b) is the extinction curve of the Milky Way grains with the default $f_C$, which is a reference shape and not a fit.
 
-The ratio is there to show the shape. The two models normalize differently: at 0.1 µm the modified Calzetti form gives a ratio of about 33 and the Laplace dust model about 21, and both stellar $A_V$ values are near 0.10 mag. Read the magnitudes for the amounts of attenuation and the ratio for the shape. The ticks at the bottom mark the photometric bands. Between and beyond the outermost ticks, the curves are the models' extrapolations.
+The ratio is there to show the shape. At 0.1 µm it is about 33 for the modified Calzetti form and about 21 for the Laplace dust model, because both have $A_V$ near 0.10 mag and different UV attenuation. Read the magnitudes for the amounts of attenuation and the ratio for the shape.
 """
 # %%
 curves = Table.read(DATA / "ngc628_full_grid_curves.ecsv")
