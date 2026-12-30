@@ -1,6 +1,6 @@
 """Figure 09: CIGALE fits of NGC 628 with the Laplace dust model and with the modified Calzetti form. (a) Photometry of
 22 bands (points), the best-fit SEDs without nebular emission (Laplace dust model solid, modified Calzetti dashed) and
-the residuals below them, with a colour image of the galaxy in the corner. (b) The attenuation curves as A_lambda in
+the residuals below them, with a color image of the galaxy in the corner. (b) The attenuation curves as A_lambda in
 magnitudes from 0.1 to 1 micron, with their 16-84% ranges as bands; a corner triangle of the posteriors of stellar mass,
 the SFR over 100 Myr and A_V of both fits sits in the upper right of (b)."""
 import base64
@@ -16,7 +16,7 @@ from common import FONT, PALETTE, load_data, panel_letter, save_fig_exact, style
 
 D = load_data("09_ngc628")
 STYLE = {"laplace": (PALETTE["model"], "-", PALETTE["model_pale"]),
-         "calzetti": (PALETTE["accent"], "--", PALETTE["accent_pale"])}  # colour, line style, band
+         "calzetti": (PALETTE["accent"], "--", PALETTE["accent_pale"])}  # color, line style, band
 LEGEND = {"laplace": "Laplace dust model", "calzetti": "modified Calzetti"}
 # two ticks per corner axis, and labels without units (the caption states them)
 AXES = (([9.8, 10], ["9.8", "10"], "$\\log M_*$"), ([0, 0.1], ["0", "0.1"], "$\\log$ SFR"), ([0.1, 0.2], ["0.1", "0.2"], "$A_V$"))
@@ -25,7 +25,7 @@ style()  # the paper's style: STIX, text >= 10 pt
 
 
 def galaxy_image(ax):
-    """Colour cutout of NGC 628, 10 arcmin on a side, north up and east left, with a 2 arcmin scale bar."""
+    """Color cutout of NGC 628, 10 arcmin on a side, north up and east left, with a 2 arcmin scale bar."""
     image = (np.asarray(Image.open(io.BytesIO(base64.b64decode(D["image_png"])))) / 255) ** 0.7  # brightened for the inset
     start, end, row = 25, 25 + 2 / (1.2 / 60), len(image) - 35  # pixels; 1.2 arcsec per pixel
     inset = ax.inset_axes([0.5, 0.025, 0.47, 0.42])
