@@ -69,7 +69,7 @@ r"""
 
 The two runs share every model except the dust. The star formation history is delayed-$\tau$ with an age of 10 Gyr, no burst, and $\tau$ from 1 to 20 Gyr. The stellar populations are Bruzual and Charlot (2003) with a Chabrier initial mass function and solar metallicity. The nebular emission is the CIGALE default. The infrared emission is the Dale et al. (2014) dust templates, with $\alpha$ from 2.0 to 4.0. The redshift is zero.
 
-The Laplace dust model has six free parameters. Each grid spans the recommended range in `RECOMMENDED_RANGES`, except $m_0$, which stops at 2.5 where the range goes to 10. The two parameters that the paper fixes for one galaxy, `theta_bc_rel` and `s_old`, take the values of `FIDUCIAL`. The modified Calzetti form has four free parameters, and its UV bump is fixed at 217.5 nm with a width of 35 nm.
+The Laplace dust model has six free parameters. Each grid spans the recommended range in `RECOMMENDED_RANGES`, except $m_0$, which stops at 2.5 where the range goes to 10. `theta_bc_rel` and `s_old` are held at the values of `FIDUCIAL`. This fit also frees $f_C$ and $m_{\rm bc}$. For photometry the paper recommends holding them at the default values too (Section 6.1), because these data constrain them only weakly (section 7.7). The modified Calzetti form has four free parameters, and its UV bump is fixed at 217.5 nm with a width of 35 nm.
 
 CIGALE gives each value of a grid the same weight, so a grid is also a prior. The full grids have 816480 models for the Laplace dust model and 980000 for the modified Calzetti form. The reduced grids keep some values of the full grids, so each of their values is also in the full grid.
 """
@@ -356,7 +356,7 @@ The photometry constrains $m_0$, the diffuse dust at 1 Gyr, only from above. The
 
 This does not mean that no dust is measured. The total attenuation in the FUV is determined, $A_{\rm FUV}$ in the output above. In these fits the diffuse column is the part bounded from above. The birth-cloud column, $\log m_{\rm bc}$ (table in section 7.4), carries the attenuation of the youngest stars.
 
-The scattering index $\eta$ (ratio 0.91), the age slope (0.99), the width of the young columns (1.00) and the small-grain fraction $f_C$ (0.96) stay close to their priors. The birth-cloud column $m_{\rm bc}$ (0.81) is somewhat narrower. For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
+The scattering index $\eta$ (ratio 0.91), the age slope (0.99) and the width of the young columns (1.00) stay close to their priors. The small-grain fraction $f_C$ (0.96) and the birth-cloud column $m_{\rm bc}$ (0.81) are constrained only weakly, which is why the paper holds them at their defaults for photometry. For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
 """
 # %% [markdown]
 r"""
