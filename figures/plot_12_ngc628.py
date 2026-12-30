@@ -1,4 +1,4 @@
-"""Figure 09: CIGALE fits of NGC 628 with the Laplace dust model and with the modified Calzetti form. (a) Photometry of
+"""Figure 12: CIGALE fits of NGC 628 with the Laplace dust model and with the modified Calzetti form. (a) Photometry of
 22 bands (points), the best-fit SEDs without nebular emission (Laplace dust model solid, modified Calzetti dashed) and
 the residuals below them, with a color image of the galaxy in the corner. (b) The attenuation curves as A_lambda in
 magnitudes from 0.1 to 1 micron, with their 16-84% ranges as bands; a corner triangle of the posteriors of stellar mass,
@@ -14,7 +14,7 @@ from PIL import Image
 
 from common import FONT, PALETTE, load_data, panel_letter, save_fig_exact, style
 
-D = load_data("09_ngc628")
+D = load_data("12_ngc628")
 STYLE = {"laplace": (PALETTE["model"], "-", PALETTE["model_pale"]),
          "calzetti": (PALETTE["data2"], "--", PALETTE["data2"])}  # color, line style, band
 BAND_ALPHA = {"laplace": 0.9, "calzetti": 0.18}
@@ -149,4 +149,4 @@ def panel(i, j):
 
 
 corner(panel)
-save_fig_exact(fig, "09_ngc628")
+save_fig_exact(fig, "12_ngc628")

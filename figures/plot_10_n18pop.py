@@ -1,4 +1,4 @@
-"""Figure 11: attenuation curves normalized at 3000 A for the WD01 Milky Way grains of N18 (f_C = 1): the N18 median and its
+"""Figure 10: attenuation curves normalized at 3000 A for the WD01 Milky Way grains of N18 (f_C = 1): the N18 median and its
 +/-1 sigma band (gray), and 250 model galaxies with UniverseMachine star formation histories, colored by their A_V (plasma colormap: yellow for little dust), with the median of the model (dashed)."""
 import matplotlib
 import matplotlib.pyplot as plt
@@ -14,7 +14,7 @@ figstyle.use()
 plt.rcParams.update({"font.size": FONT["tick"], "axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"],
                      "ytick.labelsize": FONT["tick"], "legend.fontsize": FONT["legend"],
                      "lines.linewidth": 1.1, "axes.linewidth": 0.6, "hatch.linewidth": 0.4})
-G = load_data("11_n18pop")
+G = load_data("10_n18pop")
 lam = np.asarray(G["lam_um"])  # um
 xq = np.asarray(G["wavelength_um_inv"])  # 1/um
 N18_X0 = 1e4 / 3000.0  # 1/um: the normalization point
@@ -63,4 +63,4 @@ cb.set_ticks([0.03, 0.1, 0.3, 1, 3])
 cb.set_ticklabels(["0.03", "0.1", "0.3", "1", "3"])
 cb.minorticks_off()
 fig.tight_layout(pad=0.3)
-save_fig_exact(fig, "11_n18pop")
+save_fig_exact(fig, "10_n18pop")

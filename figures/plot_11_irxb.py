@@ -1,4 +1,4 @@
-"""Figure 12: the infrared excess IRX = L_IR / L_FUV against beta, the fitted model against data it did not use: (a) the z~0
+"""Figure 11: the infrared excess IRX = L_IR / L_FUV against beta, the fitted model against data it did not use: (a) the z~0
 starbursts of Takeuchi et al. (2012) and the model of the top-sSFR subset; (b) the z~1 stacks of Bourne et al. (2017) and the
 stacks of Heinis et al. (2013), and the model. Each model is a band between the two column assumptions (normal and uniform),
 darker where at least N_MIN model galaxies fall in the bin. Panel (a) shows the band at f_C = 0.5 and at f_C = 0."""
@@ -23,7 +23,7 @@ LEG = dict(loc="upper left", frameon=True, facecolor="white", edgecolor="none", 
 style()
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "font.size": FONT["tick"], "lines.linewidth": 1.0})
-d = load_data("12_irxb")
+d = load_data("11_irxb")
 
 
 def band(ax, x, y1, y2, n1, n2, sty, label, hatch=None):
@@ -92,4 +92,4 @@ for a, xl in ((a1, r"$\beta_\mathrm{GLX}$ (GALEX FUV$-$NUV)"), (a2, r"$\beta_\ma
 for a in (a1, a2):
     a.set_ylabel(r"IRX $= L_\mathrm{IR}/L_\mathrm{FUV}$")
 fig.tight_layout(pad=0.3, h_pad=0.5)
-save_fig_exact(fig, "12_irxb")
+save_fig_exact(fig, "11_irxb")

@@ -1,4 +1,4 @@
-"""Figure 10: the attenuation curves A_lambda / A_3000 of 250 UniverseMachine galaxies at fixed dust (f_C = 1), colored by their
+"""Figure 09: the attenuation curves A_lambda / A_3000 of 250 UniverseMachine galaxies at fixed dust (f_C = 1), colored by their
 sSFR (plasma colormap: yellow for low sSFR, dark purple for high), with three parametric star formation histories (delayed, constant and burst) in black."""
 import matplotlib.pyplot as plt
 import matplotlib.ticker as mt
@@ -11,7 +11,7 @@ from common import FONT, grid, load_data, save_fig_exact, style
 style(size=FONT["label"], lw=1.2, legend=FONT["legend"], legend_boost=0.0)  # every text at least 10 pt
 plt.rcParams.update({"axes.labelsize": FONT["label"], "xtick.labelsize": FONT["tick"], "ytick.labelsize": FONT["tick"],
                      "legend.fontsize": FONT["legend"], "axes.titlesize": FONT["title"]})
-s = load_data("10_sfh")
+s = load_data("09_sfh")
 lam = np.asarray(s["lam_um"])
 lim = (1e-12, 3e-10)  # the sSFR range of the color bar [yr^-1]
 fig, ax = plt.subplots(figsize=(3.35, 2.3))
@@ -39,4 +39,4 @@ cb.set_label(r"sSFR [yr$^{-1}$]")
 cb.set_ticks([1e-12, 1e-11, 1e-10])
 cb.minorticks_off()
 fig.tight_layout(pad=0.3)
-save_fig_exact(fig, "10_sfh")
+save_fig_exact(fig, "09_sfh")
