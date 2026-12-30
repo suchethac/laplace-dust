@@ -124,8 +124,8 @@ def corner(panel):
                 a.set_ylabel(AXES[i][2], fontsize=FONT["tick"], labelpad=1)
 
 
-fig = plt.figure(figsize=(7.1, 3.3), layout="constrained")
-top, bottom = fig.subfigures(1, 2, width_ratios=[1, 1.25])
+fig = plt.figure(figsize=(0.95 * 7.1, 3.3), layout="constrained")
+top, bottom = fig.subfigures(1, 2, width_ratios=[1.04, 0.96])
 sed_ax, res_ax = top.subplots(2, 1, sharex=True, gridspec_kw={"height_ratios": [2.6, 1]})
 curve_ax = bottom.subplots()
 sed_panel(sed_ax, res_ax)
@@ -134,8 +134,12 @@ panel_letter(sed_ax, "a")
 panel_letter(curve_ax, "b")
 fig.canvas.draw()
 fig.set_layout_engine("none")
+sed, res = sed_ax.get_position(), res_ax.get_position()
+low = res.y1 + 0.04 / fig.get_figheight()  # 0.04 in between the SED and the residuals
+sed_ax.set_position([sed.x0, low, sed.width, sed.y1 - low])
+res_ax.set_yticks([-0.5, 0, 0.5], ["\u22120.5", "0.0", ""])  # the top label would touch the SED panel
 box = curve_ax.get_window_extent()
-size = 0.6  # inches per corner panel
+size = 0.58  # inches per corner panel
 w, h = size * fig.dpi / box.width, size * fig.dpi / box.height  # in axes fractions of (b)
 dx, dy = 0.04 * fig.dpi / box.width, 0.04 * fig.dpi / box.height  # equal offsets from the frame, 0.04 in
 
