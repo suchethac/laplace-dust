@@ -10,6 +10,7 @@ from laplace_dust import FIDUCIAL, RECOMMENDED_RANGES, DustParams, absorption_op
 
 GRAINS = load_wd01("MW")
 CLIGHT = 2.998e18  # A/s
+_trapezoid = getattr(np, "trapezoid", None) or np.trapz  # numpy renamed trapz in version 2
 
 UNITS = {"m0": "V optical depth, diffuse dust at 1 Gyr", "beta_age": "age slope of the diffuse column",
          "theta_rel": "theta0 / m0", "m_bc": "V optical depth, birth clouds", "theta_bc_rel": "theta_bc / m_bc, birth-cloud width",
@@ -37,7 +38,7 @@ def opacity(wave, eta, f_C, table=effective_opacity):
 
 def luminosity(wave, spec):
     """Integral of L_nu over frequency."""
-    return -np.trapezoid(spec, CLIGHT / wave)
+    return -_trapezoid(spec, CLIGHT / wave)
 
 
 class LaplaceStepBasis(FastStepBasis):
