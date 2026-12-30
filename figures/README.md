@@ -8,8 +8,7 @@ E2, F1, F2 and H1 for the appendix figures). It reads one shipped file, `figures
 draws only what is in it, with the paper's style and colors (`style.py`, `palette.py`, `common.py`). Four figures also have a `prep_<ID>_<label>.py` that
 recomputes their data with this package and writes `output/data/<ID>_<label>.json`, so the shipped numbers can be checked.
 
-Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version the paper uses): all figures except Figure 09 are pixel-identical to their printed PDFs.
-Figure 09 shows the same data; its layout differs by a few pixels, because the printed one was drawn with matplotlib 3.11.1.
+Checked at 100 dpi against the printed PDFs with matplotlib 3.10.9 (the version the paper uses): all 18 figures are pixel-identical to their printed PDFs.
 
 | Figure | What it shows | Recomputed here | Inputs beyond this package |
 |---|---|---|---|
