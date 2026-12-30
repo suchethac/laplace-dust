@@ -17,7 +17,8 @@ from common import FONT, PALETTE, load_data, panel_letter, save_fig_exact, style
 D = load_data("09_ngc628")
 STYLE = {"laplace": (PALETTE["model"], "-", PALETTE["model_pale"]),
          "calzetti": (PALETTE["data2"], "--", PALETTE["data2"])}  # color, line style, band
-BAND_ALPHA = {"laplace": 0.7, "calzetti": 0.28}
+BAND_ALPHA = {"laplace": 0.9, "calzetti": 0.18}
+LW = {"sed": {"laplace": 1.1, "calzetti": 0.7}, "curve": {"laplace": 1.6, "calzetti": 1.2}, "corner": {"laplace": 1.1, "calzetti": 0.9}}
 DASH = (0, (3, 1.5))  # dashes of the corner panels, short enough for their size
 LEGEND = {"laplace": "Laplace dust model", "calzetti": "modified Calzetti"}
 # two ticks per corner axis, and labels without units (the caption states them)
@@ -47,10 +48,10 @@ def sed_panel(sed_ax, res_ax):
     for name in LEGEND:
         color, ls, _ = STYLE[name]
         sed_ax.plot(D["sed"][name]["wavelength_nm"] / 1e3, D["sed"][name]["Fnu"], color=color, ls=ls,
-                    lw=0.8 if name == "laplace" else 0.9, label=LEGEND[name])
+                    lw=LW["sed"][name], label=LEGEND[name])
         model = D["model"][name]
         res_ax.errorbar(um * offsets[name], (flux - model) / flux, error / flux, fmt="o" if name == "laplace" else "s",
-                        color=color, mfc=color if name == "laplace" else "w", ms=2.8, lw=0.6,
+                        color=color, mfc=color if name == "laplace" else "w", ms=3.4 if name == "laplace" else 2.8, lw=0.6,
                         mew=1.0 if name == "laplace" else 1.3)
     sed_ax.errorbar(um, flux, error, fmt="o", color=PALETTE["data"], ls="none", ms=2.8, elinewidth=0.8, zorder=5, label="NGC 628")
     sed_ax.set(xscale="log", yscale="log", xlim=(0.0912, 700), ylim=(10, 3e6), ylabel=r"$S_\nu$ [mJy]")
@@ -67,7 +68,7 @@ def curve_panel(curve_ax):
     for name in LEGEND:
         color, ls, band = STYLE[name]
         curve_ax.fill_between(C["wavelength_um"], C[name]["p16"], C[name]["p84"], color=band, alpha=BAND_ALPHA[name], lw=0)
-        curve_ax.plot(C["wavelength_um"], C[name]["p50"], color=color, ls=ls, lw=1.2 if name == "laplace" else 1.6)
+        curve_ax.plot(C["wavelength_um"], C[name]["p50"], color=color, ls=ls, lw=LW["curve"][name])
     curve_ax.set(xscale="log", xlim=(0.1, 1), xlabel=r"wavelength [$\mu$m]", ylabel=r"$A_\lambda$ [mag]", ylim=(0, 5.0))
     curve_ax.set_xticks([0.1, 0.2, 0.3, 0.5, 1], ["0.1", "0.2", "0.3", "0.5", "1"])
     curve_ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
@@ -89,12 +90,13 @@ def corner(panel):
             a = panel(i, j)
             a.grid(False)
             for name in LEGEND:
-                color, ls, band = STYLE[name]
-                ls, lw = (DASH, 1.3) if ls == "--" else (ls, 0.9)
+                color, ls, _ = STYLE[name]
+                ls, lw = DASH if ls == "--" else ls, LW["corner"][name]
+                order = 3 if name == "laplace" else 2
                 if i == j:
                     hist = D["corner"]["hist1"][name][i]
                     edges = np.linspace(*lim[i], BINS + 1)
-                    a.plot((edges[:-1] + edges[1:]) / 2, hist / hist.max(), color=color, ls=ls, lw=lw)
+                    a.plot((edges[:-1] + edges[1:]) / 2, hist / hist.max(), color=color, ls=ls, lw=lw, zorder=order)
                     continue
                 hist = D["corner"]["hist2"][name][f"{j}{i}"]  # keys: column, then row
                 ranked = np.sort(hist.ravel())[::-1]
@@ -102,10 +104,10 @@ def corner(panel):
                 ex, ey = np.linspace(*lim[j], BINS + 1), np.linspace(*lim[i], BINS + 1)
                 x, y = (ex[:-1] + ex[1:]) / 2, (ey[:-1] + ey[1:]) / 2
                 if name == "laplace":
-                    a.contourf(x, y, largest_region(hist, l68), levels=[l68, hist.max()], colors=[band])
+                    a.contourf(x, y, largest_region(hist, l68), levels=[l68, hist.max()], colors=[color], alpha=0.35)
                 for level in (l95, l68):
                     a.contour(x, y, largest_region(hist, level), levels=[level], colors=color, linestyles=[ls],
-                              linewidths=1.3 if name == "calzetti" else 0.8)
+                              linewidths=lw, zorder=order)
             a.set_xlim(lim[j])
             a.set_ylim((0, 1.12) if i == j else lim[i])
             a.minorticks_off()
