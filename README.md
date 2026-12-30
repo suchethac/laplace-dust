@@ -17,7 +17,7 @@ There are two ways to use it:
 - **The Laplace dust model**, the paper's fiducial choice for fitting SEDs, in **CIGALE**, **BAGPIPES** and **Prospector**
   ([how to](#use-it-in-cigale-bagpipes-or-prospector)) or in [your own code](#use-it-in-your-own-code).
 
-This is the companion code of the paper "A Laplace-Transform Formulation of Galaxy Dust Attenuation" (S. Cooray, ApJ, in review).
+This is the companion code of the paper "A Laplace-Transform Formulation of Galaxy Dust Attenuation" (S. Cooray, submitted to ApJ).
 To see what each parameter does without installing anything, open the [interactive explorer](https://suchethacooray.com/laplace-dust-explorer/).
 
 ## Install
