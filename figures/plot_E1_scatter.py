@@ -4,7 +4,7 @@ import os
 import matplotlib.pyplot as plt
 from common import CAT, FONT, PALETTE, load_data, panel_letter, save_fig_exact, style
 style(legend=FONT["legend"], lw=1.4)
-d = load_data("D1_scatter"); x = d["inv_lam"]
+d = load_data("E1_scatter"); x = d["inv_lam"]
 for r in d["runs"]: r["label"] = r["label"].replace(r"\tau_V", r"\tau_0")   # the text's symbol
 # Order: black, dark blue, mid blue, then greys (dark, mid, light)
 COLOURS = [CAT[0], CAT[1], PALETTE["data_single"], "#7a1a1a", "#7a8291", "#9a9ea8"]
@@ -34,5 +34,5 @@ else:
 ax[1].set_xlabel(r"$\cos i$ (0 = edge-on)"); ax[1].set_ylabel(r"best scattering index $\eta^*$"); ax[1].set_ylim(-0.05, 1.6 if WIDE else 1.45)
 for a, t in zip(ax, ("a", "b")): panel_letter(a, t)
 fig.tight_layout(pad=0.3, h_pad=0.4, rect=(0, 0, 1, 1) if WIDE else (0, 0, 1, 1 - KEY_H / 4.2))
-save_fig_exact(fig, "D1_scatter")
+save_fig_exact(fig, "E1_scatter")
 

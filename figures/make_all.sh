@@ -1,10 +1,10 @@
 #!/bin/sh
 # Recompute the figure data that need only this package (Figures 01, 02, D1 and E1; about a minute, mostly the Monte Carlo
-# of Figure D1) into figures/output/data/, then draw the 17 figures of the paper (17 PDFs) from the shipped data into
+# of Figure E1) into figures/output/data/, then draw the 18 figures of the paper (18 PDFs) from the shipped data into
 # figures/output/.  Run from anywhere.
 set -e
 cd "$(dirname "$0")"
-for p in prep_01_galaxy_age prep_02_laplace prep_D1_scatter prep_E1_grains; do
+for p in prep_01_galaxy_age prep_02_laplace prep_E1_scatter prep_D1_grains; do
   echo "== $p"; python3 "$p.py"
 done
 for p in plot_*.py; do
