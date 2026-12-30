@@ -2,7 +2,7 @@
 r"""
 # 7. NGC 628 in CIGALE: the Laplace dust model and the modified Calzetti form
 
-This notebook fits the integrated SED of the nearby spiral NGC 628 with [CIGALE](https://cigale.lam.fr) 2025.1 (Boquien et al. 2019), twice. One run uses the Laplace dust model (`dustatt_laplace`) and the other the modified Calzetti form (`dustatt_modified_starburst`, Noll et al. 2009). The two runs differ only in the dust module. The paper (Cooray, in review, Section 6.2) presents this fit, and its Figure 9 shows it.
+This notebook fits the integrated SED of the nearby spiral NGC 628 with [CIGALE](https://cigale.lam.fr) 2025.1 (Boquien et al. 2019), twice. One run uses the Laplace dust model (`dustatt_laplace`) and the other the modified Calzetti form (`dustatt_modified_starburst`, Noll et al. 2009). The two runs differ only in the dust module. The paper (Cooray, in review) presents this fit, and its NGC 628 figure shows it.
 
 You need CIGALE 2025.1 with the Laplace dust module installed (section 4.1 of notebook 4) and `pip install laplace-dust` in the same environment. The first code cell stops with a message if either is missing.
 
@@ -69,7 +69,7 @@ r"""
 
 The two runs share every model except the dust. The star formation history is delayed-$\tau$ with an age of 10 Gyr, no burst, and $\tau$ from 1 to 20 Gyr. The stellar populations are Bruzual and Charlot (2003) with a Chabrier initial mass function and solar metallicity. The nebular emission is the CIGALE default. The infrared emission is the Dale et al. (2014) dust templates, with $\alpha$ from 2.0 to 4.0. The redshift is zero.
 
-The Laplace dust model has six free parameters. Each grid spans the recommended range in `RECOMMENDED_RANGES`, except $m_0$, which stops at 2.5 where the range goes to 10. `theta_bc_rel` and `s_old` are held at the values of `FIDUCIAL`. This fit also frees $f_C$ and $m_{\rm bc}$. For photometry the paper recommends holding them at the default values too (Section 6.1), because these data constrain them only weakly (section 7.7). The modified Calzetti form has four free parameters, and its UV bump is fixed at 217.5 nm with a width of 35 nm.
+The Laplace dust model has six free parameters. Each grid spans the recommended range in `RECOMMENDED_RANGES`, except $m_0$, which stops at 2.5 where the range goes to 10. `theta_bc_rel` and `s_old` are held at the values of `FIDUCIAL`. This fit also frees $f_C$ and $m_{\rm bc}$. For photometry the paper recommends holding them at the default values too (the paper's recommendation for photometry), because these data constrain them only weakly (section 7.7). The modified Calzetti form has four free parameters, and its UV bump is fixed at 217.5 nm with a width of 35 nm.
 
 CIGALE gives each value of a grid the same weight, so a grid is also a prior. The full grids have 816480 models for the Laplace dust model and 980000 for the modified Calzetti form. The reduced grids keep some values of the full grids, so each of their values is also in the full grid.
 """
@@ -213,7 +213,7 @@ The reduced grids give the same picture for the Laplace dust model. The ratios o
 r"""
 ## 7.5 The best fits
 
-The figure shows the best-fit SED of each full-grid fit against the photometry. The best-fit SEDs are shown without nebular emission, so they contain the attenuated stellar light and the dust emission. The residuals use the model fluxes of the fits, which include the nebular emission, as fitted. The residuals are the data minus the model, in units of the uncertainty of each band; a positive residual means that the data lie above the model. Section 6.2 and Figure 9 of the paper show the same fits.
+The figure shows the best-fit SED of each full-grid fit against the photometry. The best-fit SEDs are shown without nebular emission, so they contain the attenuated stellar light and the dust emission. The residuals use the model fluxes of the fits, which include the nebular emission, as fitted. The residuals are the data minus the model, in units of the uncertainty of each band; a positive residual means that the data lie above the model. The NGC 628 example and figure of the paper show the same fits.
 """
 # %%
 sed = Table.read(DATA / "ngc628_full_grid_sed.ecsv")
@@ -356,7 +356,7 @@ The photometry constrains $m_0$, the diffuse dust at 1 Gyr, only from above. The
 
 This does not mean that no dust is measured. The total attenuation in the FUV is determined, $A_{\rm FUV}$ in the output above. In these fits the diffuse column is the part bounded from above. The birth-cloud column, $\log m_{\rm bc}$ (table in section 7.4), carries the attenuation of the youngest stars.
 
-The scattering index $\eta$ (ratio 0.91), the age slope (0.99) and the width of the young columns (1.00) stay close to their priors. The small-grain fraction $f_C$ (0.96) and the birth-cloud column $m_{\rm bc}$ (0.81) are constrained only weakly here, in line with the paper's recommendation to hold them at their default values for photometry (Section 6.1). For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
+The scattering index $\eta$ (ratio 0.91), the age slope (0.99) and the width of the young columns (1.00) stay close to their priors. The small-grain fraction $f_C$ (0.96) and the birth-cloud column $m_{\rm bc}$ (0.81) are constrained only weakly here, in line with the paper's recommendation to hold them at their default values for photometry. For the modified Calzetti form, the photometry narrows `E_BV_lines`, the extinction of the nebular lines (ratio 0.25), and the power-law slope (ratio 0.42). Both posteriors lie inside their grids, with the percentiles printed above. `E_BV_factor` (1.00) and the bump amplitude (0.96) are not narrowed.
 """
 # %% [markdown]
 r"""
