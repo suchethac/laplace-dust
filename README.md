@@ -171,7 +171,6 @@ shown below. They need version 0.1.2 or later of the package.
      eta = 0.2, 0.6, 1.0, 1.4
      beta_age = 0.05, 0.15, 0.25
      theta_rel = 0.8, 1.8, 4.0
-     f_C = 0.2, 0.5, 0.8
    ```
 
    Give the star formation history a grid of values too, because `genconf` writes a single value for its parameters.
@@ -209,8 +208,7 @@ dust = {"type": "Laplace",
         "m0": (0.01, 10.0), "m0_prior": "log_10",
         "eta": (0.0, 1.6),
         "beta_age": (0.0, 0.3),
-        "theta_rel": (0.6, 5.5), "theta_rel_prior": "log_10",
-        "f_C": (0.0, 1.0)}
+        "theta_rel": (0.6, 5.5), "theta_rel_prior": "log_10"}
 ```
 
 A nebular escape fraction above zero (`fesc`) is not supported.
@@ -233,6 +231,8 @@ model_params.update(TemplateLibrary["nebular"])
 model_params.update(TemplateLibrary["dust_emission"])
 del model_params["dust2"]
 model_params.update(laplace_model_params())                       # dust parameters with broad priors; s_old is held fixed
+for name in ("m_bc", "theta_bc_rel", "f_C"):                      # held at the defaults for photometry
+    model_params[name]["isfree"] = False
 
 model = SpecModel(model_params)
 sps = LaplaceStepBasis(zcontinuous=1)
@@ -250,18 +250,25 @@ The paper gives a default value and a range for each parameter. Use flat priors 
 | `eta` | 0.6 | 0 to 1.6 | narrower if you know the inclination, see below |
 | `beta_age` | 0.05 | 0 to 0.3 | |
 | `theta_rel` | 1.25 | 0.6 to 5.5, in the logarithm | |
-| `f_C` | 0.5 | 0 to 1 | |
+| `f_C` | 0.5 | 0 to 1 | hold at the default for photometry |
 | `m_bc` | 5.3 | 0.4 to 14, in the logarithm | can be held at the default without Balmer lines |
 | `theta_bc_rel` | 0.75 | 0.3 to 1.9, in the logarithm | can be held at the default without Balmer lines |
 | `s_old` | 0.05 | 0 to 1.8 | hold at the default unless you study old stars; the other defaults go with 0.05 |
 
 In Python these are `FIDUCIAL` and `RECOMMENDED_RANGES`.
 
-- **Sample `eta`, `beta_age`, `theta_rel` and `f_C` even if your data do not constrain them.** Holding them fixed can bias the star formation rate or make its
-  error too small. In CIGALE fits to mock galaxies whose dust varied widely, the star formation rate was too low by 0.17 dex on average with only `m0` and
-  `eta` free, and by 0.02 dex with all but `s_old` and the two birth-cloud parameters free.
-- **Freeing only `m0` is the fastest option**, but the star formation rate and its error are then unreliable for galaxies whose dust differs from the defaults.
+- **Photometry: free `m0`, `beta_age`, `theta_rel` and `eta`**, and hold the others at their defaults. Free these four even if your data do not constrain them,
+  because holding them can bias the star formation rate or make its error too small.
+- **Faster: free `m0`, `beta_age` and `theta_rel`.** With ultraviolet data the star formation rate is then right on average, but with far-infrared data its scatter is about
+  twice its error. Freeing `eta` corrects the error.
+- **Free the two birth-cloud parameters** if you have Balmer lines, and **`f_C`** if you have a spectrum that constrains the 2175 A bump.
+- **Do not free only `m0`** if you have ultraviolet data: the star formation rate is then too low by 0.20 dex on average with far-infrared data, and by 0.40 dex without.
+- **Without ultraviolet data**, the far-infrared sets the star formation rate, and the choice of free dust parameters matters little. With optical and near-infrared data only,
+  the star formation rate is weakly constrained and 0.11 to 0.23 dex too low on average for every choice.
 - **Do not read the median of an unconstrained parameter as a measurement.** It depends on the prior.
+
+These numbers come from CIGALE fits to 150 mock galaxies whose dust varied widely (Table G1 of the paper). The fits used the same dust model, form of the star formation history and
+infrared template as the mock galaxies, with the age and metallicity at their true values.
 
 ## Use it in your own code
 
