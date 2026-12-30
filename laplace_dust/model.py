@@ -102,9 +102,9 @@ class DustParams:
 
 
 FIDUCIAL = DustParams()  # the default values
-# The paper's comparison fit to galaxy populations, with f_C free at each epoch and a flat prior on beta_age; FIDUCIAL in versions before 0.1.2.
+# FIDUCIAL in versions 0.1.0 and 0.1.1, from an earlier calibration that the paper does not use; kept to reproduce results of those versions.
 JOINT_FIT = DustParams(m0=0.50, beta_age=0.13, theta_rel=1.7, m_bc=2.7, theta_bc_rel=0.70, f_C=0.037, eta=0.50)
-FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in that fit
+FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same for z ~ 1, as in those versions
 
 # The paper's fit to galaxy populations, for reproducing its figures; not a prior for single galaxies.
 POSTERIOR = {  # name -> (median, 16%, 84%), unrounded, of the calibration of the fiducial model; f_C is fixed at 0.5 and s_old at 0.05 in it

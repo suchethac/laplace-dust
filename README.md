@@ -358,10 +358,10 @@ These are the values of `FIDUCIAL`. When the inclination $i$ of a galaxy is know
 $-0.50/+0.69$ about the line (`scattering_index`).
 
 `PRIOR_SUPPORT` and `POSTERIOR` have the priors and the result of the paper's calibration of the fiducial model (a fit to galaxy populations), and `load_posterior()` gives 2000 of its draws. The calibration
-holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. `JOINT_FIT`, and `FIDUCIAL_Z1` for z ~ 1, are the values of the paper's comparison fit with
-`f_C` free. Use all of these to reproduce the paper, not as priors for one galaxy.
+holds `f_C` at 0.5 and has a prior on `beta_age` from the TNG50 images. Use them to reproduce the paper, not as priors for one galaxy.
 
-**Changed in version 0.1.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. In versions 0.1.0 and 0.1.1 they were those of `JOINT_FIT`.
+**Changed in version 0.1.2:** `FIDUCIAL` and the defaults of `DustParams` have the values above. Versions 0.1.0 and 0.1.1 had the values of an earlier calibration, which the paper
+does not use. To reproduce results of those versions, use `JOINT_FIT`, or `FIDUCIAL_Z1` for z ~ 1.
 
 ## What is in the repository
 
