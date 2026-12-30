@@ -1,0 +1,264 @@
+# SFR, stellar mass, and A_V recovered by CIGALE fits with the Laplace dust model, for all 64 combinations of free dust parameters with m0 free (full version of Table G1).
+# Mocks: 150 galaxies with two noise realizations each, made with the same dust model, SFH form, and infrared template as the fits; SFH age and metallicity fixed at their true values.
+# free: the free dust parameters. The others are fixed at beta_age = 0.05, theta0/m0 = 1.25, m_bc = 5.3, theta_bc/m_bc = 0.75, f_C = 0.5, eta = 0.6. m0 is always free.
+# Names in free: theta_rel = theta0/m0 and theta_bc_rel = theta_bc/m_bc. n_free counts m0.
+# band_set: UV = GALEX FUV and NUV; optical = SDSS ugriz; all sets include 2MASS JHKs; far-infrared = Herschel 100, 160, 250, and 350 micron.
+# Offsets are fitted minus true, averaged over the 300 fits. sfr_scatter is the standard deviation of fitted minus true, sfr_error the mean error of the fits.
+# Units: dex for sfr_offset, sfr_scatter, sfr_error, and mstar_offset; mag for a_v_offset; sfr_within_1sigma is the fraction of the fits with the true SFR within the error.
+band_set,n_free,free,sfr_offset,sfr_scatter,sfr_error,sfr_within_1sigma,a_v_offset,mstar_offset
+UV to far-infrared,1,m0,-0.2044,0.3333,0.0388,0.3000,0.0495,0.0804
+UV to far-infrared,2,m0 eta,-0.1655,0.2908,0.0384,0.2433,-0.0793,0.0407
+UV to far-infrared,2,m0 f_C,-0.2151,0.3351,0.0413,0.2833,0.0723,0.0935
+UV to far-infrared,3,m0 f_C eta,-0.1801,0.2905,0.0398,0.2133,-0.0549,0.0564
+UV to far-infrared,2,m0 theta_bc_rel,-0.1852,0.3273,0.0374,0.3500,0.0348,0.0701
+UV to far-infrared,3,m0 theta_bc_rel eta,-0.1472,0.2666,0.0420,0.2633,-0.0756,0.0351
+UV to far-infrared,3,m0 theta_bc_rel f_C,-0.1931,0.3260,0.0381,0.3333,0.0617,0.0830
+UV to far-infrared,4,m0 theta_bc_rel f_C eta,-0.1686,0.2868,0.0424,0.2533,-0.0573,0.0515
+UV to far-infrared,2,m0 m_bc,-0.2009,0.3303,0.0385,0.3067,0.0609,0.0843
+UV to far-infrared,3,m0 m_bc eta,-0.1734,0.2901,0.0406,0.2400,-0.0726,0.0471
+UV to far-infrared,3,m0 m_bc f_C,-0.2112,0.3312,0.0417,0.3033,0.0839,0.0971
+UV to far-infrared,4,m0 m_bc f_C eta,-0.1886,0.2932,0.0432,0.2133,-0.0498,0.0624
+UV to far-infrared,3,m0 m_bc theta_bc_rel,-0.1823,0.3229,0.0388,0.3533,0.0463,0.0741
+UV to far-infrared,4,m0 m_bc theta_bc_rel eta,-0.1548,0.2672,0.0457,0.2700,-0.0694,0.0410
+UV to far-infrared,4,m0 m_bc theta_bc_rel f_C,-0.1908,0.3221,0.0390,0.3467,0.0713,0.0867
+UV to far-infrared,5,m0 m_bc theta_bc_rel f_C eta,-0.1750,0.2862,0.0448,0.2467,-0.0507,0.0568
+UV to far-infrared,2,m0 theta_rel,-0.1176,0.2668,0.0377,0.4000,0.0729,0.0589
+UV to far-infrared,3,m0 theta_rel eta,-0.0833,0.1281,0.0532,0.4267,-0.0446,0.0237
+UV to far-infrared,3,m0 theta_rel f_C,-0.1283,0.2713,0.0412,0.3933,0.0960,0.0717
+UV to far-infrared,4,m0 theta_rel f_C eta,-0.1054,0.1569,0.0566,0.3967,-0.0278,0.0393
+UV to far-infrared,3,m0 theta_rel theta_bc_rel,-0.1068,0.2580,0.0393,0.3967,0.0598,0.0513
+UV to far-infrared,4,m0 theta_rel theta_bc_rel eta,-0.0749,0.1208,0.0533,0.4367,-0.0467,0.0188
+UV to far-infrared,4,m0 theta_rel theta_bc_rel f_C,-0.1157,0.2619,0.0393,0.3933,0.0817,0.0633
+UV to far-infrared,5,m0 theta_rel theta_bc_rel f_C eta,-0.0999,0.1539,0.0587,0.4100,-0.0313,0.0355
+UV to far-infrared,3,m0 theta_rel m_bc,-0.1167,0.2655,0.0390,0.3900,0.0805,0.0615
+UV to far-infrared,4,m0 theta_rel m_bc eta,-0.0916,0.1319,0.0569,0.4367,-0.0428,0.0276
+UV to far-infrared,4,m0 theta_rel m_bc f_C,-0.1273,0.2681,0.0420,0.3800,0.1019,0.0741
+UV to far-infrared,5,m0 theta_rel m_bc f_C eta,-0.1107,0.1565,0.0596,0.4000,-0.0249,0.0428
+UV to far-infrared,4,m0 theta_rel m_bc theta_bc_rel,-0.1050,0.2506,0.0405,0.3933,0.0682,0.0539
+UV to far-infrared,5,m0 theta_rel m_bc theta_bc_rel eta,-0.0819,0.1216,0.0569,0.4567,-0.0434,0.0232
+UV to far-infrared,5,m0 theta_rel m_bc theta_bc_rel f_C,-0.1155,0.2607,0.0403,0.3967,0.0873,0.0656
+UV to far-infrared,6,m0 theta_rel m_bc theta_bc_rel f_C eta,-0.1051,0.1548,0.0606,0.4067,-0.0275,0.0391
+UV to far-infrared,2,m0 beta_age,-0.0066,0.0928,0.0385,0.5233,-0.0159,-0.0129
+UV to far-infrared,3,m0 beta_age eta,-0.0128,0.0725,0.0497,0.5767,-0.0604,-0.0217
+UV to far-infrared,3,m0 beta_age f_C,-0.0150,0.1144,0.0388,0.5200,0.0063,0.0005
+UV to far-infrared,4,m0 beta_age f_C eta,-0.0183,0.0746,0.0547,0.6000,-0.0321,-0.0079
+UV to far-infrared,3,m0 beta_age theta_bc_rel,-0.0058,0.0912,0.0384,0.5200,-0.0152,-0.0129
+UV to far-infrared,4,m0 beta_age theta_bc_rel eta,-0.0114,0.0718,0.0496,0.5833,-0.0592,-0.0222
+UV to far-infrared,4,m0 beta_age theta_bc_rel f_C,-0.0143,0.1138,0.0390,0.5167,0.0063,0.0004
+UV to far-infrared,5,m0 beta_age theta_bc_rel f_C eta,-0.0172,0.0740,0.0545,0.6033,-0.0317,-0.0086
+UV to far-infrared,3,m0 beta_age m_bc,-0.0060,0.0939,0.0390,0.5267,-0.0014,-0.0085
+UV to far-infrared,4,m0 beta_age m_bc eta,-0.0148,0.0723,0.0523,0.5967,-0.0523,-0.0184
+UV to far-infrared,4,m0 beta_age m_bc f_C,-0.0149,0.1143,0.0394,0.5267,0.0198,0.0048
+UV to far-infrared,5,m0 beta_age m_bc f_C eta,-0.0186,0.0739,0.0570,0.6233,-0.0239,-0.0057
+UV to far-infrared,4,m0 beta_age m_bc theta_bc_rel,-0.0052,0.0920,0.0389,0.5167,-0.0016,-0.0089
+UV to far-infrared,5,m0 beta_age m_bc theta_bc_rel eta,-0.0135,0.0716,0.0522,0.6033,-0.0519,-0.0192
+UV to far-infrared,5,m0 beta_age m_bc theta_bc_rel f_C,-0.0143,0.1138,0.0396,0.5300,0.0186,0.0043
+UV to far-infrared,6,m0 beta_age m_bc theta_bc_rel f_C eta,-0.0176,0.0737,0.0568,0.6267,-0.0239,-0.0064
+UV to far-infrared,3,m0 beta_age theta_rel,0.0140,0.0779,0.0388,0.4833,-0.0038,-0.0177
+UV to far-infrared,4,m0 beta_age theta_rel eta,-0.0150,0.0579,0.0563,0.7067,-0.0562,-0.0173
+UV to far-infrared,4,m0 beta_age theta_rel f_C,0.0066,0.0744,0.0401,0.5033,0.0196,-0.0051
+UV to far-infrared,5,m0 beta_age theta_rel f_C eta,-0.0233,0.0595,0.0645,0.7500,-0.0290,-0.0029
+UV to far-infrared,4,m0 beta_age theta_rel theta_bc_rel,0.0141,0.0774,0.0389,0.4800,-0.0038,-0.0178
+UV to far-infrared,5,m0 beta_age theta_rel theta_bc_rel eta,-0.0140,0.0575,0.0563,0.7133,-0.0562,-0.0179
+UV to far-infrared,5,m0 beta_age theta_rel theta_bc_rel f_C,0.0065,0.0741,0.0402,0.5033,0.0190,-0.0051
+UV to far-infrared,6,m0 beta_age theta_rel theta_bc_rel f_C eta,-0.0227,0.0590,0.0645,0.7633,-0.0296,-0.0035
+UV to far-infrared,4,m0 beta_age theta_rel m_bc,0.0145,0.0781,0.0397,0.4933,0.0043,-0.0160
+UV to far-infrared,5,m0 beta_age theta_rel m_bc eta,-0.0173,0.0574,0.0592,0.7300,-0.0530,-0.0158
+UV to far-infrared,5,m0 beta_age theta_rel m_bc f_C,0.0065,0.0745,0.0411,0.5033,0.0261,-0.0035
+UV to far-infrared,6,m0 beta_age theta_rel m_bc f_C eta,-0.0246,0.0585,0.0676,0.8033,-0.0254,-0.0017
+UV to far-infrared,5,m0 beta_age theta_rel m_bc theta_bc_rel,0.0145,0.0779,0.0396,0.4900,0.0034,-0.0163
+UV to far-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel eta,-0.0164,0.0570,0.0592,0.7400,-0.0529,-0.0163
+UV to far-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel f_C,0.0066,0.0745,0.0410,0.5067,0.0253,-0.0037
+UV to far-infrared,7,m0 beta_age theta_rel m_bc theta_bc_rel f_C eta,-0.0239,0.0584,0.0673,0.8000,-0.0256,-0.0022
+UV to near-infrared,1,m0,-0.4021,0.4786,0.0867,0.2433,-0.2488,0.0595
+UV to near-infrared,2,m0 eta,-0.2571,0.4633,0.1214,0.5367,-0.1671,0.0308
+UV to near-infrared,2,m0 f_C,-0.4130,0.4737,0.0858,0.2400,-0.2305,0.0711
+UV to near-infrared,3,m0 f_C eta,-0.2891,0.4323,0.1289,0.5167,-0.1711,0.0493
+UV to near-infrared,2,m0 theta_bc_rel,-0.3737,0.4758,0.0928,0.2900,-0.2400,0.0532
+UV to near-infrared,3,m0 theta_bc_rel eta,-0.2418,0.4533,0.1306,0.5600,-0.1594,0.0273
+UV to near-infrared,3,m0 theta_bc_rel f_C,-0.3857,0.4675,0.0927,0.2733,-0.2232,0.0654
+UV to near-infrared,4,m0 theta_bc_rel f_C eta,-0.2728,0.4204,0.1334,0.5267,-0.1640,0.0458
+UV to near-infrared,2,m0 m_bc,-0.4196,0.4792,0.0994,0.2600,-0.2485,0.0670
+UV to near-infrared,3,m0 m_bc eta,-0.2713,0.4596,0.1285,0.5633,-0.1665,0.0382
+UV to near-infrared,3,m0 m_bc f_C,-0.4338,0.4704,0.1003,0.2667,-0.2352,0.0786
+UV to near-infrared,4,m0 m_bc f_C eta,-0.3094,0.4298,0.1387,0.5267,-0.1761,0.0569
+UV to near-infrared,3,m0 m_bc theta_bc_rel,-0.3900,0.4718,0.1022,0.3033,-0.2403,0.0606
+UV to near-infrared,4,m0 m_bc theta_bc_rel eta,-0.2581,0.4522,0.1358,0.5800,-0.1616,0.0344
+UV to near-infrared,4,m0 m_bc theta_bc_rel f_C,-0.4052,0.4619,0.1029,0.2767,-0.2276,0.0728
+UV to near-infrared,5,m0 m_bc theta_bc_rel f_C eta,-0.2940,0.4174,0.1427,0.5433,-0.1708,0.0531
+UV to near-infrared,2,m0 theta_rel,-0.3264,0.4590,0.1271,0.4867,-0.1708,0.0591
+UV to near-infrared,3,m0 theta_rel eta,-0.1250,0.3180,0.1809,0.7233,-0.0619,0.0256
+UV to near-infrared,3,m0 theta_rel f_C,-0.3555,0.4476,0.1265,0.4300,-0.1755,0.0728
+UV to near-infrared,4,m0 theta_rel f_C eta,-0.2116,0.3303,0.1816,0.5833,-0.1131,0.0484
+UV to near-infrared,3,m0 theta_rel theta_bc_rel,-0.3080,0.4590,0.1303,0.5200,-0.1681,0.0522
+UV to near-infrared,4,m0 theta_rel theta_bc_rel eta,-0.1073,0.3033,0.1811,0.7200,-0.0524,0.0221
+UV to near-infrared,4,m0 theta_rel theta_bc_rel f_C,-0.3366,0.4458,0.1302,0.4500,-0.1732,0.0661
+UV to near-infrared,5,m0 theta_rel theta_bc_rel f_C eta,-0.1963,0.3190,0.1853,0.6267,-0.1060,0.0451
+UV to near-infrared,3,m0 theta_rel m_bc,-0.3425,0.4559,0.1369,0.5100,-0.1786,0.0629
+UV to near-infrared,4,m0 theta_rel m_bc eta,-0.1454,0.3211,0.1884,0.7367,-0.0731,0.0307
+UV to near-infrared,4,m0 theta_rel m_bc f_C,-0.3765,0.4431,0.1359,0.4300,-0.1887,0.0772
+UV to near-infrared,5,m0 theta_rel m_bc f_C eta,-0.2353,0.3315,0.1904,0.5733,-0.1276,0.0536
+UV to near-infrared,4,m0 theta_rel m_bc theta_bc_rel,-0.3247,0.4548,0.1391,0.5367,-0.1761,0.0567
+UV to near-infrared,5,m0 theta_rel m_bc theta_bc_rel eta,-0.1281,0.3054,0.1890,0.7467,-0.0641,0.0274
+UV to near-infrared,5,m0 theta_rel m_bc theta_bc_rel f_C,-0.3586,0.4414,0.1393,0.4533,-0.1860,0.0712
+UV to near-infrared,6,m0 theta_rel m_bc theta_bc_rel f_C eta,-0.2222,0.3222,0.1941,0.6133,-0.1218,0.0506
+UV to near-infrared,2,m0 beta_age,-0.0716,0.3073,0.1591,0.6900,-0.0772,-0.0101
+UV to near-infrared,3,m0 beta_age eta,0.0217,0.1994,0.1646,0.8000,-0.0134,-0.0248
+UV to near-infrared,3,m0 beta_age f_C,-0.0997,0.2875,0.1725,0.6900,-0.0770,0.0067
+UV to near-infrared,4,m0 beta_age f_C eta,-0.0382,0.1748,0.1898,0.8167,-0.0412,-0.0023
+UV to near-infrared,3,m0 beta_age theta_bc_rel,-0.0673,0.3052,0.1592,0.6933,-0.0724,-0.0103
+UV to near-infrared,4,m0 beta_age theta_bc_rel eta,0.0235,0.1990,0.1639,0.7933,-0.0121,-0.0254
+UV to near-infrared,4,m0 beta_age theta_bc_rel f_C,-0.0955,0.2850,0.1721,0.6967,-0.0731,0.0064
+UV to near-infrared,5,m0 beta_age theta_bc_rel f_C eta,-0.0352,0.1741,0.1886,0.8133,-0.0393,-0.0032
+UV to near-infrared,3,m0 beta_age m_bc,-0.0776,0.3078,0.1672,0.7200,-0.0698,-0.0047
+UV to near-infrared,4,m0 beta_age m_bc eta,0.0125,0.1980,0.1730,0.8300,-0.0136,-0.0200
+UV to near-infrared,4,m0 beta_age m_bc f_C,-0.1108,0.2874,0.1826,0.7300,-0.0754,0.0126
+UV to near-infrared,5,m0 beta_age m_bc f_C eta,-0.0506,0.1728,0.2005,0.8567,-0.0455,0.0025
+UV to near-infrared,4,m0 beta_age m_bc theta_bc_rel,-0.0747,0.3057,0.1669,0.7233,-0.0677,-0.0051
+UV to near-infrared,5,m0 beta_age m_bc theta_bc_rel eta,0.0140,0.1976,0.1722,0.8300,-0.0133,-0.0207
+UV to near-infrared,5,m0 beta_age m_bc theta_bc_rel f_C,-0.1080,0.2851,0.1821,0.7300,-0.0739,0.0120
+UV to near-infrared,6,m0 beta_age m_bc theta_bc_rel f_C eta,-0.0483,0.1723,0.1992,0.8500,-0.0445,0.0016
+UV to near-infrared,3,m0 beta_age theta_rel,0.0026,0.2150,0.1733,0.7433,-0.0012,-0.0124
+UV to near-infrared,4,m0 beta_age theta_rel eta,0.0279,0.1725,0.1729,0.8167,0.0085,-0.0155
+UV to near-infrared,4,m0 beta_age theta_rel f_C,-0.0504,0.1986,0.1865,0.7533,-0.0279,0.0075
+UV to near-infrared,5,m0 beta_age theta_rel f_C eta,-0.0454,0.1664,0.2003,0.8367,-0.0322,0.0082
+UV to near-infrared,4,m0 beta_age theta_rel theta_bc_rel,0.0043,0.2134,0.1737,0.7433,0.0002,-0.0130
+UV to near-infrared,5,m0 beta_age theta_rel theta_bc_rel eta,0.0299,0.1723,0.1718,0.8167,0.0097,-0.0162
+UV to near-infrared,5,m0 beta_age theta_rel theta_bc_rel f_C,-0.0481,0.1971,0.1863,0.7467,-0.0264,0.0067
+UV to near-infrared,6,m0 beta_age theta_rel theta_bc_rel f_C eta,-0.0423,0.1658,0.1988,0.8300,-0.0303,0.0072
+UV to near-infrared,4,m0 beta_age theta_rel m_bc,-0.0056,0.2142,0.1792,0.7633,-0.0064,-0.0106
+UV to near-infrared,5,m0 beta_age theta_rel m_bc eta,0.0174,0.1719,0.1807,0.8367,0.0014,-0.0127
+UV to near-infrared,5,m0 beta_age theta_rel m_bc f_C,-0.0627,0.1963,0.1946,0.7833,-0.0368,0.0102
+UV to near-infrared,6,m0 beta_age theta_rel m_bc f_C eta,-0.0587,0.1642,0.2100,0.8667,-0.0420,0.0111
+UV to near-infrared,5,m0 beta_age theta_rel m_bc theta_bc_rel,-0.0045,0.2131,0.1793,0.7667,-0.0059,-0.0110
+UV to near-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel eta,0.0190,0.1716,0.1797,0.8333,0.0023,-0.0133
+UV to near-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel f_C,-0.0611,0.1956,0.1943,0.7967,-0.0360,0.0096
+UV to near-infrared,7,m0 beta_age theta_rel m_bc theta_bc_rel f_C eta,-0.0563,0.1640,0.2087,0.8700,-0.0406,0.0102
+optical to far-infrared,1,m0,-0.0019,0.0780,0.0426,0.4867,0.0494,0.0071
+optical to far-infrared,2,m0 eta,-0.0361,0.0720,0.0655,0.6800,-0.0134,0.0088
+optical to far-infrared,2,m0 f_C,-0.0054,0.0765,0.0444,0.5033,0.0634,0.0143
+optical to far-infrared,3,m0 f_C eta,-0.0518,0.0821,0.0773,0.6733,-0.0055,0.0205
+optical to far-infrared,2,m0 theta_bc_rel,-0.0003,0.0761,0.0423,0.4967,0.0446,0.0045
+optical to far-infrared,3,m0 theta_bc_rel eta,-0.0339,0.0708,0.0653,0.6867,-0.0156,0.0067
+optical to far-infrared,3,m0 theta_bc_rel f_C,-0.0036,0.0746,0.0440,0.5100,0.0584,0.0117
+optical to far-infrared,4,m0 theta_bc_rel f_C eta,-0.0491,0.0803,0.0770,0.6933,-0.0077,0.0181
+optical to far-infrared,2,m0 m_bc,-0.0019,0.0773,0.0434,0.4900,0.0613,0.0105
+optical to far-infrared,3,m0 m_bc eta,-0.0418,0.0737,0.0679,0.6600,-0.0084,0.0135
+optical to far-infrared,3,m0 m_bc f_C,-0.0056,0.0759,0.0452,0.5033,0.0745,0.0177
+optical to far-infrared,4,m0 m_bc f_C eta,-0.0584,0.0854,0.0799,0.6900,-0.0009,0.0254
+optical to far-infrared,3,m0 m_bc theta_bc_rel,-0.0002,0.0756,0.0430,0.5133,0.0567,0.0081
+optical to far-infrared,4,m0 m_bc theta_bc_rel eta,-0.0395,0.0723,0.0678,0.6667,-0.0103,0.0114
+optical to far-infrared,4,m0 m_bc theta_bc_rel f_C,-0.0038,0.0741,0.0448,0.5167,0.0698,0.0151
+optical to far-infrared,5,m0 m_bc theta_bc_rel f_C eta,-0.0557,0.0836,0.0797,0.6933,-0.0028,0.0231
+optical to far-infrared,2,m0 theta_rel,0.0052,0.0692,0.0434,0.5400,0.0529,0.0042
+optical to far-infrared,3,m0 theta_rel eta,-0.0379,0.0677,0.0726,0.7333,-0.0108,0.0108
+optical to far-infrared,3,m0 theta_rel f_C,0.0025,0.0678,0.0445,0.5533,0.0659,0.0105
+optical to far-infrared,4,m0 theta_rel f_C eta,-0.0518,0.0777,0.0819,0.7233,-0.0032,0.0212
+optical to far-infrared,3,m0 theta_rel theta_bc_rel,0.0056,0.0692,0.0433,0.5333,0.0480,0.0025
+optical to far-infrared,4,m0 theta_rel theta_bc_rel eta,-0.0361,0.0668,0.0723,0.7433,-0.0126,0.0091
+optical to far-infrared,4,m0 theta_rel theta_bc_rel f_C,0.0029,0.0678,0.0444,0.5533,0.0606,0.0086
+optical to far-infrared,5,m0 theta_rel theta_bc_rel f_C eta,-0.0497,0.0768,0.0815,0.7367,-0.0053,0.0193
+optical to far-infrared,3,m0 theta_rel m_bc,0.0056,0.0688,0.0439,0.5467,0.0637,0.0069
+optical to far-infrared,4,m0 theta_rel m_bc eta,-0.0429,0.0691,0.0746,0.7233,-0.0072,0.0144
+optical to far-infrared,4,m0 theta_rel m_bc f_C,0.0029,0.0674,0.0450,0.5500,0.0761,0.0130
+optical to far-infrared,5,m0 theta_rel m_bc f_C eta,-0.0571,0.0790,0.0841,0.7233,0.0003,0.0249
+optical to far-infrared,4,m0 theta_rel m_bc theta_bc_rel,0.0059,0.0687,0.0438,0.5367,0.0590,0.0053
+optical to far-infrared,5,m0 theta_rel m_bc theta_bc_rel eta,-0.0412,0.0684,0.0744,0.7333,-0.0089,0.0128
+optical to far-infrared,5,m0 theta_rel m_bc theta_bc_rel f_C,0.0033,0.0674,0.0449,0.5533,0.0712,0.0113
+optical to far-infrared,6,m0 theta_rel m_bc theta_bc_rel f_C eta,-0.0552,0.0783,0.0839,0.7233,-0.0016,0.0231
+optical to far-infrared,2,m0 beta_age,0.0140,0.0716,0.0401,0.5000,-0.0057,-0.0206
+optical to far-infrared,3,m0 beta_age eta,-0.0082,0.0597,0.0660,0.7767,-0.0372,-0.0174
+optical to far-infrared,3,m0 beta_age f_C,0.0120,0.0708,0.0407,0.5033,0.0080,-0.0139
+optical to far-infrared,4,m0 beta_age f_C eta,-0.0190,0.0611,0.0756,0.8067,-0.0287,-0.0079
+optical to far-infrared,3,m0 beta_age theta_bc_rel,0.0138,0.0717,0.0401,0.4967,-0.0076,-0.0211
+optical to far-infrared,4,m0 beta_age theta_bc_rel eta,-0.0078,0.0598,0.0656,0.7700,-0.0384,-0.0181
+optical to far-infrared,4,m0 beta_age theta_bc_rel f_C,0.0118,0.0709,0.0407,0.5033,0.0060,-0.0144
+optical to far-infrared,5,m0 beta_age theta_bc_rel f_C eta,-0.0185,0.0612,0.0752,0.8067,-0.0300,-0.0086
+optical to far-infrared,3,m0 beta_age m_bc,0.0152,0.0712,0.0404,0.5033,0.0011,-0.0197
+optical to far-infrared,4,m0 beta_age m_bc eta,-0.0092,0.0590,0.0680,0.7967,-0.0331,-0.0162
+optical to far-infrared,4,m0 beta_age m_bc f_C,0.0132,0.0704,0.0410,0.5067,0.0145,-0.0131
+optical to far-infrared,5,m0 beta_age m_bc f_C eta,-0.0202,0.0608,0.0779,0.8233,-0.0248,-0.0066
+optical to far-infrared,4,m0 beta_age m_bc theta_bc_rel,0.0151,0.0713,0.0403,0.5100,-0.0005,-0.0202
+optical to far-infrared,5,m0 beta_age m_bc theta_bc_rel eta,-0.0087,0.0591,0.0677,0.7933,-0.0342,-0.0168
+optical to far-infrared,5,m0 beta_age m_bc theta_bc_rel f_C,0.0131,0.0705,0.0410,0.5067,0.0128,-0.0136
+optical to far-infrared,6,m0 beta_age m_bc theta_bc_rel f_C eta,-0.0197,0.0608,0.0775,0.8200,-0.0259,-0.0072
+optical to far-infrared,3,m0 beta_age theta_rel,0.0112,0.0715,0.0416,0.5133,0.0054,-0.0130
+optical to far-infrared,4,m0 beta_age theta_rel eta,-0.0160,0.0591,0.0703,0.8000,-0.0289,-0.0078
+optical to far-infrared,4,m0 beta_age theta_rel f_C,0.0095,0.0707,0.0420,0.5267,0.0167,-0.0077
+optical to far-infrared,5,m0 beta_age theta_rel f_C eta,-0.0261,0.0632,0.0793,0.8333,-0.0221,0.0002
+optical to far-infrared,4,m0 beta_age theta_rel theta_bc_rel,0.0110,0.0715,0.0415,0.5133,0.0034,-0.0136
+optical to far-infrared,5,m0 beta_age theta_rel theta_bc_rel eta,-0.0154,0.0591,0.0699,0.7967,-0.0301,-0.0085
+optical to far-infrared,5,m0 beta_age theta_rel theta_bc_rel f_C,0.0093,0.0708,0.0420,0.5267,0.0146,-0.0083
+optical to far-infrared,6,m0 beta_age theta_rel theta_bc_rel f_C eta,-0.0256,0.0632,0.0788,0.8300,-0.0234,-0.0005
+optical to far-infrared,4,m0 beta_age theta_rel m_bc,0.0123,0.0712,0.0418,0.5167,0.0114,-0.0124
+optical to far-infrared,5,m0 beta_age theta_rel m_bc eta,-0.0174,0.0588,0.0724,0.8233,-0.0260,-0.0067
+optical to far-infrared,5,m0 beta_age theta_rel m_bc f_C,0.0106,0.0705,0.0422,0.5267,0.0224,-0.0073
+optical to far-infrared,6,m0 beta_age theta_rel m_bc f_C eta,-0.0275,0.0631,0.0814,0.8433,-0.0192,0.0013
+optical to far-infrared,5,m0 beta_age theta_rel m_bc theta_bc_rel,0.0121,0.0713,0.0418,0.5167,0.0097,-0.0129
+optical to far-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel eta,-0.0169,0.0588,0.0720,0.8233,-0.0270,-0.0073
+optical to far-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel f_C,0.0105,0.0705,0.0422,0.5300,0.0206,-0.0077
+optical to far-infrared,7,m0 beta_age theta_rel m_bc theta_bc_rel f_C eta,-0.0270,0.0631,0.0811,0.8400,-0.0203,0.0007
+optical to near-infrared,1,m0,-0.2138,0.3126,0.2554,0.7100,-0.1373,0.0261
+optical to near-infrared,2,m0 eta,-0.1651,0.2764,0.2674,0.7767,-0.1023,0.0211
+optical to near-infrared,2,m0 f_C,-0.2570,0.3413,0.2612,0.6167,-0.1543,0.0367
+optical to near-infrared,3,m0 f_C eta,-0.2163,0.3135,0.2736,0.7367,-0.1220,0.0348
+optical to near-infrared,2,m0 theta_bc_rel,-0.2054,0.3090,0.2557,0.7167,-0.1332,0.0237
+optical to near-infrared,3,m0 theta_bc_rel eta,-0.1578,0.2723,0.2671,0.7833,-0.0990,0.0190
+optical to near-infrared,3,m0 theta_bc_rel f_C,-0.2481,0.3380,0.2618,0.6433,-0.1498,0.0343
+optical to near-infrared,4,m0 theta_bc_rel f_C eta,-0.2081,0.3097,0.2736,0.7567,-0.1181,0.0325
+optical to near-infrared,2,m0 m_bc,-0.2410,0.3207,0.2612,0.6533,-0.1503,0.0330
+optical to near-infrared,3,m0 m_bc eta,-0.1895,0.2849,0.2745,0.7733,-0.1132,0.0277
+optical to near-infrared,3,m0 m_bc f_C,-0.2856,0.3483,0.2665,0.5867,-0.1686,0.0435
+optical to near-infrared,4,m0 m_bc f_C eta,-0.2433,0.3217,0.2799,0.6900,-0.1351,0.0414
+optical to near-infrared,3,m0 m_bc theta_bc_rel,-0.2331,0.3176,0.2617,0.6733,-0.1464,0.0308
+optical to near-infrared,4,m0 m_bc theta_bc_rel eta,-0.1825,0.2812,0.2743,0.7733,-0.1100,0.0257
+optical to near-infrared,4,m0 m_bc theta_bc_rel f_C,-0.2774,0.3456,0.2673,0.5900,-0.1644,0.0414
+optical to near-infrared,5,m0 m_bc theta_bc_rel f_C eta,-0.2356,0.3184,0.2801,0.7100,-0.1313,0.0394
+optical to near-infrared,2,m0 theta_rel,-0.2273,0.3109,0.2661,0.6433,-0.1381,0.0332
+optical to near-infrared,3,m0 theta_rel eta,-0.1791,0.2704,0.2801,0.7700,-0.1017,0.0297
+optical to near-infrared,3,m0 theta_rel f_C,-0.2719,0.3398,0.2699,0.5767,-0.1591,0.0429
+optical to near-infrared,4,m0 theta_rel f_C eta,-0.2318,0.3092,0.2837,0.6767,-0.1262,0.0420
+optical to near-infrared,3,m0 theta_rel theta_bc_rel,-0.2187,0.3076,0.2662,0.6633,-0.1336,0.0310
+optical to near-infrared,4,m0 theta_rel theta_bc_rel eta,-0.1719,0.2676,0.2794,0.7800,-0.0981,0.0277
+optical to near-infrared,4,m0 theta_rel theta_bc_rel f_C,-0.2629,0.3370,0.2703,0.5933,-0.1542,0.0406
+optical to near-infrared,5,m0 theta_rel theta_bc_rel f_C eta,-0.2236,0.3063,0.2834,0.6800,-0.1218,0.0399
+optical to near-infrared,3,m0 theta_rel m_bc,-0.2554,0.3178,0.2724,0.6233,-0.1540,0.0394
+optical to near-infrared,4,m0 theta_rel m_bc eta,-0.2045,0.2772,0.2877,0.7300,-0.1160,0.0354
+optical to near-infrared,4,m0 theta_rel m_bc f_C,-0.3013,0.3460,0.2756,0.5733,-0.1756,0.0492
+optical to near-infrared,5,m0 theta_rel m_bc f_C eta,-0.2597,0.3161,0.2904,0.6400,-0.1420,0.0479
+optical to near-infrared,4,m0 theta_rel m_bc theta_bc_rel,-0.2474,0.3150,0.2726,0.6300,-0.1498,0.0373
+optical to near-infrared,5,m0 theta_rel m_bc theta_bc_rel eta,-0.1976,0.2746,0.2871,0.7433,-0.1125,0.0336
+optical to near-infrared,5,m0 theta_rel m_bc theta_bc_rel f_C,-0.2930,0.3436,0.2761,0.5767,-0.1711,0.0471
+optical to near-infrared,6,m0 theta_rel m_bc theta_bc_rel f_C eta,-0.2519,0.3134,0.2904,0.6533,-0.1379,0.0459
+optical to near-infrared,2,m0 beta_age,-0.1079,0.2247,0.2754,0.8833,-0.0901,-0.0026
+optical to near-infrared,3,m0 beta_age eta,-0.0827,0.2019,0.2783,0.9000,-0.0744,-0.0049
+optical to near-infrared,3,m0 beta_age f_C,-0.1415,0.2487,0.2855,0.8667,-0.0993,0.0077
+optical to near-infrared,4,m0 beta_age f_C eta,-0.1153,0.2242,0.2896,0.8967,-0.0793,0.0073
+optical to near-infrared,3,m0 beta_age theta_bc_rel,-0.1048,0.2240,0.2741,0.8833,-0.0890,-0.0037
+optical to near-infrared,4,m0 beta_age theta_bc_rel eta,-0.0801,0.2014,0.2769,0.9033,-0.0737,-0.0059
+optical to near-infrared,4,m0 beta_age theta_bc_rel f_C,-0.1381,0.2479,0.2841,0.8633,-0.0980,0.0066
+optical to near-infrared,5,m0 beta_age theta_bc_rel f_C eta,-0.1121,0.2235,0.2883,0.8967,-0.0782,0.0062
+optical to near-infrared,3,m0 beta_age m_bc,-0.1199,0.2259,0.2828,0.8867,-0.0946,0.0008
+optical to near-infrared,4,m0 beta_age m_bc eta,-0.0937,0.2026,0.2856,0.9167,-0.0784,-0.0015
+optical to near-infrared,4,m0 beta_age m_bc f_C,-0.1547,0.2500,0.2930,0.8700,-0.1050,0.0112
+optical to near-infrared,5,m0 beta_age m_bc f_C eta,-0.1276,0.2253,0.2973,0.8967,-0.0844,0.0107
+optical to near-infrared,4,m0 beta_age m_bc theta_bc_rel,-0.1171,0.2253,0.2816,0.8833,-0.0937,-0.0002
+optical to near-infrared,5,m0 beta_age m_bc theta_bc_rel eta,-0.0913,0.2021,0.2844,0.9100,-0.0778,-0.0025
+optical to near-infrared,5,m0 beta_age m_bc theta_bc_rel f_C,-0.1516,0.2494,0.2918,0.8733,-0.1039,0.0102
+optical to near-infrared,6,m0 beta_age m_bc theta_bc_rel f_C eta,-0.1248,0.2247,0.2960,0.9000,-0.0835,0.0097
+optical to near-infrared,3,m0 beta_age theta_rel,-0.1334,0.2360,0.2832,0.8467,-0.0940,0.0093
+optical to near-infrared,4,m0 beta_age theta_rel eta,-0.1080,0.2151,0.2861,0.9000,-0.0744,0.0087
+optical to near-infrared,4,m0 beta_age theta_rel f_C,-0.1672,0.2601,0.2922,0.8300,-0.1067,0.0180
+optical to near-infrared,5,m0 beta_age theta_rel f_C eta,-0.1418,0.2389,0.2965,0.8733,-0.0848,0.0190
+optical to near-infrared,4,m0 beta_age theta_rel theta_bc_rel,-0.1297,0.2353,0.2818,0.8500,-0.0923,0.0081
+optical to near-infrared,5,m0 beta_age theta_rel theta_bc_rel eta,-0.1047,0.2145,0.2847,0.9033,-0.0730,0.0077
+optical to near-infrared,5,m0 beta_age theta_rel theta_bc_rel f_C,-0.1631,0.2594,0.2909,0.8367,-0.1048,0.0168
+optical to near-infrared,6,m0 beta_age theta_rel theta_bc_rel f_C eta,-0.1381,0.2382,0.2951,0.8633,-0.0830,0.0179
+optical to near-infrared,4,m0 beta_age theta_rel m_bc,-0.1474,0.2367,0.2910,0.8567,-0.1019,0.0124
+optical to near-infrared,5,m0 beta_age theta_rel m_bc eta,-0.1212,0.2158,0.2938,0.9133,-0.0820,0.0117
+optical to near-infrared,5,m0 beta_age theta_rel m_bc f_C,-0.1820,0.2610,0.3001,0.8100,-0.1150,0.0212
+optical to near-infrared,6,m0 beta_age theta_rel m_bc f_C eta,-0.1560,0.2397,0.3044,0.8667,-0.0929,0.0220
+optical to near-infrared,5,m0 beta_age theta_rel m_bc theta_bc_rel,-0.1440,0.2362,0.2898,0.8600,-0.1004,0.0113
+optical to near-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel eta,-0.1182,0.2153,0.2925,0.9167,-0.0807,0.0108
+optical to near-infrared,6,m0 beta_age theta_rel m_bc theta_bc_rel f_C,-0.1784,0.2604,0.2989,0.8167,-0.1133,0.0202
+optical to near-infrared,7,m0 beta_age theta_rel m_bc theta_bc_rel f_C eta,-0.1527,0.2392,0.3031,0.8733,-0.0914,0.0211

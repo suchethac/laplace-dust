@@ -1,4 +1,4 @@
-"""Figure 09: CIGALE fits of NGC 628 with the Laplace dust model and with the modified Calzetti form. (a) Photometry of
+"""Figure 12: CIGALE fits of NGC 628 with the Laplace dust model and with the modified Calzetti form. (a) Photometry of
 22 bands (points), the best-fit SEDs without nebular emission (Laplace dust model solid, modified Calzetti dashed) and
 the residuals below them, with a color image of the galaxy in the corner. (b) The attenuation curves as A_lambda in
 magnitudes from 0.1 to 1 micron, with their 16-84% ranges as bands; a corner triangle of the posteriors of stellar mass,
@@ -14,9 +14,12 @@ from PIL import Image
 
 from common import FONT, PALETTE, load_data, panel_letter, save_fig_exact, style
 
-D = load_data("09_ngc628")
+D = load_data("12_ngc628")
 STYLE = {"laplace": (PALETTE["model"], "-", PALETTE["model_pale"]),
-         "calzetti": (PALETTE["accent"], "--", PALETTE["accent_pale"])}  # color, line style, band
+         "calzetti": (PALETTE["data2"], "--", PALETTE["data2"])}  # color, line style, band
+BAND_ALPHA = {"laplace": 0.9, "calzetti": 0.18}
+LW = {"sed": {"laplace": 1.1, "calzetti": 0.7}, "curve": {"laplace": 1.6, "calzetti": 1.2}, "corner": {"laplace": 1.1, "calzetti": 0.9}}
+DASH = (0, (3, 1.5))  # dashes of the corner panels, short enough for their size
 LEGEND = {"laplace": "Laplace dust model", "calzetti": "modified Calzetti"}
 # two ticks per corner axis, and labels without units (the caption states them)
 AXES = (([9.8, 10], ["9.8", "10"], "$\\log M_*$"), ([0, 0.1], ["0", "0.1"], "$\\log$ SFR"), ([0.1, 0.2], ["0.1", "0.2"], "$A_V$"))
@@ -45,10 +48,11 @@ def sed_panel(sed_ax, res_ax):
     for name in LEGEND:
         color, ls, _ = STYLE[name]
         sed_ax.plot(D["sed"][name]["wavelength_nm"] / 1e3, D["sed"][name]["Fnu"], color=color, ls=ls,
-                    lw=0.8 if name == "laplace" else 0.6, label=LEGEND[name])
+                    lw=LW["sed"][name], label=LEGEND[name])
         model = D["model"][name]
         res_ax.errorbar(um * offsets[name], (flux - model) / flux, error / flux, fmt="o" if name == "laplace" else "s",
-                        color=color, mfc=color if name == "laplace" else "w", ms=2.8, lw=0.6)
+                        color=color, mfc=color if name == "laplace" else "w", ms=3.4 if name == "laplace" else 2.8, lw=0.6,
+                        mew=1.0 if name == "laplace" else 1.3)
     sed_ax.errorbar(um, flux, error, fmt="o", color=PALETTE["data"], ls="none", ms=2.8, elinewidth=0.8, zorder=5, label="NGC 628")
     sed_ax.set(xscale="log", yscale="log", xlim=(0.0912, 700), ylim=(10, 3e6), ylabel=r"$S_\nu$ [mJy]")
     sed_ax.legend(loc="upper left", bbox_to_anchor=(0, 0.91), frameon=False, borderaxespad=0.2, handlelength=1.4,
@@ -63,8 +67,8 @@ def curve_panel(curve_ax):
     C = D["curves"]
     for name in LEGEND:
         color, ls, band = STYLE[name]
-        curve_ax.fill_between(C["wavelength_um"], C[name]["p16"], C[name]["p84"], color=band, alpha=0.7, lw=0)
-        curve_ax.plot(C["wavelength_um"], C[name]["p50"], color=color, ls=ls, lw=1.2)
+        curve_ax.fill_between(C["wavelength_um"], C[name]["p16"], C[name]["p84"], color=band, alpha=BAND_ALPHA[name], lw=0)
+        curve_ax.plot(C["wavelength_um"], C[name]["p50"], color=color, ls=ls, lw=LW["curve"][name])
     curve_ax.set(xscale="log", xlim=(0.1, 1), xlabel=r"wavelength [$\mu$m]", ylabel=r"$A_\lambda$ [mag]", ylim=(0, 5.0))
     curve_ax.set_xticks([0.1, 0.2, 0.3, 0.5, 1], ["0.1", "0.2", "0.3", "0.5", "1"])
     curve_ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
@@ -86,11 +90,13 @@ def corner(panel):
             a = panel(i, j)
             a.grid(False)
             for name in LEGEND:
-                color, ls, band = STYLE[name]
+                color, ls, _ = STYLE[name]
+                ls, lw = DASH if ls == "--" else ls, LW["corner"][name]
+                order = 3 if name == "laplace" else 2
                 if i == j:
                     hist = D["corner"]["hist1"][name][i]
                     edges = np.linspace(*lim[i], BINS + 1)
-                    a.plot((edges[:-1] + edges[1:]) / 2, hist / hist.max(), color=color, ls=ls, lw=0.9)
+                    a.plot((edges[:-1] + edges[1:]) / 2, hist / hist.max(), color=color, ls=ls, lw=lw, zorder=order)
                     continue
                 hist = D["corner"]["hist2"][name][f"{j}{i}"]  # keys: column, then row
                 ranked = np.sort(hist.ravel())[::-1]
@@ -98,9 +104,10 @@ def corner(panel):
                 ex, ey = np.linspace(*lim[j], BINS + 1), np.linspace(*lim[i], BINS + 1)
                 x, y = (ex[:-1] + ex[1:]) / 2, (ey[:-1] + ey[1:]) / 2
                 if name == "laplace":
-                    a.contourf(x, y, largest_region(hist, l68), levels=[l68, hist.max()], colors=[band])
+                    a.contourf(x, y, largest_region(hist, l68), levels=[l68, hist.max()], colors=[color], alpha=0.35)
                 for level in (l95, l68):
-                    a.contour(x, y, largest_region(hist, level), levels=[level], colors=color, linestyles=ls, linewidths=0.8)
+                    a.contour(x, y, largest_region(hist, level), levels=[level], colors=color, linestyles=[ls],
+                              linewidths=lw, zorder=order)
             a.set_xlim(lim[j])
             a.set_ylim((0, 1.12) if i == j else lim[i])
             a.minorticks_off()
@@ -117,8 +124,8 @@ def corner(panel):
                 a.set_ylabel(AXES[i][2], fontsize=FONT["tick"], labelpad=1)
 
 
-fig = plt.figure(figsize=(7.1, 3.3), layout="constrained")
-top, bottom = fig.subfigures(1, 2, width_ratios=[1, 1.25])
+fig = plt.figure(figsize=(0.95 * 7.1, 3.3), layout="constrained")
+top, bottom = fig.subfigures(1, 2, width_ratios=[1.04, 0.96])
 sed_ax, res_ax = top.subplots(2, 1, sharex=True, gridspec_kw={"height_ratios": [2.6, 1]})
 curve_ax = bottom.subplots()
 sed_panel(sed_ax, res_ax)
@@ -127,8 +134,12 @@ panel_letter(sed_ax, "a")
 panel_letter(curve_ax, "b")
 fig.canvas.draw()
 fig.set_layout_engine("none")
+sed, res = sed_ax.get_position(), res_ax.get_position()
+low = res.y1 + 0.04 / fig.get_figheight()  # 0.04 in between the SED and the residuals
+sed_ax.set_position([sed.x0, low, sed.width, sed.y1 - low])
+res_ax.set_yticks([-0.5, 0, 0.5], ["\u22120.5", "0.0", ""])  # the top label would touch the SED panel
 box = curve_ax.get_window_extent()
-size = 0.6  # inches per corner panel
+size = 0.58  # inches per corner panel
 w, h = size * fig.dpi / box.width, size * fig.dpi / box.height  # in axes fractions of (b)
 dx, dy = 0.04 * fig.dpi / box.width, 0.04 * fig.dpi / box.height  # equal offsets from the frame, 0.04 in
 
@@ -138,4 +149,4 @@ def panel(i, j):
 
 
 corner(panel)
-save_fig_exact(fig, "09_ngc628")
+save_fig_exact(fig, "12_ngc628")

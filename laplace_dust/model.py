@@ -15,7 +15,7 @@ and its width changes in one transition over about 1 Gyr, from theta0 for the yo
 
     theta(t) = theta0 [1 + (R - 1)(1 - exp(-t / 1 Gyr))],   theta0 = m0 (theta0 / m0),   R = s_old^2 / (theta0 / m0),
 
-where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01; with the paper's fixed s_old = 0.05 the old-star width is far smaller than theta0, so the diffuse dust in front of old stars is nearly a uniform screen.  The galaxy attenuation curve is
+where s_old is the relative scatter (standard deviation over mean) of the old-star columns.  R is floored at 0.01; with the default s_old = 0.05 the old-star width is far smaller than theta0, so the diffuse dust in front of old stars is nearly a uniform screen.  The galaxy attenuation curve is
 the light-weighted average over ages, so A_V is an outcome of the geometry and the star formation history.
 """
 import dataclasses
@@ -45,7 +45,7 @@ RECOMMENDED_RANGES = {  # flat priors for one galaxy, the paper's Table 3 ("log"
     "eta": ("linear", 0.0, 1.6),  # for unknown inclination; see scattering_index for a known one
 }
 
-PRIOR_SUPPORT = {  # the priors of the paper's main fit to galaxy populations; for one galaxy use RECOMMENDED_RANGES
+PRIOR_SUPPORT = {  # the priors of the paper's calibration of the fiducial model with galaxy populations; for one galaxy use RECOMMENDED_RANGES
     "m0": ("log", -2.0, 1.0),  # diffuse column at 1 Gyr
     "beta_age": ("gaussian", 0.05, 0.075, 0.0, 0.3),  # mean, standard deviation, limits; from the TNG50 images
     "theta_rel": ("log", -0.6, 0.9),  # relative width theta0 / m0 of the youngest stars
@@ -102,24 +102,24 @@ class DustParams:
 
 
 FIDUCIAL = DustParams()  # the default values
-# The paper's comparison fit to galaxy populations, with f_C free at each epoch and a flat prior on beta_age; FIDUCIAL in versions before 0.1.2.
+# FIDUCIAL in versions 0.1.0 and 0.1.1, from an earlier calibration that the paper does not use; kept to reproduce results of those versions.
 JOINT_FIT = DustParams(m0=0.50, beta_age=0.13, theta_rel=1.7, m_bc=2.7, theta_bc_rel=0.70, f_C=0.037, eta=0.50)
-FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same with the f_C of the z ~ 1 galaxies in that fit
+FIDUCIAL_Z1 = JOINT_FIT.replace(f_C=0.43)  # the same for z ~ 1, as in those versions
 
 # The paper's fit to galaxy populations, for reproducing its figures; not a prior for single galaxies.
-POSTERIOR = {  # name -> (median, 16%, 84%), unrounded, of the paper's main fit; f_C is fixed at 0.5 and s_old at 0.05 in it
+POSTERIOR = {  # name -> (median, 16%, 84%), unrounded, of the calibration of the fiducial model; f_C is fixed at 0.5 and s_old at 0.05 in it
     "m0": (0.433829, 0.361591, 0.517448),  # column at 1 Gyr
     "beta_age": (0.042776, 0.011755, 0.107795),  # age slope of the diffuse column
     "theta_rel": (1.241285, 1.006576, 1.745675),  # theta0 / m0
     "m_bc": (5.247439, 3.721472, 6.329904),  # birth-cloud column of the youngest stars
     "theta_bc_rel": (0.733582, 0.635410, 0.845691),  # theta_bc / m_bc
-    "sigma_bc": (0.418911, 0.349014, 0.497137),  # scatter of log10 m_bc
+    "sigma_bc": (0.418911, 0.349014, 0.497137),  # scatter of log10 m_bc between galaxies, for populations only
     "eta": (0.619162, 0.490089, 0.730723),  # scattering index
 }
 
 
 def load_posterior():
-    """The 2000 shipped draws of the joint inference, float32: one array per name of POSTERIOR (see data/PROVENANCE.md).
+    """The 2000 shipped draws of the calibration of the fiducial model, float32: one array per name of POSTERIOR (see data/PROVENANCE.md).
 
     The arrays f_C and f_C_z1 are constant at 0.5: the fit holds f_C fixed, so they are not a constraint.
 

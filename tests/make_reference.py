@@ -28,7 +28,7 @@ assert T.DECOUPLED and not T.TIED and T.BC_FC is None and T.NODES is None and T.
 assert T.T_BC == 1e7 and K.POP is None and rpar.MODE == "sold_u", "analysis switches differ from the final model"
 
 
-EDGES = {**PRIOR_SUPPORT, "f_C": ("linear", 0.0, 1.0)}  # f_C is fixed in the main fit
+EDGES = {**PRIOR_SUPPORT, "f_C": ("linear", 0.0, 1.0)}  # f_C is fixed in the calibration
 
 
 def edge_values(name):

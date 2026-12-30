@@ -155,6 +155,7 @@ r"""
 ## 5.4 Fit instructions
 
 A tuple is a parameter to fit, with a flat prior between the limits (or flat in the logarithm, `log_10`). The dust limits are the ranges that the paper recommends for one galaxy, `RECOMMENDED_RANGES`.
+The set-up below gives every dust parameter except `s_old` a prior, to show the ranges. For photometry, `f_C`, `m_bc` and `theta_bc_rel` can be left out, which holds them at their defaults (section 5.6).
 The range of `eta` is for an unknown inclination. If you know the inclination $i$, use a narrower one around $0.34+0.78\cos i$.
 """
 # %%
@@ -177,11 +178,11 @@ for key, value in dust.items():
 r"""
 A number in place of a tuple fixes a parameter, and leaving it out holds it at the default. Which ones to free:
 
-- Always free `m0`.
-- Free `eta`, `beta_age`, `theta_rel` and `f_C` too, even if your data do not constrain them. Holding them fixed can bias the SFR or make its error too small (notebook 4).
-- Without Balmer lines, `m_bc` and `theta_bc_rel` can be held at the defaults.
+- With broadband photometry, free `m0`, `beta_age`, `theta_rel` and `eta`, even if your data do not constrain all of them. Holding them can bias the SFR or make its error too small (notebook 4).
+- A faster option frees only `m0`, `beta_age` and `theta_rel`. With UV data the SFR is then right on average, but with far-infrared data its error is too small.
+- Free `m_bc` and `theta_bc_rel` if you have Balmer lines, and `f_C` if you have a spectrum that constrains the 2175 Å bump. Otherwise hold them at the defaults.
 - Hold `s_old`, the scatter of the old stars' columns, at its default of 0.05. The other defaults go with this value.
-- Freeing only `m0` is the fastest option, but the SFR and its error are then unreliable for galaxies whose dust differs from the defaults.
+- Do not free only `m0` if you have UV data: the SFR is then too low on average for galaxies whose dust differs from the defaults.
 
 The dust emission parameters `qpah`, `umin` and `gamma` are BAGPIPES's own. They are fixed here (at 2, 1 and 0.01); fit them as you usually would.
 
@@ -204,13 +205,13 @@ for label, x in (("true values", true_x), ("half the dust", np.where(np.array(mo
 r"""
 ## 5.6 A best fit
 
-Here we fit nine parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, and all dust parameters except the two of the birth clouds. Those two stay at their defaults because there are no Balmer lines in the data.
+Here we fit eight parameters: the mass formed, the metallicity, the age and $\tau$ of the SFH, and the dust parameters `m0`, `beta_age`, `theta_rel` and `eta`. The other dust parameters stay at their defaults, as the paper recommends for photometry. The mock galaxy has `f_C` = 0.3, so the fit has a small mismatch, as it would with a real galaxy.
 
 BAGPIPES has samplers but no optimizer, so we minimize $\chi^2$ with `least_squares` from scipy. The search runs in the unit cube that BAGPIPES gives its sampler, and `prior.transform` turns a point of the cube into parameters.
 The limits and the logarithmic priors are then the same as in a full fit. All priors are flat in the cube, so the point of lowest $\chi^2$ is also the point of highest posterior density there. We start from six random points.
 """
 # %%
-free = {key: value for key, value in dust.items() if not key.startswith(("m_bc", "theta_bc"))}
+free = {key: value for key, value in dust.items() if not key.startswith(("m_bc", "theta_bc", "f_C"))}
 best_fit = pipes.fit(galaxy, {**fit_instructions, "dust": free}, run="best_fit")
 model = best_fit.fitted_model
 
@@ -242,14 +243,15 @@ r"""
 All six starts end at the same $\chi^2$. The table compares the best one with the true values.
 """
 # %%
-def evaluate(x):
+def evaluate(fitted, x):
     """chi^2, and the parameters with A_V and the SFR that follow from them."""
-    fit_chi2, galaxy_model = chi2(x), model.model_galaxy
-    return fit_chi2, {**dict(zip(model.params, x)), "A_V": galaxy_model.dust_atten.A_V, "SFR [Msun/yr]": float(galaxy_model.sfh.sfr)}
+    fitted.lnlike(x)
+    galaxy_model = fitted.model_galaxy
+    return fitted.chisq_phot, {**dict(zip(fitted.params, x)), "A_V": galaxy_model.dust_atten.A_V, "SFR [Msun/yr]": float(galaxy_model.sfh.sfr)}
 
 
-true_chi2, true = evaluate(np.array([values[name] for name in model.params]))
-best_chi2, best = evaluate(min(solutions, key=chi2))                  # evaluated last, so `model` now holds the best fit
+true_chi2, true = evaluate(fit.fitted_model, true_x)                  # with all dust parameters at their true values
+best_chi2, best = evaluate(model, min(solutions, key=chi2))           # `model` now holds the best fit
 print(f"{'':22s}{'true':>8s}{'best fit':>10s}")
 for name in best:
     print(f"{name:22s}{true[name]:8.2f}{best[name]:10.2f}")
@@ -280,11 +282,11 @@ res.set(ylim=(-3.5, 3.5), yticks=(-2, 0, 2), xlabel=r"observed wavelength [$\mu$
 print(f"sum of the squared residuals = {np.sum(residual**2):.2f}")
 # %% [markdown]
 r"""
-The best fit has $\chi^2=3.7$ for 16 bands and nine free parameters. The true values give 5.9, so the search did not stop at a worse point.
+The best fit has $\chi^2=3.8$ for 16 bands and eight free parameters. The true values give 5.9, so the search did not stop at a worse point.
 
-`m0` is close to its true value: 0.77 instead of 0.80. The other dust parameters are not measured by these bands. `beta_age` sits at its lower limit and `eta` at its upper limit, and `theta_rel` is 3.4 instead of 2.0.
-Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR and the mass. The SFR is 5.5 instead of 6.7 M$_\odot$/yr, the mass formed is 0.12 dex too high and $A_V$ is 0.67 instead of 0.80 mag.
-The metallicity and the age are too high as well: 1.5 times solar instead of 1.0, and 7.0 instead of 5.0 Gyr.
+`m0` is 0.68 instead of 0.80. The other dust parameters are not measured by these bands. `beta_age` sits at its lower limit and `eta` at its upper limit, and `theta_rel` is 3.2 instead of 2.0.
+Do not read them as properties of the galaxy. They are free because their uncertainty is part of the uncertainty of the SFR and the mass. The SFR is 5.8 instead of 6.7 M$_\odot$/yr, the mass formed is 0.14 dex too high and $A_V$ is 0.63 instead of 0.80 mag.
+The stars are not measured well either. The metallicity is 1.6 times solar instead of 1.0, the age is 10.4 instead of 5.0 Gyr, and $\tau$ sits at its upper limit of 10 Gyr.
 
 A best fit has no error bars, and here it needs them. For those run `fit.fit`, which is the nested sampling of BAGPIPES. It takes many thousands of likelihood calls, so we do not run it here:
 """

@@ -50,23 +50,25 @@ The full grid was built with FSPS (https://github.com/cconroy20/fsps) through py
 
 ## Posterior draws (`posterior/`)
 
-`draws.npz`: 2000 draws of the paper's main fit to galaxy populations at both epochs (float32; names as in `POSTERIOR`, physical
+`draws.npz`: 2000 draws of the paper's calibration of the fiducial model with galaxy populations at both epochs (float32; names as in `POSTERIOR`, physical
 values). The fit holds `f_C` at 0.5 and `s_old` at 0.05, does not use the bump strengths at z ~ 0, and has a prior on `beta_age` from the TNG50
 images (Gaussian, mean 0.05, standard deviation 0.075, between 0 and 0.3). The arrays `f_C` and `f_C_z1` are constant at 0.5. The posterior was sampled with importance sampling
 (20000 draws, effective sample size 9880); 1993 of the 2000 draws are different from each other. `POSTERIOR` holds the medians and the 16% and 84% values of the
-full sample. The medians of the shipped draws agree with them to 0.05 of the error (tested in `tests/test_paper_numbers.py`). Cite the paper when you use them.
+full sample. The medians of the shipped draws agree with them to 0.05 of the error (tested in `tests/test_paper_numbers.py`).
+A separate run with NUTS (four chains of 1500 draws) gives medians within 0.1 of the error. The 16% and 84% values of `beta_age`, `theta_rel`, `m_bc` and `theta_bc` differ by up to 0.3 of the
+error, and that run did not reach our convergence limits (R-hat 1.01 and 400 effective draws in the tails). Cite the paper when you use them.
 
 ## Figure data (`figures/data/`)
 
-One JSON file per figure of the paper (and `attenuation_curves.json`, below), `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 12, then D1,
-E1, E2, F1, F2 and H1 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
+One JSON file per figure of the paper (and `attenuation_curves.json`, below), `<ID>_<label>.json`, with the IDs in the order of the paper (01 to 12, then C1, D1,
+E1, E2, F1 and H1 for the appendix figures). Each holds exactly what its plot script draws: the figure data of
 the paper's analysis, and, where the paper's plot script computes from larger inputs (posterior chains, image cubes,
 data tables), only the numbers it draws, computed the same way. Every plot script reproduces its figure as printed. Every number was
 computed by the authors, with this model or as stated below; where a figure compares with published work, the published
 values entered as listed.
 
-The model figures use the default values of the paper's Table 3 (`FIDUCIAL` in `laplace_dust/model.py`) unless the table says otherwise, and the main
-fit is the one of the posterior draws above.
+The model figures use the default values of the paper's Table 3 (`FIDUCIAL` in `laplace_dust/model.py`) unless the table says otherwise, and the
+calibration is the one of the posterior draws above.
 
 | File | Figure | Computed from | Published inputs |
 |---|---|---|---|
@@ -77,21 +79,24 @@ fit is the one of the posterior draws above.
 | `05_param_intuition` | 05 | the model's column distributions at 10 Myr and 5 Gyr, one parameter at a time about the default values | none |
 | `06_params` | 06 | galaxy attenuation curves of the model, one parameter at a time about the default values, on a 600-point grid with the stellar light smoothed by 0.01 dex | none |
 | `07_tng50_skirt` | 07 | the shape-only scattering index against inclination for the dust-attenuated TNG50-SKIRT images, with the WD01 and THEMIS grains | the TNG50-SKIRT images (Baes et al. 2024) |
-| `08_local` | 08 | the model at the default values and its range over the posterior of the main fit, against the z ~ 0 and z ~ 1 data | GSWLC (Salim et al. 2016, 2018), the KC13 stacks and their direct fit (Kriek & Conroy 2013), TNG50-SKIRT images and TNG50 particle data (Baes et al. 2024; Nelson et al. 2019; Pillepich et al. 2019), EAGLE-SKIRT (Trayford et al. 2020), Calzetti et al. (2000), Salim & Narayanan (2020), UniverseMachine star formation histories (Behroozi et al. 2019) |
-| `09_ngc628` | 09 | two CIGALE fits, one with `sed_codes/dustatt_laplace.py` and one with `dustatt_modified_starburst`: best-fit SEDs, attenuation curves, and smoothed posterior histograms; the galaxy image ships as the drawn 8-bit image | Dale et al. (2017, Table 2); SDSS DR17 image (Abdurro'uf et al. 2022); CIGALE (Boquien et al. 2019) |
-| `10_sfh` | 10 | the model at the default geometry and eta with f_C = 1, for 250 UniverseMachine star formation histories and three parametric ones | UniverseMachine star formation histories (Behroozi et al. 2019) |
-| `11_n18pop` | 11 | 250 model galaxies with the grains of N18 (f_C = 1) and dust parameters drawn over the recommended ranges | the median attenuation curve of Narayanan et al. (2018) and its range, as read by the authors, UniverseMachine star formation histories (Behroozi et al. 2019) |
-| `12_irxb` | 12 | model populations at the default geometry, selected and averaged like each data set; the data are not used in the fits | Takeuchi et al. (2012, Table 1), Bourne et al. (2017, Fig. 14), Heinis et al. (2013, Table A2), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `08_local` | 08 | the model at the default values and its range over the posterior of the calibration, against the z ~ 0 and z ~ 1 data | GSWLC (Salim et al. 2016, 2018), the KC13 stacks and their direct fit (Kriek & Conroy 2013), TNG50-SKIRT images and TNG50 particle data (Baes et al. 2024; Nelson et al. 2019; Pillepich et al. 2019), EAGLE-SKIRT (Trayford et al. 2020), Calzetti et al. (2000), Salim & Narayanan (2020), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `09_sfh` | 09 | the model at the default geometry and eta with f_C = 1, for 250 UniverseMachine star formation histories and three parametric ones, and the Milky Way extinction curve | UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `10_n18pop` | 10 | 250 model galaxies with the grains of N18 (f_C = 1) and dust parameters drawn over the recommended ranges | the median attenuation curve of Narayanan et al. (2018) and its range, as read by the authors, UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `11_irxb` | 11 | model populations at the default geometry, selected and averaged like each data set; the data are not used in the fits | Takeuchi et al. (2012, Table 1), Bourne et al. (2017, Fig. 14), Heinis et al. (2013, Table A2), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `12_ngc628` | 12 | two CIGALE fits, one with `sed_codes/dustatt_laplace.py` and one with `dustatt_modified_starburst`: best-fit SEDs, attenuation curves, and smoothed posterior histograms; the galaxy image ships as the drawn 8-bit image | Dale et al. (2017, Table 2); SDSS DR17 image (Abdurro'uf et al. 2022); CIGALE (Boquien et al. 2019) |
+| `C1_clumps` | C1 | column distributions, attenuation curves at eta = 1 and unobscured fractions of the clump family at mean column 0.5 and relative variance 1.3 | the WD01 grain model (Weingartner & Draine 2001) |
 | `D1_grains` | D1 | extinction, albedo and asymmetry parameter of the WD01 grains, and their effective extinction curve at the default eta with the range from 0 to 1.6 (grain panels recomputable here; the eta band of panel (c) ships as computed) | the WD01 grain model (Weingartner & Draine 2001), the shipped grain tables |
 | `E1_scatter` | E1 | Monte Carlo multiple scattering in plane-parallel slabs with the WD01 MW albedo and asymmetry (recomputable here) | none |
 | `E2_tng50_skirt_residuals` | E2 | the particle-column attenuation residuals against the radiative transfer in each band, for the 186 dusty TNG50-SKIRT images | the TNG50-SKIRT images (Baes et al. 2024) |
-| `F1_joint_contours` | F1 | one- and two-dimensional histograms, contour levels and medians of the posterior of the main fit, and the default values (2000 posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
-| `F2_scatter_logS` | F2 | the scatter of log S at fixed A_V from the model's SFH and galaxy-to-galaxy scatter, and the same inference with one SFH for every galaxy | GSWLC (Salim et al. 2016, 2018), UniverseMachine star formation histories (Behroozi et al. 2019) |
+| `F1_calibration_posterior` | F1 | one- and two-dimensional histograms, contour levels and medians of the posterior of the calibration, and the default values (2000 posterior draws are in `posterior/`) | the KC13 stacks and GSWLC, through the inference |
 | `H1_lit` | H1 | the model fit at the default eta = 0.6 to eight published attenuation curves | Lo Faro et al. (2017), Calzetti et al. (2000), Kriek & Conroy (2013), Salim et al. (2018, star-forming and quiescent), Reddy et al. (2015), Conroy et al. (2010), Shivaei et al. (2020) |
 
 `attenuation_curves.json` holds the 36 published attenuation curves the paper compares with, eight of which are drawn in
 Figure H1: name, reference, formula, published wavelength range, and A_lambda/A_V at 140 wavelengths from 1250 to 10000 A.
 The authors evaluated them from the published formulas and coefficients. Please cite the original papers.
+
+`table_G1_all_sets.csv` holds the results behind Table G1 of the paper, computed by the authors: CIGALE fits with `sed_codes/dustatt_laplace.py` to 150 mock galaxies, for all
+64 sets of free dust parameters and four sets of bands. The paper prints 11 of the 64.
 
 Values read from published figures are the authors' readings and carry the precision of that reading; the
 original figures are not reproduced here. When you use these comparisons, cite the original papers.
