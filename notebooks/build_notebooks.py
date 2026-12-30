@@ -2,7 +2,7 @@
 
 Run:  python3 build_notebooks.py 01        (writes and executes notebook 01; without a number, all of them)
 
-04, 05 and 06 need CIGALE, BAGPIPES and Prospector (with SPS_HOME set).
+04, 05, 06 and 07 need CIGALE, BAGPIPES and Prospector (with SPS_HOME set).
 
 In a cells file, "# %% [markdown]" starts a text cell and "# %%" a code cell; text lines are plain Markdown inside triple quotes.
 """
@@ -16,7 +16,8 @@ from nbconvert.preprocessors import ExecutePreprocessor
 HERE = Path(__file__).resolve().parent
 NOTEBOOKS = {"cells_01.py": "01_from_extinction_to_sed.ipynb", "cells_02.py": "02_fit_a_spectrum_with_jax.ipynb",
              "cells_03_geometry.py": "03_from_dust_columns_to_sed.ipynb", "cells_04.py": "04_use_in_cigale.ipynb",
-             "cells_05.py": "05_use_in_bagpipes.ipynb", "cells_06.py": "06_use_in_prospector.ipynb"}
+             "cells_05.py": "05_use_in_bagpipes.ipynb", "cells_06.py": "06_use_in_prospector.ipynb",
+             "cells_07.py": "07_ngc628_in_cigale.ipynb"}
 
 
 def cells(source):
